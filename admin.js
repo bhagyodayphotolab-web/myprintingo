@@ -65,6 +65,19 @@ module.exports = function mountAdmin(app, X) {
     console.log(envPw ? 'Admin panel: sign in at /admin with username "admin" and your ADMIN_PASSWORD.' : `Admin panel first login: username "admin", password "${pw}". You will be asked to change it.`);
   }
 
+  /* forgotten owner password: set ADMIN_RESET_PASSWORD on the server, restart, sign in, then remove it again */
+  if (process.env.ADMIN_RESET_PASSWORD) {
+    const np = String(process.env.ADMIN_RESET_PASSWORD);
+    if (np.length < 8) console.log('ADMIN_RESET_PASSWORD must be at least 8 characters. Nothing was changed.');
+    else {
+      const u = db.prepare("SELECT id FROM admin_users WHERE username='admin'").get();
+      if (u) db.prepare('UPDATE admin_users SET hash=?, active=1, must_change=1, fails=0, locked_until=0, role_id=? WHERE id=?').run(bcrypt.hashSync(np, 10), superRole, u.id);
+      else db.prepare('INSERT INTO admin_users (username, name, role_id, hash, active, must_change, created) VALUES (?,?,?,?,1,1,?)').run('admin', 'Owner', superRole, bcrypt.hashSync(np, 10), Date.now());
+      try { db.prepare("INSERT INTO audit (t, user_id, user_name, module, action, entity, summary, ip) VALUES (?,?,?,?,?,?,?,?)").run(Date.now(), null, 'Server', 'users', 'edit', 'admin', 'Owner password reset from the server setting ADMIN_RESET_PASSWORD', 'server'); } catch (e) { }
+      console.log('Admin password for "admin" was reset from ADMIN_RESET_PASSWORD. Sign in, choose a new password, then REMOVE ADMIN_RESET_PASSWORD from the server settings.');
+    }
+  }
+
   /* ---------- helpers ---------- */
   const now = () => Date.now();
   const ip = req => req.ip || '';

@@ -18,6 +18,8 @@ Voroa deploys by itself on every push to `main`, so the SSH workflow below is no
 | `SITE_UPLOADS` | `/data/site-uploads` |
 | `PRICE_DIR` | `/data/price-update` |
 
+   Forgot the admin password? Add `ADMIN_RESET_PASSWORD` = a new password (8+ characters), redeploy/restart, sign in as `admin`, choose a new password, then delete `ADMIN_RESET_PASSWORD`.
+
    Do not set `PORT`: Voroa sets it and the app reads it.
 7. Health check path (if asked): `/api/ping`. Auto-deploy: on.
 8. Deploy. Open the `*.getvoroa` address Voroa gives, then `/admin` → user `admin` + your ADMIN_PASSWORD.
