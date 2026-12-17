@@ -1,0 +1,282 @@
+> **Deploy:** see [DEPLOY.md](DEPLOY.md) (GitHub Actions → SSH → `deploy/deploy.sh`). Copy `settings.env.example` to `settings.env` on the server; it is never committed.
+
+# MYPRINTINGO — online store and admin panel
+
+One Node.js server runs two separate apps that share one database:
+
+| App | Address | Who uses it |
+|---|---|---|
+| Customer website | `https://your-site/` | Customers: browse, upload photos, order, pay, track |
+| Admin panel | `https://your-site/admin` | You and your staff: run the whole shop |
+
+Everything you change in the admin panel (products, prices, offers, coupons, delivery charge, contact details, home page, pages, shop open/closed) shows on the website at once. No file editing needed.
+
+## Files
+
+```
+server.js        customer API: login, OTP, addresses, orders, uploads, payments, quotes
+store.js         products, categories, masters, coupons, pages and settings in the database
+admin.js         admin API: admin login, roles and permissions, activity log, all admin modules
+admin-ui/        admin panel app (index.html, app.css, core.js, pages.js)
+public/          customer website (index.html, catalog.js, img/), plus uploads/ for admin pictures
+tests/           automated tests (see the end)
+data/            created on first run: database (myprinting.db), customer photos. BACK THIS UP.
+```
+
+## 1. Install and run
+
+Needs **Node.js 18 or newer** on a VPS (Ubuntu). Shared cPanel/PHP hosting will not run it.
+
+```bash
+npm install
+ADMIN_PASSWORD='choose-a-strong-one' PORT=3000 npm start
+```
+
+Keep it running after restarts with pm2:
+
+```bash
+npm install -g pm2
+ADMIN_PASSWORD='choose-a-strong-one' PORT=3000 pm2 start server.js --name myprinting
+pm2 save && pm2 startup
+```
+
+Put **Nginx + free Let's Encrypt SSL** in front. HTTPS is required (payments, map location and the secure admin cookie need it). Large photo uploads need this in the Nginx `server {}` block:
+
+```
+client_max_body_size 3000M;
+proxy_read_timeout 600s;
+```
+
+On the first run the database is filled with the current website data (13 products, prices, offers, pages), so the site looks the same as before.
+
+## 2. First sign-in to the admin panel
+
+Open `/admin`, username **admin**, password = the `ADMIN_PASSWORD` you started with.
+If you started without it, a temporary password is printed once in the server log and you must change it at first sign-in.
+
+Then, in this order:
+1. **Settings › Website & brand**: name, GSTIN, contact numbers, address, social links, logo.
+2. **Settings › Shipping & delivery**: delivery charge, city, pincode start, studio map point, shop hours.
+3. **Settings › Payment methods**: Razorpay Key ID and Key Secret (from Razorpay › Settings › API keys), then switch on online payment. Webhook URL: `https://your-site/api/pay/webhook`.
+4. **Settings › Notifications**: email for new orders (SMTP; for Gmail use an App Password) and the Fast2SMS key for OTP sign-in.
+5. **Pages**: replace the sample Terms, Privacy, Refund and Delivery text. Razorpay checks these pages.
+6. **Products**: check every price. Prices marked sample earlier (shraddhanjali, acrylic, customized frame) must be set.
+7. **Admin users**: add your staff with a suitable role.
+
+## 3. What the admin panel does
+
+- **Dashboard**: orders, revenue, customers, products, waiting/processing/completed/cancelled, revenue chart, orders by status, best sellers, payment and delivery mix, recent orders and customers, low stock, alerts. Every card, chart bar, slice and alert opens the matching filtered list.
+- **Orders**: filter by status, payment, delivery, date, product or customer; search; sort; pages; tick and change status in bulk; CSV export. Order page: items, customer photos to download, history, staff notes, status and delivery person, payment details, Razorpay or manual refunds, cancel (puts stock back), A4 and thermal bills.
+- **Customers**: search, filter, CSV export, profile with orders and addresses, staff note, block/unblock (blocked customers are signed out and cannot order), sign out all devices.
+- **Bulk quotes**: requests from the home page form, status (new, contacted, price sent, won, lost), notes, bulk actions, CSV.
+- **Products**: add, edit, hide, delete (products with old orders are kept hidden for records), photos (up to 8), price options, category and sub-category, brand, unit, badge, colour, HSN, “Start here” featuring, popular, urgent and quick delivery, stock tracking with low-stock alerts.
+- **Catalog masters**: categories and sub-categories (menu and home tiles), brands, units, attributes, print sizes and prices.
+- **Frame themes** (Catalog → Frame themes): upload a PNG frame with a see-through middle, tick the products that offer it, and customers see their own photo inside that frame on the product page and pick it before adding to cart. The photo window is found by itself after upload and can be fine-tuned with a live preview. Four starter themes are included (Classic black, Golden ornate, Natural oak, Floral pastel). Tick “Shraddhanjali photo” on a theme to offer it as a frame there too.
+- **Shraddhanjali photo**: customers pick a design theme (Marigold, White rose, Diya glow, Royal maroon, Sandal simple) and a frame, type the name and dates, and see the finished photo live. The “A4 print only” pack has no frame; tapping a frame switches to the A4 pack with frame. Theme and frame are saved on the order.
+- **Marketing**: automatic offers, coupon codes (percent or rupees, minimum order, dates, total and per-customer limits; customers enter them in the cart), home page headline, top bar, scrolling line and slideshow.
+- **Pages**: information pages shown in the website footer.
+- **Settings**: website and brand, contact, social, shipping, payment, tax and invoice, notifications, shop open/closed, photo keep days.
+- **Admin users, Roles & permissions**: any number of staff; roles with View / Add / Edit / Delete / Export / Manage per area. Permissions are checked by the server on every request, not only hidden in the menu. Super Admin always has full access and the last Super Admin cannot be removed.
+- **Activity log**: every change, sign-in and failed sign-in with who, when and from which IP; filter and CSV.
+- **Global search** (top bar), **notifications** (bell), breadcrumbs, confirmation before critical actions, warning before leaving unsaved changes, works on phone, tablet and desktop.
+
+## 4. Security notes
+
+- Admin sign-in is separate from customer sign-in. Passwords are stored as bcrypt hashes; admin passwords need 8+ characters with letters and numbers.
+- 5 wrong passwords lock an admin account for 15 minutes; sign-in attempts are also limited per device.
+- Admin sessions use an HttpOnly, SameSite=Strict cookie, end after 2 hours idle or 12 hours, and every change needs a special header (blocks cross-site requests).
+- Razorpay and SMTP secrets are never shown again after saving and never sent to the website.
+- Uploaded pictures are checked by their content (JPG, PNG, WebP, GIF only, 5 MB each).
+- Customer photos are deleted automatically after the keep time (Settings › General).
+
+## 5. Backups
+
+Copy the `data/` folder (database and photos) and `public/uploads/` (product and banner pictures) every day, for example with a cron job to another disk or cloud storage.
+
+## 6. Tests
+
+```bash
+# start a test server on port 3922 with an empty data folder, then:
+node tests/api_test.js http://localhost:3922          # website server checks
+node tests/admin_api_test.js http://localhost:3922    # admin API: permissions, validation, changes reaching the website
+python3 tests/ui_test.py http://localhost:3922        # website in a real browser (needs: pip install playwright)
+python3 tests/admin_ui_test.py http://localhost:3922  # admin panel in a real browser
+```
+
+The admin tests expect the server started with `ADMIN_PASSWORD=Admin1234` and some orders in the database.
+
+## Catalogue (December 2026)
+
+- 75 products in 11 categories: Passport & Photos, Mugs & Bottles, Pillows & Bedsheets, Frames, Acrylic & Wooden Gifts, Clocks & Calendars, Apparel, Kids & School, Gifts, Office & Corporate, Signage.
+- 62 products were added from the Plezer Digital catalogues (including magic pillow, curtain and piggy bank). Their prices and delivery days are estimates: check each one in Admin → Products.
+- HSN codes for the new products are empty. Fill them in before printing GST bills.
+- Existing databases get the new categories and products once, on the next start. Products you deleted are not brought back.
+- Each product has a "Delivery time (days)" field. 1 means ready by tomorrow evening.
+- Add, rename or delete categories in Admin → Catalog → Categories. Add, edit, hide or delete products in Admin → Products.
+
+## Colours
+
+- The website uses the brand colours navy blue (#13294B), orange (#F28C28) and white.
+- To go back to the old green theme: Admin → Settings → Website and brand → Website colours → "Green and yellow (old theme)". Switch back the same way.
+- Light and dark: the website follows the phone or computer setting ("System"). Customers can pick Light or Dark from the sun/moon button in the header, or under Appearance in the side menu on phones. Their choice is remembered on that device.
+- A copy of the website file before this change is kept in backup/index.green-theme-backup.html.
+
+## Product views
+
+- Zoom: every product page has a Zoom button. It opens a full-screen view with + / − buttons, mouse-wheel and finger-pinch zoom, drag to move, double-tap, and Esc to close.
+- 360° turn: all mugs and bottles (photo, inside colour, black, silver, golden, magic, kids plastic, heart handle, couple, tea, wooden mug, sipper, sport and smart bottle). Each has its own shape, colour, handle or lid. The magic mug has a "Pour hot tea" button that brings the photo out.
+- 3D tilt: flat products (frames, acrylic and wooden gifts, clocks, calendars, keychains, covers, pillows and more) have a 3D button. Drag to tilt, double-tap to reset; arrow keys work too.
+- Favourites: the heart on every card and product page; the heart in the header opens the saved list (kept on that device).
+
+## Product photos
+
+- 106 photos from the Plezer catalogues are on 62 products (files in public/img/p). The first photo is the main picture.
+- Mugs and bottles show the real photo first, with a "360°" button to turn the mug with the customer's own photo.
+- Where a photo matches an option (colour, design, shape, size), choosing that option shows its photo.
+- Change, reorder or delete photos in Admin → Products → open the product → Photos. Existing databases get these photos once, only for products that had no photo.
+
+## Prices
+
+- Change a price in Admin → Products → open the product → Prices and options. The website shows it at once.
+- Many prices at once: Admin → Products → "Download prices (Excel)", change the yellow cells, then "Upload prices (Excel)". You see every change first; nothing is saved while the file has a mistake. Print sizes have their own sheet in the same file.
+- Every Excel change is written to the audit log.
+
+## Delivery areas
+
+- Admin → Settings → Delivery areas. Each area has a name, pincodes (full 6 digits, or the first digits to cover many), its own delivery charge (or the normal one), whether urgent delivery is allowed, and an optional map circle.
+- Switch an area off to stop home delivery there; customers there can still pick up from the studio.
+- A customer's pincode must be in an area that is switched on. When two areas match, the more exact pincode wins (363030 beats 363).
+- Existing installs start with one area made from the old city settings.
+
+## Delivery ways (courier, Porter, own delivery, pickup)
+
+- Admin → Settings → Delivery ways. Three cards, each saved on its own:
+  - **Our delivery person**: name customers see, note, free above an order amount. Its charge comes from Shipping and delivery / Delivery areas. Urgent delivery works only with this way.
+  - **Porter / Rapido**: on/off, charge, free above, cash on delivery yes/no, note. Offered only for pincodes in switched-on delivery areas.
+  - **Courier**: on/off, All India or Only Gujarat, charge in Gujarat (pincodes 36–39) and in other states, free above, days to reach in each, cash on delivery yes/no, tracking link with `{no}`, note. Offered only for pincodes outside your delivery areas.
+- Studio pickup stays on/off in Shipping and delivery; its name is set here.
+- With courier on, customers outside the city can save an address. They must type the city/town.
+- The server checks the chosen way, its charge and cash on delivery again, so prices cannot be changed in the browser.
+- Courier orders: in the order page add the courier company and tracking number before marking “Out for delivery”. The customer sees “Sent by courier” with the tracking number (and link).
+- Bills: orders sent outside Gujarat show IGST instead of CGST + SGST, and the bill shows the delivery way and courier tracking number. Check with your CA that this matches how you file GST.
+- Website texts (top bar, home, product page, cart, FAQ, footer) follow these settings by themselves.
+- Starting charges (Porter ₹80, courier ₹60 Gujarat / ₹100 other states, free above ₹999) are only examples. Set your own.
+
+## Round 7 additions
+
+- **Help number** +91 96874 24555 at the top of every page (Admin → Contact changes it). Old sample numbers are replaced once on upgrade.
+- **Logo** always opens the first page and scrolls to the top. The "A Brand operated by ADRITI ENTERPRISE" line sits on its own small line.
+- **Address**: pincode, city/town (with suggestions), state (filled from the pincode, can be changed) and country (India). The server checks the state against Gujarat pincodes, since GST depends on it.
+- **Delivery companies are private**: customers see neutral names ("Same-day express", "Courier"). Admin → Delivery ways keeps the company lists (with tracking links). On each order you pick the company; customers see only the tracking number and a Track button. Company names typed into public names or notes are refused.
+- **Customer bill**: Admin → Tax and invoice → "Bill customers see on the website": thermal only (default), A4 only, or both.
+- **Sign up like Amazon**: name, mobile, optional email, password (6+ characters), then the mobile number is checked with an SMS code (needed once SMS is set up). Admin customer page shows the email and "Mobile verified".
+- **Classic zoom**: on computers, move the mouse over a product picture to see a lens and an enlarged view beside it. Phones: tap Zoom and pinch.
+- **Help box** (bottom right): answers prices, delivery, urgent passport, timing, address, payment and order tracking from your own settings, in English, Gujarati or Hindi words, and hands over to WhatsApp. It does not use any paid AI service.
+- **Posts & videos** (Admin → Marketing): Instagram/Facebook posts, stories and banners plus 15-second videos (MP4 in Chrome) from your products, prices and offers, with ready captions. Photos that show other companies' logos or cartoon characters are never used.
+
+## NEET / JEE exam photos
+
+- Product "NEET / JEE exam photos" in Passport & Photos: 8 passport photos ₹50, 2 postcard photos (4×6) ₹50, combo 8 + 2 ₹100 (change in Products).
+- The customer uploads one photo, picks the exam (NEET, JEE Main, CUET, other), types the name and the photo date. Name and date are printed on a white strip under each photo. A checklist (both ears, shoulders, white background…) and automatic warnings (not white background, too small, landscape) help them send a good photo.
+- Order page → "Exam photos" box: download the original photo, upload an edited photo (JPG/PNG, up to 20 MB) or go back to the original, fix the name/date/zoom/position for printing, and download print files at 300 DPI: passport sheet (4×6, 8 photos of 35×45 mm) and postcard (4×6 portrait).
+- Shared drawing code: public/exam-photo.js. Existing shops get the product once on upgrade, right after passport photos.
+
+## Student offer
+
+- Admin → Marketing → Student offer: on/off, discount %, most discount per order, smallest order, times a month per customer, start/end dates, ID card photo needed or not, with the bigger-order offer or not, with coupons or not, banner text, and which categories/products (exam photos by default).
+- Website: a "🎓 Students get N% off" note on offer products; at checkout "I am a student" asks for student name, school/college, class/course, city and the ID card photo. The discount shows on the bill as "Student discount".
+- The server checks all rules again (dates, products, monthly limit, coupon rule, ID card).
+- Order page: "🎓 Student offer" card with the details and the ID card photo, and "ID card is fine" / "ID card not valid" buttons. Orders list has a "Student orders" chip; the Student offer page shows this month's orders and discount.
+
+## Footer areas
+
+- Settings → Shipping and delivery: "Footer heading" and "Areas listed in the footer" (one per line). Empty = defaults.
+
+## Banners sold by size (per sq ft)
+
+- Any product can be "Sell by size" (Products → edit → Sell by size). Its price options become materials, priced per sq ft (Flex banner ₹15, Star flex ₹25, Vinyl ₹35 to start).
+- The customer types width × height in feet (or taps 3×2, 4×3, 6×3, 8×4, 10×5). Each side counts in whole feet, rounded up: 2.33 ft = 3 ft.
+- Price per banner = sq ft × rate, at least the minimum charge (₹100), plus eyelets if the customer says yes (₹20). "Design by us" (₹100) is charged once per order line.
+- Largest size: shorter side up to 10 ft, longer side up to 50 ft (change per product).
+- Cart, bills and the admin order show e.g. "6 × 3 ft (18 sq ft) · Star flex @ ₹25/sq ft · with eyelets". The server works the price out again.
+- Existing shops: the old flex banner (pack prices) switches to this once, unless its prices were already changed.
+
+## Business accounts (schools, colleges, factories, companies)
+
+- Website: footer link "For schools, colleges & companies" and account menu → Business account. A signed-in customer sends org name, kind, contact, city, GST number (optional) and what they need. Normal prices apply until approved.
+- Admin → Sales → Business accounts: approve / reject / block requests, choose the price group, allow "Pay later" with a limit, or add an account directly by mobile number (they sign in with OTP or "Forgot password").
+- Admin → Sales → Business prices: price groups with % off per category and special prices from a quantity up (for banners sold by size the price is per sq ft). Special prices win over the % off.
+- Products → "Who can see this product": everyone, or only chosen price groups (hidden from the public site and refused for others by the server).
+- Checkout for an approved account: business prices, "Bill to" with GSTIN, optional PO number, and "Pay later (monthly bill)" within the limit. Bills show the organisation, GSTIN and PO. Order page: "Money received" for pay later orders.
+
+## Online Besnu / Shraddhanjali cards (`/besnu.html`)
+- Customers make the card in the browser: 22 Gujarati designs, live preview, photo move/zoom, optional tithi (worked out from the date, can be typed over), every heading on the card can be changed.
+- Sizes: phone full screen 9:16 (HD 1440×2560), phone post 3:4, and print A4 / A5 / 5×7 / 4×6 / custom with 300 DPI PNG + PDF.
+- The preview carries a light watermark. Download opens only after payment (Razorpay), or when the admin marks the card paid / free, or when "Pay before download" is off.
+  The card is drawn in the browser, so a person who knows browser developer tools could still get around it; the watermark and the server check stop normal copying and screenshots.
+- A paid card stays open for the same person (name + date of passing); small corrections are free, a different name starts a new card.
+- Admin: Marketing → Besnu cards (online): price, on/off, pay before download, watermark text, which designs show, how long photos are kept, list of cards with Mark paid / Make free / Open & edit / Delete.
+- Files: `besnu.js` (server), `public/besnu.html`, `public/img/besnu/` (frame and diya pictures). Cards are in table `besnu_cards`, photos in `data/besnu/`.
+- Frame pictures: the 4 oval/lamp frames and the diya pictures were supplied by the shop. Check that you have the right to use each one (some came from stock sites) before going live.
+
+## Website language
+- Language menu in the header: Auto (follows the phone), English, ગુજરાતી, हिन्दी. The choice is remembered.
+- Words are in `public/i18n.js` (list `W` and patterns `PAT`). Add more lines there to translate more of the site. Product names stay as typed in the admin.
+
+## Welcome offer (first order)
+- Admin: Marketing → Welcome offer (first order): on/off, % (1–50), most discount, smallest order, with coupon or not, website text.
+- A customer who signs up with a mobile number gets it on the first order only; the server checks there is no earlier order (cancelled ones do not count). Shown on the cart, checkout, order and both bills.
+
+## Coupons on Besnu cards
+- Coupons from Marketing → Coupons also work on online cards (box on the download step). A coupon that brings the price to ₹0 unlocks the card.
+
+## Branches (franchise)
+- Admin: Settings → Branches (franchise). Each branch has a city and pin codes, owner, phone, email for new orders and an owner share % (shown in reports).
+- New orders whose pin code (or city) belongs to a branch go to that branch; others stay with the head office. The head office can move any order from its order page.
+- Add branch staff in Admin users with the role “Branch manager” and their branch: they see only their branch's orders and dashboard.
+- The Branches page shows, per branch, today's orders, this month's orders and sales, open and delivered orders, and staff.
+
+## Delivery riders (own delivery, like quick-commerce apps)
+- Admin: Sales → Delivery riders: add riders, send each one their private link on WhatsApp (`/rider.html?k=...`), make a new link any time.
+- On an order page, “Give to rider” fills the delivery person and makes a 4-digit delivery code for the customer.
+- The rider's phone page lists their orders with call and map buttons, cash to collect, “Picked up” (order goes out for delivery), live location every 30 seconds (while the page is open), and “Delivered”, which needs the customer's code. Cash collected is noted on the order.
+- The customer's order page shows the rider, the delivery code and where the rider was last seen.
+
+## Card maker extras
+- More top headings (જય જિનેન્દ્ર, જય શ્રી રામ, …) or any typed text; sample photo until the customer adds theirs (a photo is needed to pay when “Photo” is on).
+- Photo light, contrast, colour and black-and-white; the admin can replace the photo and download the original from the card page or the card list.
+
+## Rider app (own delivery)
+- Admin → Sales → Delivery riders: add a rider, then "Send link" sends their private link on WhatsApp.
+- The rider opens the link and taps "📲 App બનાવો" (Android) or Share → Add to Home Screen (iPhone). The icon opens their orders directly.
+- Order page → "Give to rider". The box then shows the 4-digit delivery code and a "Send code to customer" WhatsApp button.
+- Rider: Picked up → (location on, screen stays on) → Delivered with the customer's code, or "Could not deliver" with a reason (the order goes back to "Ready" with a note).
+- New orders ring and vibrate on the rider's phone while the page is open.
+- Cash on delivery: the rider page shows cash to give the shop; Admin → Delivery riders shows "Cash with rider" and a "Cash received" button.
+- Location is sent only while the rider page is open and switched on (browsers do not send it from the background).
+
+## Brand name
+The brand is MYPRINTINGO (www.myprintingo.com). On first start after this update, old default text "MYPRINTING / MYPRINTING.IN / myprinting.in" in Website & brand, Contact, pages and the Brands list is changed once. Email sending settings (SMTP) are not touched.
+
+## Payments (Admin → Sales → Payments)
+- Every Razorpay payment for orders and Besnu cards is recorded: payment ID, Razorpay order ID, amount, method (UPI, card…), status, Razorpay fee and GST on the fee, failure reason.
+- An order becomes "paid" only after the signature is checked (checkout) or a signed webhook arrives with the right amount in INR.
+- Webhook events are remembered (x-razorpay-event-id), so the same event sent again does nothing.
+- Problems are flagged and shown in the bell: paid twice, wrong amount, payment with no order. Mark "Checked", or "Refund" the extra payment.
+- Failed payments keep the reason (from the webhook and from the customer's checkout window).
+- Refunds: from the order page (reason required, saved in the Activity log); refund.processed / refund.failed webhooks update the status.
+- "Check with Razorpay": pick a day, compare Razorpay's payments with ours, and see the settlements sent to the bank (amount, fees, GST, UTR).
+- Gateway box shows Test / Live mode from the key, masked key, secret and webhook status, last webhook time.
+- Razorpay webhook: URL https://your-site/api/pay/webhook, events payment.captured, payment.failed, order.paid, refund.processed, refund.failed; save the webhook secret in Settings › Payment methods.
+- Branch managers cannot open Payments.
+
+## Contact us page
+A "Contact us" page (phone, email, address, hours, business details) is added to the footer. Fill in the [ ] parts in Admin → Content → Pages.
+
+## Package folders (MYPRINTINGO zip)
+When these folders sit next to the website folder, the server uses them:
+- ../02-product-photos  → served as /img/p (replace a photo with the same name and it is live)
+- ../03-price-excel     → put prices.xlsx here; prices go live within a minute (RESULT.txt, done/)
+- ../05-server-data     → database, customer photos, Besnu photos, admin-uploaded pictures (site-uploads)
+Without them the server uses data/, public/img/p and price-update/ inside this folder.
+settings.env (KEY=value) next to server.js is read at start (ADMIN_PASSWORD, PORT, RAZORPAY_*).

@@ -1,0 +1,22 @@
+from playwright.sync_api import sync_playwright
+B='http://localhost:3922';R=[]
+def ok(n,c): R.append(c); print(('PASS ' if c else 'FAIL ')+n)
+with sync_playwright() as p:
+    b=p.chromium.launch();w=b.new_page(viewport={'width':1280,'height':1000});errs=[];w.on('pageerror',lambda e:errs.append(str(e)))
+    w.goto(B+'/#product-shr');w.wait_for_timeout(2000)
+    ok('5 design themes',w.locator('[data-shrt]').count()==5); ok('3 frames from admin',w.locator('[data-shrf]').count()==3)
+    ok('print-only pack: no frame ticked',w.locator('[data-shrf][aria-checked=true]').count()==0)
+    fid=w.locator('[data-shrf]',has_text='Golden ornate').get_attribute('data-shrf');w.click(f'[data-shrf="{fid}"]');w.wait_for_timeout(800);ok('frame tap switches to framed pack','with frame' in (w.text_content('#toast') or ''))
+    ok('chosen frame ticked',w.locator(f'[data-shrf="{fid}"]').get_attribute('aria-checked')=='true')
+    w.click('[data-shrt="royal"]');w.wait_for_timeout(300)
+    w.set_input_files('#pFile','/home/claude/myprinting/img/portrait.jpg');w.wait_for_timeout(1500)
+    w.locator('.cfst').screenshot(path='ashots/shr_own.png')
+    w.fill('[data-cff="name"]','Test Name');w.click('#pAdd');w.wait_for_timeout(900)
+    t=w.evaluate("JSON.parse(localStorage.getItem('mp_cart')).map(l=>l.txt).join()");ok('cart has theme + frame','Theme: Royal maroon' in t and 'Frame: Golden ornate' in t)
+    a=b.new_page(viewport={'width':1360,'height':900});a.goto(B+'/admin');a.wait_for_timeout(500);a.fill('[data-k="username"]','admin');a.fill('[data-k="password"]','Admin1234');a.click('#lgo');a.wait_for_timeout(1200)
+    a.goto(B+'/admin#/frame-themes');a.wait_for_timeout(1000);ok('admin shows Shraddhanjali badge','Shraddhanjali' in a.text_content('#app'))
+    a.locator('[data-me]').nth(2).click();a.wait_for_timeout(400);a.uncheck('[data-ftids] input[value="shr"]');a.click('#mgo');a.wait_for_timeout(900)
+    w.goto(B+'/');w.goto(B+'/#product-shr');w.reload();w.wait_for_timeout(1800);ok('unticked frame gone from shr',w.locator('[data-shrf]').count()==2)
+    w.goto(B+'/#product-frame');w.wait_for_timeout(1500);ok('frame product still has 4',w.locator('[data-ft]').count()==4)
+    ok('no page errors',not errs);print(errs);b.close()
+print(sum(R),'/',len(R))

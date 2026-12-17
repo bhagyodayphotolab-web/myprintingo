@@ -1,0 +1,11 @@
+# private and server-only files: never commit
+settings.env
+.env
+data/
+price-update/
+backup/
+public/uploads/*
+!public/uploads/.gitkeep
+node_modules/
+*.log
+.DS_Store

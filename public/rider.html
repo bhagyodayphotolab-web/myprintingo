@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#13294B">
+<link rel="manifest" href="rider.webmanifest">
+<link rel="icon" href="img/rider-192.png">
+<link rel="apple-touch-icon" href="img/rider-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MYPRINTINGO · Rider</title>
+<style>
+:root{--navy:#13294B;--org:#F28C28;--line:#e2e6ee;--mut:#5f6878;--ok:#1a7f37;--bad:#c62828}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,'Noto Sans Gujarati',sans-serif;background:#f3f5f9;color:#1d2330}
+header{background:var(--navy);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px}header b{font-size:18px}header small{display:block;opacity:.8}
+header button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+main{max-width:560px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center}.id{font-weight:800}.tag{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#eef2ff;color:#3730a3}.tag.u{background:#fee2e2;color:#991b1b}.tag.o{background:#fff4e5;color:#9a3412}
+.addr{margin:8px 0;color:#374151}.cash{font-weight:800;color:var(--bad)}.paid{font-weight:700;color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{flex:1;min-width:120px;border:0;border-radius:12px;padding:12px;font:700 15px system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+.btn:disabled{opacity:.6}
+.p{background:var(--org);color:#fff}.n{background:var(--navy);color:#fff}.g{background:#fff;border:1.5px solid var(--line);color:#1d2330}.r{background:#fff;border:1.5px solid #f1b4b4;color:var(--bad)}
+input.otp{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font:700 20px system-ui;letter-spacing:6px;text-align:center}
+select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;font:15px system-ui,sans-serif;margin-top:6px;background:#fff}
+.loc{display:flex;gap:10px;align-items:center;justify-content:space-between}.sw{width:52px;height:30px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.stats b{display:block;font-size:22px}
+.msg{padding:10px 12px;border-radius:10px;margin-bottom:12px;font-weight:600}.msg.ok{background:#e7f6ec;color:var(--ok)}.msg.bad{background:#fdecec;color:var(--bad)}
+.mut{color:var(--mut);font-size:14px}.demo{background:#fff4e5;color:#9a3412;border:1px solid #f6c48f;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:600;font-size:14px}
+.help ol{margin:8px 0 0;padding-left:20px}.help li{margin-bottom:6px}
+.fail{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<header><div><b id="hName">MYPRINTINGO · Rider</b><small id="hSub">ડિલિવરી / Delivery</small></div><button id="instBtn" hidden>📲 App બનાવો</button></header>
+<main>
+ <div id="demoNote"></div>
+ <div id="msg" role="status" aria-live="polite"></div>
+ <div class="card loc"><div><b>લાઇવ લોકેશન / Live location</b><div class="mut" id="locTxt">બંધ / Off</div></div><input type="checkbox" id="locOn" class="sw" aria-label="Share live location"></div>
+ <div class="stats" id="stats" style="margin-bottom:12px"></div>
+ <div id="list"><p class="mut">Loading…</p></div>
+ <details class="card help"><summary><b>કેવી રીતે વાપરવું? / How to use</b></summary><ol>
+  <li>દુકાન તમને ઓર્ડર આપે એટલે અહીં દેખાશે અને ફોન વાગશે. / New orders appear here with a sound.</li>
+  <li>દુકાનમાંથી પાર્સલ લો એટલે <b>"ઓર્ડર લીધો"</b> દબાવો. લોકેશન આપોઆપ ચાલુ થશે. / Tap "Picked up" when you take the parcel.</li>
+  <li><b>📞 Call</b> અને <b>🗺️ Map</b> થી ગ્રાહક સુધી પહોંચો. / Use Call and Map to reach the customer.</li>
+  <li>પાર્સલ આપીને ગ્રાહક પાસેથી 4 આંકડાનો કોડ લો, લખો અને <b>"ડિલિવર કર્યું"</b> દબાવો. / Ask for the 4-digit code, type it, tap "Delivered".</li>
+  <li>"રોકડ લેવા" લખ્યું હોય તો જ પૈસા લો. સાંજે બધી રોકડ દુકાને આપો. / Take cash only where it says so; hand it to the shop in the evening.</li>
+  <li>ગ્રાહક ન મળે તો <b>"ડિલિવર ન થયું"</b> દબાવી કારણ પસંદ કરો, પાર્સલ દુકાને પાછું લાવો. / If you cannot deliver, choose a reason and bring the parcel back.</li>
+  <li>લોકેશન માટે આ પેજ ખુલ્લું રાખો. ઉપરનું <b>"📲 App બનાવો"</b> દબાવશો તો ફોનમાં આઇકન બની જશે. / Keep this page open for location; add it to your home screen.</li>
+ </ol><p class="mut">આ લિંક કોઈને આપશો નહીં. / Do not share this link.</p></details>
+</main>
+<script>
+/* The rider's own page. The secret link (?k=...) is the rider's key; the shop can make a new one any time.
+   The key is remembered on this phone, so the home-screen icon opens straight into the rider's orders. */
+const Q=new URLSearchParams(location.search);
+let K=Q.get('k')||'';try{if(K)localStorage.setItem('mp_rider_k',K);else K=localStorage.getItem('mp_rider_k')||''}catch(e){}
+const DEMO=window.RIDER_DEMO||Q.has('demo');
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const say=(t,bad)=>{$('msg').innerHTML=t?`<div class="msg ${bad?'bad':'ok'}">${esc(t)}</div>`:'';if(t){scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{if($('msg').textContent===t)$('msg').innerHTML=''},6000)}};
+
+/* ---- sample data, only for the preview (no shop server) ---- */
+const S={rider:{name:'Ramesh (sample)'},today:{delivered:3},cash:{orders:1,amount:240},orders:[
+ {id:'MP-1042',status:'ready',name:'Nileshbhai Shah',mobile:'9800000001',address:'12, Shanti Park, Wadhwan Road, Surendranagar, 363001',items:2,total:240,collect:240,urgent:true},
+ {id:'MP-1039',status:'out',name:'Komal Patel',mobile:'9800000002',address:'B-4, Sardar Society, Near Bus Stand, Surendranagar, 363001',items:1,total:149,collect:0},
+ {id:'MP-1036',status:'confirmed',name:'Harshad Joshi',mobile:'9800000003',address:'Main Bazar, Wadhwan, 363030',items:4,total:520,collect:520}],code:'1234'};
+async function call(path,body){
+ if(DEMO)return demo(path,body);
+ const r=await fetch(path+(body?'':(path.includes('?')?'&':'?')+'k='+encodeURIComponent(K)),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(Object.assign({k:K},body)):undefined});
+ let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Could not reach the shop. Check the internet.');return j}
+function demo(path,body){const id=decodeURIComponent((path.match(/orders\/([^/]+)/)||[])[1]||''),o=S.orders.find(x=>x.id===id);
+ if(path.endsWith('/picked'))o.status='out';
+ if(path.endsWith('/delivered')){if(body.otp!==S.code)return Promise.reject(new Error('The delivery code is not correct. (Sample code: 1234)'));S.orders=S.orders.filter(x=>x!==o);S.today.delivered++;if(o.collect){S.cash.orders++;S.cash.amount+=o.collect}}
+ if(path.endsWith('/failed'))S.orders=S.orders.filter(x=>x!==o);
+ return Promise.resolve(JSON.parse(JSON.stringify(S)))}
+
+let seen=null;
+async function load(){
+ if(!K&&!DEMO){$('list').innerHTML=`<div class="card"><b>લિંક મળી નથી / No rider link</b><p class="mut">દુકાનેથી WhatsApp પર મળેલી લિંક ખોલો. / Open the link the shop sent you on WhatsApp.</p></div>`;return}
+ try{const d=await call('/api/rider/me');$('hName').textContent='MYPRINTINGO · '+d.rider.name;$('hSub').textContent=`${d.orders.length} ઓર્ડર / orders`;
+  $('stats').innerHTML=`<div><b>${d.today.delivered}</b><span class="mut">આજે ડિલિવર / Delivered today</span></div><div><b class="${d.cash&&d.cash.amount?'cash':''}">${rs(d.cash?d.cash.amount:0)}</b><span class="mut">દુકાને આપવાની રોકડ / Cash to give the shop</span></div>`;
+  const ids=d.orders.map(o=>o.id);if(seen&&ids.some(i=>!seen.includes(i)))alertNew();seen=ids;
+  $('list').innerHTML=d.orders.length?d.orders.map(card).join(''):'<div class="card"><b>કોઈ ઓર્ડર નથી / No orders right now</b><p class="mut">દુકાન ઓર્ડર આપશે એટલે અહીં દેખાશે. / The shop will give you orders here.</p></div>'}
+ catch(e){$('list').innerHTML=`<div class="card"><b>${esc(e.message)}</b></div>`}}
+function card(o){const map=o.lat!=null?`https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}`,i=esc(o.id);
+ return `<div class="card"><div class="top"><span class="id">${i}</span><span class="tag ${o.urgent?'u':o.status==='out'?'o':''}">${o.urgent?'URGENT · ':''}${o.status==='out'?'રસ્તામાં / On the way':o.status==='ready'?'તૈયાર, લઈ જાઓ / Ready':'બની રહ્યું છે / Being made'}</span></div>
+  <div><b>${esc(o.name)}</b> · ${o.items} pcs</div><div class="addr">${esc(o.address)}</div>
+  <div>${o.collect?`<span class="cash">રોકડ લેવા / Collect cash: ${rs(o.collect)}</span>`:`<span class="paid">Paid online ✓ પૈસા લેવાના નથી</span>`}</div>
+  <div class="row"><a class="btn g" href="tel:${esc(o.mobile)}">📞 Call</a><a class="btn g" href="${map}" target="_blank" rel="noopener">🗺️ Map</a></div>
+  ${o.status!=='out'?`<div class="row"><button class="btn n" data-pick="${i}">ઓર્ડર લીધો / Picked up</button></div>`:`<div class="row"><input class="otp" inputmode="numeric" maxlength="4" placeholder="••••" id="otp_${i}" aria-label="Delivery code from the customer"><button class="btn p" data-done="${i}">ડિલિવર કર્યું / Delivered</button></div>
+  <p class="mut">ગ્રાહકના ઓર્ડર પેજ / WhatsApp પરનો 4 આંકડાનો કોડ લો. / Ask the customer for the 4-digit code.</p>
+  <details class="fail"><summary class="mut">ડિલિવર ન થયું? / Could not deliver?</summary><select id="why_${i}" aria-label="Reason"><option value="">કારણ પસંદ કરો / Choose a reason</option><option value="away">ગ્રાહક ઘરે નથી / Customer not available</option><option value="phone">ફોન નથી ઉપાડતા / Not picking up the phone</option><option value="address">સરનામું મળતું નથી / Address not found</option><option value="refused">ગ્રાહકે ના પાડી / Customer refused</option><option value="later">બીજા સમયે આપવાનું / Asked for another time</option><option value="other">બીજું / Other</option></select><textarea id="note_${i}" rows="2" maxlength="200" placeholder="નોંધ (ઇચ્છા હોય તો) / Note (optional)"></textarea><div class="row"><button class="btn r" data-fail="${i}">દુકાને પાછું લાવું છું / Bringing it back</button></div></details>`}</div>`}
+
+document.addEventListener('click',async e=>{const p=e.target.closest('[data-pick]'),d=e.target.closest('[data-done]'),f=e.target.closest('[data-fail]');
+ if(p){p.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(p.dataset.pick)}/picked`,{});say('ઓર્ડર લીધો. સાચવીને જજો! / Picked up. Have a safe ride.');if(!$('locOn').checked){$('locOn').checked=true;startLoc()}load()}catch(x){say(x.message,1);p.disabled=false}}
+ if(d){const v=($('otp_'+d.dataset.done)||{}).value||'';if(!/^\d{4}$/.test(v)){say('ગ્રાહકનો 4 આંકડાનો કોડ લખો. / Type the 4-digit code from the customer.',1);return}d.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(d.dataset.done)}/delivered`,{otp:v});say('ડિલિવર થઈ ગયું ✓ આભાર! / Delivered ✓ Thank you!');load()}catch(x){say(x.message,1);d.disabled=false}}
+ if(f){const id=f.dataset.fail,why=($('why_'+id)||{}).value;if(!why){say('કારણ પસંદ કરો. / Please choose a reason.',1);return}f.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(id)}/failed`,{why,note:($('note_'+id)||{}).value||''});say('દુકાનને જાણ થઈ ગઈ. પાર્સલ પાછું લાવો. / The shop knows. Please bring the parcel back.');load()}catch(x){say(x.message,1);f.disabled=false}}});
+
+/* new order: sound, vibration and a phone notification */
+function alertNew(){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+ try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.35].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.start(a.currentTime+t);o.stop(a.currentTime+t+.3)})}catch(e){}
+ try{if(window.Notification&&Notification.permission==='granted')new Notification('MYPRINTINGO',{body:'નવો ઓર્ડર આવ્યો / New order for you',icon:'img/rider-192.png'})}catch(e){}
+ say('નવો ઓર્ડર આવ્યો! / New order for you!')}
+
+/* live location every 30 seconds while switched on; the screen stays on so the phone keeps sending it */
+let watch=null,last=0,lock=null;
+async function keepOn(on){try{if(on&&navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if($('locOn').checked)keepOn(true);load()}});
+function startLoc(){if(!navigator.geolocation){say('This phone cannot share location.',1);$('locOn').checked=false;return}$('locTxt').textContent='ચાલુ / On';keepOn(true);
+ try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+ if(DEMO){$('locTxt').textContent='ચાલુ / On (sample)';return}
+ watch=navigator.geolocation.watchPosition(p=>{if(Date.now()-last<30000)return;last=Date.now();call('/api/rider/location',{lat:p.coords.latitude,lng:p.coords.longitude}).then(()=>{$('locTxt').textContent='ચાલુ / On · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}).catch(()=>{})},()=>{say('આ પેજને લોકેશનની મંજૂરી આપો. / Please allow location for this page.',1);$('locOn').checked=false;$('locTxt').textContent='બંધ / Off';keepOn(false)},{enableHighAccuracy:true,maximumAge:20000})}
+$('locOn').addEventListener('change',e=>{if(e.target.checked)startLoc();else{if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;$('locTxt').textContent='બંધ / Off';keepOn(false)}});
+
+/* "add to home screen" so the rider opens it like an app */
+let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('instBtn').hidden=false});
+$('instBtn').onclick=async()=>{if(!inst)return;inst.prompt();try{await inst.userChoice}catch(e){}inst=null;$('instBtn').hidden=true};
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$('instBtn').hidden=false,$('instBtn').onclick=()=>say('Safari માં Share ⬆️ દબાવી "Add to Home Screen" પસંદ કરો. / In Safari tap Share, then "Add to Home Screen".');
+if('serviceWorker' in navigator&&!DEMO&&location.protocol!=='file:')navigator.serviceWorker.register('rider-sw.js').catch(()=>{});
+
+if(DEMO)$('demoNote').innerHTML='<div class="demo">નમૂનો: આ રાઇડરનું પેજ કેવું દેખાશે તે બતાવે છે. ડિલિવરી કોડ 1234 છે. / Sample view. Delivery code is 1234.</div>';
+load();setInterval(()=>{if(document.visibilityState==='visible')load()},DEMO?600000:30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Auto-deploy: every push to main updates the live server over SSH.
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   SERVER_HOST  - server IP or domain
+#   SERVER_USER  - SSH user (for example root or myprintingo)
+#   SERVER_SSH_KEY - private SSH key whose public key is in the server's ~/.ssh/authorized_keys
+#   APP_DIR      - folder of the app on the server, for example /home/myprintingo/app
+# Until SERVER_HOST is set, the deploy step is skipped (the run stays green).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: for f in *.js; do node --check "$f"; done
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HAS_SERVER: ${{ secrets.SERVER_HOST != '' }}
+    steps:
+      - name: Server not set up yet
+        if: env.HAS_SERVER != 'true'
+        run: echo "SERVER_HOST secret not set - skipping deploy."
+      - name: Deploy over SSH
+        if: env.HAS_SERVER == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: bash "${{ secrets.APP_DIR }}/deploy/deploy.sh"

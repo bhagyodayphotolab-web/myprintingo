@@ -1,0 +1,62 @@
+// Online Besnu cards: settings, saving a card with photo, pay before download, admin unlock/edit/delete. Usage: node besnu_test.js
+const B = 'http://localhost:3922', fs = require('fs');
+let pass = 0, fail = 0; const bad = [];
+const ok = (n, c, i) => { if (c) pass++; else { fail++; bad.push(n + (i !== undefined ? ' -> ' + JSON.stringify(i).slice(0, 300) : '')); } };
+let ck = '';
+const call = async (method, path, body, tok, admin) => { const h = {}; if (admin) { h['X-MP-Admin'] = '1'; if (ck) h.Cookie = ck; } if (tok) h.Authorization = 'Bearer ' + tok; let b; if (body instanceof FormData) b = body; else if (body !== undefined) { h['Content-Type'] = 'application/json'; b = JSON.stringify(body); }
+  const r = await fetch(B + path, { method, headers: h, body: b }); const sc = r.headers.get('set-cookie'); if (sc) { const m = /mpa=([^;]*)/.exec(sc); if (m) ck = 'mpa=' + m[1]; } const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { j = t; } return { s: r.status, j, ct: r.headers.get('content-type') }; };
+const A = (m, p, b) => call(m, p, b, null, true);
+const photo = fs.readFileSync('/tmp/exin/white.jpg');
+const card = (D, opt) => { opt = opt || {}; const fd = new FormData(); fd.append('data', JSON.stringify({ D, tpl: 'lamps', ph: { z: 1, x: 0, y: 0 }, out: { size: 'mob' } })); if (opt.id) fd.append('id', opt.id); if (opt.photo) fd.append('photo', new Blob([opt.photo], { type: 'image/jpeg' }), 'p.jpg'); return fd; };
+(async () => {
+  let r = await call('GET', '/api/besnu/config'); ok('config', r.s === 200 && r.j.price === 49 && r.j.lock === true && r.j.on === true && /PREVIEW/.test(r.j.wm), r.j);
+  r = await call('GET', '/besnu.html'); ok('card page is served', r.s === 200 && /શ્રદ્ધાંજલિ/.test(r.j));
+  r = await call('GET', '/img/besnu/o-rose.webp'); ok('frame picture is served', r.s === 200);
+  const mob = '9' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { name: 'Card Buyer', mobile: mob, password: 'secret12' }); const tok = r.j.token; ok('customer signed up', !!tok, r.j);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: 'રમેશભાઈ પટેલ', death: '2026-12-12' }, { photo })); ok('needs sign in', r.s === 401, r.j);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: '', death: '2026-12-12' }), tok); ok('name needed', r.s === 400 && r.j.field === 'name', r.j);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: 'રમેશભાઈ', death: '2026-12-12' }, { photo: Buffer.from('not a picture at all') }), tok); ok('only real photos', r.s === 400 && r.j.field === 'photo', r.j);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: 'રમેશભાઈ પટેલ', death: '2026-12-12' }, { photo }), tok); const id = r.j.card && r.j.card.id;
+  ok('card saved, not paid', r.s === 200 && /^BES-/.test(id) && r.j.card.status === 'unpaid' && r.j.card.amount === 49 && r.j.card.hasPhoto, r.j);
+  r = await call('GET', '/api/besnu/cards', undefined, tok); ok('my cards', r.j.cards.length === 1 && r.j.cards[0].id === id && !r.j.cards[0].paid, r.j);
+  r = await call('GET', `/api/besnu/cards/${id}/photo`, undefined, tok); ok('my photo', r.s === 200 && /image/.test(r.ct), r.ct);
+  const mob2 = '8' + String(Date.now()).slice(-9); const tok2 = (await call('POST', '/api/signup', { name: 'Other', mobile: mob2, password: 'secret12' })).j.token;
+  r = await call('GET', `/api/besnu/cards/${id}`, undefined, tok2); ok('others cannot open it', r.s === 404, r.j);
+  r = await call('GET', `/api/besnu/cards/${id}/photo`, undefined, tok2); ok('others cannot see the photo', r.s === 404);
+  r = await call('POST', '/api/besnu/pay/start', { id }, tok); ok('online pay tries Razorpay (no internet here)', r.s === 502 || r.s === 400, r.j);
+  r = await call('POST', '/api/besnu/pay/verify', { id, razorpay_order_id: 'x', razorpay_payment_id: 'pay_1', razorpay_signature: 'bad' }, tok); ok('fake payment refused', r.s === 400 && r.j.code === 'PAY_CHECK', r.j);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: 'રમેશભાઈ પટેલ', death: '2026-12-12', place: 'વાડી' }, { id }), tok); ok('edit unpaid card', r.s === 200 && r.j.card.id === id && r.j.card.status === 'unpaid', r.j);
+  // admin
+  r = await A('POST', '/admin/api/login', { username: 'admin', password: 'Admin1234' }); ok('admin login', r.s === 200);
+  r = await A('GET', '/admin/api/besnu'); ok('admin list', r.s === 200 && r.j.rows.some(x => x.id === id && x.mobile === mob) && r.j.sum.unpaid >= 1, r.j.sum);
+  r = await A('GET', `/admin/api/besnu/cards/${id}`); ok('admin opens card', r.s === 200 && r.j.card.data.D.name === 'રમેશભાઈ પટેલ', r.j);
+  r = await A('GET', `/admin/api/besnu/cards/${id}/photo`); ok('admin sees photo', r.s === 200 && /image/.test(r.ct));
+  r = await A('PUT', `/admin/api/besnu/cards/${id}`, card({ pre: 'સ્વ. શ્રી', name: 'રમેશભાઈ પટેલ', death: '2026-12-12', place: 'નવી વાડી' })); ok('admin edits card', r.s === 200, r.j);
+  r = await call('GET', `/api/besnu/cards/${id}`, undefined, tok); ok('customer sees admin change', r.j.card.data.D.place === 'નવી વાડી', r.j.card && r.j.card.data.D);
+  r = await A('POST', `/admin/api/besnu/cards/${id}/status`, { status: 'paid' }); ok('admin marks paid', r.s === 200 && r.j.card.status === 'paid', r.j);
+  r = await call('GET', `/api/besnu/cards/${id}`, undefined, tok); ok('customer card unlocked', r.j.card.paid === true, r.j.card);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: 'રમેશભાઈ  પટેલ', death: '2026-12-12', msg: 'ઓમ શાંતિ' }, { id }), tok); ok('paid card: small corrections ok', r.s === 200 && r.j.card.id === id && r.j.card.paid, r.j);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રીમતી', name: 'સવિતાબેન શાહ', death: '2026-12-10' }, { id }), tok); ok('paid card: new person = new card to pay', r.s === 200 && r.j.card.id !== id && r.j.card.status === 'unpaid' && r.j.new, r.j); const id2 = r.j.card && r.j.card.id;
+  // coupons
+  r = await A('POST', '/admin/api/coupons', { code: 'CARD20', type: 'flat', value: 20 }); ok('coupon made', r.s === 200, r.j);
+  r = await A('POST', '/admin/api/coupons', { code: 'CARDFREE', type: 'pct', value: 90, max: 1000 }); ok('coupon 2 made', r.s === 200, r.j);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ.', name: 'કૂપન ટેસ્ટ', death: '2026-12-02' }), tok); const cid = r.j.card.id;
+  r = await call('POST', `/api/besnu/cards/${cid}/coupon`, { code: 'NOPE99' }, tok); ok('wrong coupon refused', r.s === 400 && r.j.field === 'coupon', r.j);
+  r = await call('POST', `/api/besnu/cards/${cid}/coupon`, { code: 'card20' }, tok); ok('coupon lowers price', r.s === 200 && r.j.card.amount === 29 && r.j.card.base === 49 && r.j.off === 20 && r.j.card.coupon === 'CARD20', r.j);
+  r = await call('POST', `/api/besnu/cards/${cid}/coupon`, { code: '' }, tok); ok('coupon removed', r.j.card.amount === 49 && !r.j.card.coupon, r.j);
+  r = await call('POST', `/api/besnu/cards/${cid}/coupon`, { code: 'CARD20' }, tok); r = await A('POST', `/admin/api/besnu/cards/${cid}/status`, { status: 'paid' }); ok('paid with coupon', r.j.card.status === 'paid' && r.j.card.amount === 29, r.j);
+  r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ.', name: 'મફત કૂપન', death: '2026-12-03' }), tok); const cid2 = r.j.card.id;
+  r = await call('POST', `/api/besnu/cards/${cid2}/coupon`, { code: 'CARDFREE' }, tok); ok('90% coupon', r.j.card.amount === 5, r.j);
+  r = await call('POST', `/api/besnu/cards/${cid2}/coupon`, { code: 'CARD20' }, tok); ok('switch coupon', r.j.card.amount === 29, r.j);
+  r = await A('PUT', '/admin/api/besnu/settings', { on: true, lock: true, price: -5 }); ok('price checked', r.s === 400 && r.j.field === 'price', r.j);
+  r = await A('PUT', '/admin/api/besnu/settings', { on: true, lock: true, price: 99, wm: 'SAMPLE', hidden: ['poster', 'pink'], keepDays: 60, manual: 'UPI: myprinting@upi' }); ok('settings saved', r.s === 200 && r.j.settings.price === 99, r.j);
+  r = await call('GET', '/api/besnu/config'); ok('website gets new settings', r.j.price === 99 && r.j.wm === 'SAMPLE' && r.j.hidden.includes('pink') && r.j.manual === 'UPI: myprinting@upi', r.j);
+  r = await A('POST', `/admin/api/besnu/cards/${id2}/status`, { status: 'free' }); ok('admin makes card free', r.j.card.status === 'free', r.j);
+  r = await A('PUT', '/admin/api/besnu/settings', { on: true, lock: false, price: 99 }); r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ.', name: 'ત્રીજું નામ', death: '2026-12-01' }), tok); ok('pay switched off = card free', r.j.card.status === 'free', r.j);
+  r = await A('PUT', '/admin/api/besnu/settings', { on: false, lock: true, price: 49 }); r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ.', name: 'ચોથું નામ', death: '2026-12-01' }), tok); ok('maker off = refused', r.s === 400 && r.j.code === 'OFF', r.j);
+  await A('PUT', '/admin/api/besnu/settings', { on: true, lock: true, price: 49, hidden: [] });
+  r = await A('DELETE', `/admin/api/besnu/cards/${id2}`); ok('admin deletes card', r.s === 200);
+  r = await call('GET', `/api/besnu/cards/${id2}`, undefined, tok); ok('deleted card gone', r.s === 404);
+  r = await A('GET', '/admin/api/audit?module=orders'); ok('admin actions logged', r.j.rows && r.j.rows.some(x => /besnu card/i.test(x.summary)), r.j.rows && r.j.rows.slice(0, 3));
+  console.log(`besnu_test: ${pass}/${pass + fail} PASS`); bad.forEach(b => console.log('  ✗ ' + b)); process.exit(fail ? 1 : 0);
+})();

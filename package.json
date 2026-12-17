@@ -1,0 +1,21 @@
+{
+  "name": "myprintingo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MYPRINTINGO online store and admin panel: orders, payments, products, customers, roles and settings",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.3.0",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.1",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.10.1"
+  }
+}

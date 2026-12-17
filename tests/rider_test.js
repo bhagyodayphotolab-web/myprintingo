@@ -1,0 +1,50 @@
+// Own delivery riders: add rider, give order, rider link, picked up, live location, delivery code. Usage: node rider_test.js
+const B = 'http://localhost:3922';
+let pass = 0, fail = 0; const bad = [];
+const ok = (n, c, i) => { if (c) pass++; else { fail++; bad.push(n + (i !== undefined ? ' -> ' + JSON.stringify(i).slice(0, 300) : '')); } };
+let ck = '';
+const call = async (method, path, body, tok) => { const h = { 'X-MP-Admin': '1' }; if (ck) h.Cookie = ck; if (tok) h.Authorization = 'Bearer ' + tok; let b; if (body instanceof FormData) b = body; else if (body !== undefined) { h['Content-Type'] = 'application/json'; b = JSON.stringify(body); }
+  const r = await fetch(B + path, { method, headers: h, body: b }); const sc = r.headers.get('set-cookie'); if (sc) { const m = /mpa=([^;]*)/.exec(sc); if (m) ck = 'mpa=' + m[1]; } const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { j = t; } return { s: r.status, j }; };
+const C = require('/tmp/mpt3/public/catalog.js');
+(async () => {
+  let r = await call('POST', '/admin/api/login', { username: 'admin', password: 'Admin1234' }); ok('admin login', r.s === 200);
+  r = await call('POST', '/admin/api/riders', { name: 'Raju', mobile: '12345' }); ok('mobile checked', r.s === 400 && r.j.field === 'mobile', r.j);
+  r = await call('POST', '/admin/api/riders', { name: 'Raju Bhai', mobile: '9876512345', vehicle: 'Bike', area: 'Surendranagar' }); ok('rider added', r.s === 200, r.j); const rid = r.j.id;
+  r = await call('GET', '/admin/api/riders'); const R1 = r.j.rows.find(x => x.id === rid); ok('rider listed with link', R1 && /^\/rider\.html\?k=/.test(R1.link), r.j); const K = R1.link.split('k=')[1];
+  r = await call('GET', '/rider.html'); ok('rider page served', r.s === 200 && /Live location/.test(r.j));
+  const cf = JSON.parse((await (await fetch(B + '/conf.js')).text()).replace(/^window\.MPCONF=/, '').replace(/;$/, '')); C.configure(cf);
+  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { name: 'Ride Customer', mobile: mob, password: 'secret12' })).j.token;
+  const items = [{ id: 'mug', qi: 0, n: 1 }], t = C.totals(items, { pin: '363001', method: 'local' });
+  const fd = new FormData(); fd.append('order', JSON.stringify({ items, total: t.total, payMode: 'cod', delivery: 'standard', address: { label: 'Home', house: '12 Shiv Park', area: 'Main Road', pin: '363001', how: 'type', lat: 22.72, lng: 71.64 }, ship: 'local' }));
+  r = await call('POST', '/api/orders', fd, tok); ok('local COD order', r.s === 200, r.j); const oid = r.j.order && r.j.order.id;
+  r = await call('POST', `/admin/api/orders/${oid}/rider`, { rider: rid }); ok('order given to rider', r.s === 200 && /^\d{4}$/.test(r.j.dcode), r.j); const code = r.j.dcode;
+  r = await call('GET', `/admin/api/orders/${oid}`); ok('delivery person filled', r.j.order.partner && r.j.order.partner.name === 'Raju Bhai', r.j.order.partner);
+  r = await call('GET', '/api/rider/me?k=bad-key-bad-key-bad-key-xx'); ok('wrong link refused', r.s === 401, r.j);
+  r = await call('GET', '/api/rider/me?k=' + K); ok('rider sees order', r.s === 200 && r.j.orders.some(o => o.id === oid && o.collect === t.total), r.j);
+  r = await call('GET', `/api/orders/${oid}`, undefined, tok); ok('no code before pickup', !r.j.order.dcode, r.j.order.dcode);
+  r = await call('POST', `/api/rider/orders/${oid}/delivered`, { k: K, otp: code }); ok('must pick up first', r.s === 400, r.j);
+  r = await call('POST', `/api/rider/orders/${oid}/picked`, { k: K }); ok('picked up', r.s === 200, r.j);
+  r = await call('POST', '/api/rider/location', { k: K, lat: 22.73, lng: 71.65 }); ok('location shared', r.s === 200, r.j);
+  r = await call('GET', `/api/orders/${oid}`, undefined, tok); ok('customer sees code, rider, location', r.j.order.status === 'out' && r.j.order.dcode === code && r.j.order.partner.name === 'Raju Bhai' && r.j.order.rloc && r.j.order.rloc.lat === 22.73, r.j.order);
+  r = await call('POST', `/api/rider/orders/${oid}/delivered`, { k: K, otp: '0000' === code ? '1111' : '0000' }); ok('wrong code refused', r.s === 400 && r.j.field === 'otp', r.j);
+  r = await call('POST', `/api/rider/orders/${oid}/delivered`, { k: K, otp: code }); ok('delivered with code', r.s === 200, r.j);
+  r = await call('GET', `/admin/api/orders/${oid}`); ok('admin sees delivered + cash note', r.j.order.status === 'delivered' && JSON.stringify(r.j).includes('Collected'), r.j.order.status);
+  r = await call('GET', '/admin/api/riders'); ok('delivered today counted', r.j.rows.find(x => x.id === rid).today === 1, r.j.rows);
+  r = await call('GET', '/api/rider/me?k=' + K); ok('rider sees cash to hand over', r.j.cash && r.j.cash.amount === t.total, r.j.cash);
+  r = await call('GET', '/admin/api/riders'); ok('admin sees cash with rider', r.j.rows.find(x => x.id === rid).cash === t.total, r.j.rows);
+  r = await call('GET', `/admin/api/orders/${oid}/rider`); ok('admin order rider info', r.j.rider && r.j.rider.name === 'Raju Bhai' && r.j.dcode === code, r.j);
+  r = await call('POST', `/admin/api/riders/${rid}/cash-received`); ok('cash received', r.s === 200 && r.j.amount === t.total, r.j);
+  r = await call('POST', `/admin/api/riders/${rid}/cash-received`); ok('no cash twice', r.s === 400, r.j);
+  r = await call('GET', '/admin/api/riders'); ok('cash cleared', r.j.rows.find(x => x.id === rid).cash === 0);
+  /* second order: customer not at home */
+  const fd2 = new FormData(); fd2.append('order', JSON.stringify({ items, total: t.total, payMode: 'cod', delivery: 'standard', address: { label: 'Home', house: '12 Shiv Park', area: 'Main Road', pin: '363001', how: 'type', city: 'Surendranagar', state: 'Gujarat' } }));
+  r = await call('POST', '/api/orders', fd2, tok); const o2 = r.j.order && r.j.order.id; ok('second order', !!o2, r.j);
+  await call('POST', `/admin/api/orders/${o2}/rider`, { rider: rid }); await call('POST', `/api/rider/orders/${o2}/picked`, { k: K });
+  r = await call('POST', `/api/rider/orders/${o2}/failed`, { k: K, why: 'nope' }); ok('reason needed', r.s === 400, r.j);
+  r = await call('POST', `/api/rider/orders/${o2}/failed`, { k: K, why: 'away', note: 'locked house' }); ok('could not deliver', r.s === 200, r.j);
+  r = await call('GET', `/admin/api/orders/${o2}`); ok('order back at shop with reason', r.j.order.status === 'ready' && JSON.stringify(r.j).includes('Customer not available'), r.j.order.status);
+  r = await call('GET', '/api/rider/me?k=' + K); ok('rider list empty after failed', !r.j.orders.some(o => o.id === o2), r.j.orders);
+  r = await call('POST', `/admin/api/riders/${rid}/new-link`); ok('new link', r.s === 200, r.j);
+  r = await call('GET', '/api/rider/me?k=' + K); ok('old link stops', r.s === 401, r.j);
+  console.log(`rider_test: ${pass}/${pass + fail} PASS`); bad.forEach(b => console.log('  ✗ ' + b)); process.exit(fail ? 1 : 0);
+})();
