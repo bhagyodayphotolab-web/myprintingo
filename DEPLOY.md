@@ -9,14 +9,14 @@ Voroa deploys by itself on every push to `main`, so the SSH workflow below is no
 3. Build command: `npm ci --omit=dev`  ·  Start command: `npm start`
 4. Instance: a **paid** size (persistent disks need a paid web service). Keep it at **1 instance**.
 5. **Persistent disk:** mount path `/data`, 1 GB to start (grow later). Without it, orders and customers are lost on every deploy.
+   The app finds a disk at `/data` by itself and keeps the database in `/data/db`, admin pictures in `/data/db/site-uploads`
+   and the price folder in `/data/price-update`. The admin bell warns when the data is not on its own disk.
 6. **Environment variables** (Settings › Environment):
 
 | Key | Value |
 |---|---|
 | `ADMIN_PASSWORD` | a strong password (first admin login) |
-| `DATA_DIR` | `/data/db` |
-| `SITE_UPLOADS` | `/data/site-uploads` |
-| `PRICE_DIR` | `/data/price-update` |
+| `DATA_DIR` | `/data/db` (optional: used automatically when the disk is at /data) |
 
    Forgot the admin password? Add `ADMIN_RESET_PASSWORD` = a new password (8+ characters), redeploy/restart, sign in as `admin`, choose a new password, then delete `ADMIN_RESET_PASSWORD`.
 

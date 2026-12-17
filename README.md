@@ -280,12 +280,3 @@ When these folders sit next to the website folder, the server uses them:
 - ../05-server-data     → database, customer photos, Besnu photos, admin-uploaded pictures (site-uploads)
 Without them the server uses data/, public/img/p and price-update/ inside this folder.
 settings.env (KEY=value) next to server.js is read at start (ADMIN_PASSWORD, PORT, RAZORPAY_*).
-
-## Passport photo maker (camera + clean background)
-- Passport and visa product pages: **Take photo** (camera with face guide) or **Upload photo**.
-- After the photo: light adjusted, background replaced (White, Off-white, Light blue, Light grey, own colour, or keep original),
-  gallery photos framed to head and shoulders automatically, then the print sheet with the pack's copies.
-- The background is cut out **on the customer's phone** with MODNet (Apache-2.0, `public/models/modnet.onnx`, 26 MB,
-  downloaded once and cached) and onnxruntime-web (MIT, `public/vendor/ort/`). No photo goes to any outside service,
-  and the person's pixels are not changed (no AI redrawing).
-- The order gets the finished print photo and the untouched original.

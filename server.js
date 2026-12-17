@@ -28,15 +28,24 @@ const MAX_FILE = 50 * 1024 * 1024;      // 50 MB per photo
 const MAX_FILES = 60;                   // photos per order
 /* folders of the MYPRINTINGO package: when they sit next to this folder they are used, so files replaced there go live */
 const SIB = n => { const d = path.join(__dirname, '..', n); return fs.existsSync(d) ? d : null; };
-const DATA = process.env.DATA_DIR || SIB('05-server-data') || path.join(__dirname, 'data');
+/* a persistent disk mounted at /data (Voroa, Render, Railway style hosts): used automatically, so a new deploy
+   (which replaces the app folder) never wipes orders, customers, settings or uploaded pictures */
+const devOf = d => { try { return fs.statSync(d).dev; } catch (e) { return null; } };
+const VOL = process.env.PERSISTENT_DIR || (devOf('/data') != null && devOf('/data') !== devOf('/') && devOf('/data') !== devOf(__dirname) ? '/data' : null);
+const DATA = process.env.DATA_DIR || SIB('05-server-data') || (VOL ? path.join(VOL, 'db') : path.join(__dirname, 'data'));
 const PHOTOS = process.env.PHOTOS_DIR || SIB('02-product-photos');
-process.env.PRICE_DIR = process.env.PRICE_DIR || SIB('03-price-excel') || '';
-/* pictures uploaded in the admin panel (products, banners) live with the data when the package folders are used */
-if (!process.env.SITE_UPLOADS && SIB('05-server-data')) process.env.SITE_UPLOADS = path.join(DATA, 'site-uploads');
+process.env.PRICE_DIR = process.env.PRICE_DIR || SIB('03-price-excel') || (VOL ? path.join(VOL, 'price-update') : '');
+/* pictures uploaded in the admin panel (products, banners) live with the data when the package folders or a disk are used */
+if (!process.env.SITE_UPLOADS && (SIB('05-server-data') || VOL)) process.env.SITE_UPLOADS = path.join(DATA, 'site-uploads');
 if (process.env.SITE_UPLOADS) fs.mkdirSync(process.env.SITE_UPLOADS, { recursive: true });
 const UPLOADS = path.join(DATA, 'uploads');
 const TMP = path.join(DATA, 'tmp');
 fs.mkdirSync(UPLOADS, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
+/* is the data on its own disk? If it sits on the same disk as the app on a host that rebuilds the app on every
+   deploy, everything is lost at the next deploy: say so loudly in the log and in the admin panel. */
+process.env.MP_DATA_DIR = DATA;
+process.env.MP_DATA_SAFE = (process.env.DATA_PERSISTENT === '1' || (devOf(DATA) != null && devOf(DATA) !== devOf(__dirname))) ? '1' : '0';
+console.log(`Data folder: ${DATA}${process.env.MP_DATA_SAFE === '1' ? ' (separate disk)' : ' — WARNING: same disk as the app. On Voroa/Render-style hosts add a persistent disk mounted at /data, or orders and settings are lost on the next deploy.'}`);
 
 
 // ---------- database ----------
@@ -634,8 +643,6 @@ require('./admin')(app, { PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, U
 // ---------- website ----------
 if (PHOTOS) app.use('/img/p', express.static(PHOTOS, { maxAge: '1h' }));
 if (process.env.SITE_UPLOADS) app.use('/uploads', express.static(process.env.SITE_UPLOADS, { maxAge: '1h' }));
-/* passport background tool: big files that never change, so phones keep them */
-app.use(['/models', '/vendor'], (req, res, next) => { res.set('Cache-Control', 'public, max-age=2592000, immutable'); next(); });
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 require('./publicpages')(app, { store });   // /about-us, /terms, /privacy, /refund-policy, /pricing … as plain HTML
 /* unknown API address, unknown page, and any unexpected crash: always a clear answer, never a stack trace */
