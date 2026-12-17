@@ -175,6 +175,11 @@ module.exports = function makeStore(db, CAT) {
       db.prepare("SELECT id, data FROM masters WHERE type='frametheme'").all().forEach(r => { const d = J(r.data, {}); if (want.includes(d.src) && Array.isArray(d.ids) && !d.ids.includes('shr')) { d.ids.push('shr'); db.prepare('UPDATE masters SET data=? WHERE id=?').run(JSON.stringify(d), r.id); } });
       db.prepare("INSERT INTO settings (key, value) VALUES ('seed_frames_shr', '1')").run();
     }
+    /* every default page that is missing (About us was skipped on new installs because the policy pages were added first) */
+    if (!db.prepare("SELECT 1 FROM settings WHERE key='seed_pages2'").get()) {
+      for (const [slug, title, body] of PAGES_DEF) if (!db.prepare('SELECT 1 FROM pages WHERE slug=?').get(slug)) db.prepare('INSERT INTO pages (slug, data, published, updated) VALUES (?,?,1,?)').run(slug, JSON.stringify({ title, body, footer: true }), Date.now());
+      db.prepare("INSERT INTO settings (key, value) VALUES ('seed_pages2', '1')").run();
+    }
     if (!db.prepare('SELECT COUNT(*) n FROM pages').get().n) PAGES_DEF.forEach(([slug, title, body]) => db.prepare('INSERT INTO pages (slug, data, published, updated) VALUES (?,?,1,?)').run(slug, JSON.stringify({ title, body, footer: true }), now));
     const SP = CAT.SHIP.porter, SC = CAT.SHIP.courier;
     const SD = CAT.STUDENT;
@@ -226,7 +231,13 @@ module.exports = function makeStore(db, CAT) {
         if (p.track) { o.oos = !(p.stock > 0); o.left = p.stock; }
         return o;
       }).filter(p => p.q && p.q.length);
-    const pages = db.prepare('SELECT * FROM pages WHERE published=1 ORDER BY slug').all().map(r => { const d = J(r.data, {}); return { slug: r.slug, title: d.title, body: d.body, footer: d.footer !== false }; });
+    /* [placeholders] in the policy pages are filled from Settings › Website & brand, so the owner fills them once */
+    const addr = String(contact.address || '').trim(), owner = String(site.owner || '').trim(), gName = String(site.grievanceName || owner).trim(), gMail = String(site.grievanceEmail || contact.email || '').trim();
+    const FILL = [[/\[complete business address\], Surendranagar, Gujarat, India( – \[PIN code\])?/g, addr], [/\[complete business address\]/g, addr], [/ – \[PIN code\]/g, ''], [/\[official email\]/g, contact.email || ''], [/\[email\]/g, gMail],
+      [/\[(full legal name|proprietor name)\]/g, owner], [/Grievance Officer: \[name\]/g, 'Grievance Officer: ' + gName], [/Name: \[full name\]/g, 'Name: ' + gName], [/Privacy contact: \[name\]/g, 'Privacy contact: ' + gName], [/\[full name\]|\[name\]/g, gName],
+      [/ ?GSTIN: \[GSTIN, if registered\]\./g, site.gstin ? ' GSTIN: ' + site.gstin + '.' : '', true]];
+    const fill = t => FILL.reduce((x, [re, v, always]) => v || always ? x.replace(re, v) : x, String(t || ''));
+    const pages = db.prepare('SELECT * FROM pages WHERE published=1 ORDER BY slug').all().map(r => { const d = J(r.data, {}); return { slug: r.slug, title: d.title, body: fill(d.body), footer: d.footer !== false }; });
     const hours = { open: +ship.open, close: +ship.close };
     cache = {
       PR, FIN: fin && fin.values && fin.values.length === 3 ? fin.values : CAT.FIN, P,

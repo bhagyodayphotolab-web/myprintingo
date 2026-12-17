@@ -635,6 +635,7 @@ require('./admin')(app, { PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, U
 if (PHOTOS) app.use('/img/p', express.static(PHOTOS, { maxAge: '1h' }));
 if (process.env.SITE_UPLOADS) app.use('/uploads', express.static(process.env.SITE_UPLOADS, { maxAge: '1h' }));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+require('./publicpages')(app, { store });   // /about-us, /terms, /privacy, /refund-policy, /pricing … as plain HTML
 /* unknown API address, unknown page, and any unexpected crash: always a clear answer, never a stack trace */
 app.use('/api', (req, res) => bad(res, 404, 'This part of the website was not found. Please refresh the page.', null, 'NOT_FOUND'));
 app.use((req, res) => res.status(404).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page not found · MYPRINTINGO</title><body style="font:17px system-ui;text-align:center;padding:60px 20px"><h1>Page not found</h1><p>This page does not exist. It may have been moved.</p><p><a href="/" style="color:#e6007e;font-weight:700">Go to the MYPRINTINGO home page</a></p>`));

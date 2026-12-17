@@ -24,6 +24,20 @@ Voroa deploys by itself on every push to `main`, so the SSH workflow below is no
 9. **Custom domain:** Settings › Custom domains › add `myprintingo.com` and `www.myprintingo.com`, add the DNS records it shows at your domain company. HTTPS is automatic.
 10. Razorpay webhook URL: `https://myprintingo.com/api/pay/webhook`.
 
+**Razorpay website pages** (Razorpay › Account & Settings › Business website details):
+
+| Razorpay asks for | Link |
+|---|---|
+| About us | https://www.myprintingo.com/about-us |
+| Contact us | https://www.myprintingo.com/contact-us |
+| Pricing details | https://www.myprintingo.com/pricing |
+| Terms and conditions | https://www.myprintingo.com/terms |
+| Privacy policy | https://www.myprintingo.com/privacy |
+| Cancellation / Refund policy | https://www.myprintingo.com/refund-policy |
+| Shipping policy | https://www.myprintingo.com/shipping-policy |
+
+Before submitting, fill Admin › Settings › Website & brand: owner (proprietor) name, grievance officer, address, email, GSTIN. The pages fill their [ ] gaps from there.
+
 Notes: each deploy has a short gap (the old copy stops before the new one starts, because of the disk). Voroa backs the disk up daily for 7 days (restore by support ticket); also download a copy now and then.
 
 ## Option 2: your own VPS

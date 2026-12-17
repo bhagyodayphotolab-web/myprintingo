@@ -2241,7 +2241,7 @@ const applySite=()=>{const S=SITE,C=MPCAT.CONTENT||{},tel=S.phone||'+91 96874 24
  document.querySelectorAll('.dlvS').forEach(el=>el.textContent=dlvLine());
  set('dlvTile',el=>el.innerHTML=`<b>${rs(MPCAT.DELIVERY)} delivery</b>${courierWord()?'in '+esc(MPCAT.ZONE.name)+', '+esc(courierWord()):'anywhere in '+esc(MPCAT.ZONE.name)}`);
  set('ftDel',el=>el.textContent=courierWord()?`${rs(MPCAT.DELIVERY)} delivery in ${MPCAT.ZONE.name} · ${courierWord()}`:`${rs(MPCAT.DELIVERY)} delivery, ${MPCAT.ZONE.name} only`);
- const PG=((C.pages&&C.pages.length)?C.pages:(window.MP_LEGAL||[])).filter(p=>p.footer);set('ftPages',el=>el.innerHTML=PG.length?'<br>'+PG.map(p=>`<a href="#page-${esc(p.slug)}">${esc(p.title)}</a>`).join(' · '):'');
+ const SRVP=!!(C.pages&&C.pages.length),PG=(SRVP?C.pages:(window.MP_LEGAL||[])).filter(p=>p.footer),PO=['about-us','contact-us','terms','privacy','refund-policy','shipping-policy','grievance','copyright','disclaimer'],PGs=PG.slice().sort((a,b)=>(PO.indexOf(a.slug)+99)%99-(PO.indexOf(b.slug)+99)%99);set('ftPages',el=>el.innerHTML=PG.length?'<br>'+(SRVP?'<a href="/pricing">Price list</a> · ':'')+PGs.map(p=>`<a href="${SRVP?'/':'#page-'}${esc(p.slug)}">${esc(p.title)}</a>`).join(' · '):'');
  const SO=Object.entries(S.social||{}).filter(([k,v])=>/^https:\/\//.test(v||''));set('ftSocial',el=>{el.hidden=!SO.length;el.innerHTML=SO.map(([k,v])=>`<a href="${esc(v)}" target="_blank" rel="noopener">${{facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',x:'X',linkedin:'LinkedIn'}[k]||k}</a>`).join(' · ')});
  const B2=MPCAT.BRAND;set('ftBrand',el=>el.innerHTML=`<b>${esc(B2.name)}</b>${B2.tag?' · '+esc(B2.tag):''}`);set('ftBy',el=>{el.textContent=B2.by||'';el.hidden=!B2.by});
  if(API.srv)set('ftCopy',el=>el.textContent=`© ${new Date().getFullYear()} ${B2.legal||B2.name}`);
@@ -2277,7 +2277,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-csub]');if
 document.addEventListener('change',e=>{if(e.target.id==='catSort'){CV.sort=e.target.value;renderCat(CV.cat)}});
 /* information pages written in the admin panel (terms, privacy, refunds...) */
 const renderPage=slug=>{const pp=(MPCAT.CONTENT||{}).pages,p=((pp&&pp.length)?pp:(window.MP_LEGAL||[])).find(x=>x.slug===slug);
- $('v-page').innerHTML=p?`<div class="crumb"><a href="#home">Home</a> / ${esc(p.title)}</div><article class="panel cpage"><h1>${esc(p.title)}</h1>${String(p.body||'').split(/\n\s*\n|\n(?=## )/).map(x=>{x=x.trim();return /^## /.test(x)?`<h2>${esc(x.slice(3))}</h2>`:`<p>${esc(x).replace(/\n/g,'<br>')}</p>`}).join('')}</article>`:`<div class="panel cpage"><h1>Page not found</h1><p>This page is not available. <a href="#home">Go to the home page</a>.</p></div>`};
+ $('v-page').innerHTML=p?`<div class="crumb"><a href="#home">Home</a> / ${esc(p.title)}</div><article class="panel cpage"><h1>${esc(p.title)}</h1>${String(p.body||'').split(/\n\s*\n|\n(?=## )/).map(x=>{x=x.trim();if(!/^## /.test(x))return `<p>${esc(x).replace(/\n/g,'<br>')}</p>`;const L=x.split('\n'),h=L.shift(),r=L.join('\n').trim();return `<h2>${esc(h.slice(3))}</h2>`+(r?`<p>${esc(r).replace(/\n/g,'<br>')}</p>`:'')}).join('')}</article>`:`<div class="panel cpage"><h1>Page not found</h1><p>This page is not available. <a href="#home">Go to the home page</a>.</p></div>`};
 function route(){
  if(megaOpen)openMega('');
  const h=(location.hash||'#home').slice(1);let v='home';
