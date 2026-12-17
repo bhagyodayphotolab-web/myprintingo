@@ -210,7 +210,7 @@ const NAV = [
 const shut = JSON.parse(localStorage.getItem('mpa_nav') || '{}');
 function shell() {
   const u = App.me, ini = u.name.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-  $('#app').innerHTML = `<div class="shell" id="shell"><aside class="side" aria-label="Admin menu"><div class="brand"><span class="lg">M</span><span>MYPRINTINGO<small>Admin panel</small></span></div>
+  $('#app').innerHTML = `<div class="shell" id="shell"><aside class="side" aria-label="Admin menu"><div class="brand"><img class="lg" src="/img/brand/icon-192.png" alt=""><span>MYPRINTINGO<small>Admin panel</small></span></div>
   <nav>${NAV.map(([g, items]) => { const L = items.filter(i => can(i[3]) && !(i[4] === 'main' && App.me.branch)); return L.length ? `<div class="navg ${shut[g] ? 'shut' : ''}">${g ? `<button data-ng="${esc(g)}" aria-expanded="${!shut[g]}">${esc(g)} ${ic('chev')}</button>` : ''}<div class="navl">${L.map(i => `<a href="${i[0]}" data-nav="${i[0]}">${ic(i[2])}<span>${esc(i[1])}</span>${i[0] === '#/orders' ? '<span class="cnt" id="navOrders" hidden></span>' : ''}</a>`).join('')}</div></div>` : ''; }).join('')}</nav>
   <div class="sidefoot"><a href="/" target="_blank" rel="noopener">${'Open the customer website'} ↗</a><br>Signed in as ${esc(u.role)}</div></aside>
   <div class="main"><header class="top"><button class="iconb burger" id="burger" aria-label="Open menu">${ic('menu')}</button>
@@ -269,7 +269,7 @@ window.addEventListener('error', e => { if (!e.message || /^Script error|ResizeO
 /* ---------- login and forced password change ---------- */
 function renderLogin(msg) {
   closeModal(); App.dirty = false;
-  $('#app').innerHTML = `<div class="login"><div class="lside"><div class="brand" style="padding:0"><span class="lg">M</span><span>MYPRINTINGO<small>Admin panel</small></span></div>
+  $('#app').innerHTML = `<div class="login"><div class="lside"><div class="brand" style="padding:0"><img class="lg" src="/img/brand/icon-192.png" alt=""><span>MYPRINTINGO<small>Admin panel</small></span></div>
   <div><h2>Run the whole shop from one place.</h2><ul><li>Orders, payments, refunds and delivery</li><li>Products, prices, stock and offers</li><li>Customers, pages, settings and staff access</li></ul></div><p class="small">This page is only for MYPRINTINGO staff. Every change is recorded in the activity log.</p></div>
   <div class="lform"><form id="lf" novalidate><div><h1>Sign in</h1><p class="mut" style="margin:4px 0 0">Use your admin username, not your customer mobile number.</p></div>
    ${msg ? `<div class="alert info">${esc(msg)}</div>` : ''}<div id="lerr"></div>
@@ -282,7 +282,7 @@ function renderLogin(msg) {
 }
 function renderMustChange() {
   closeModal();
-  $('#app').innerHTML = `<div class="login"><div class="lside"><div class="brand" style="padding:0"><span class="lg">M</span><span>MYPRINTINGO<small>Admin panel</small></span></div><div><h2>Set your own password</h2><p>This account still has a temporary password. Choose a new one that only you know.</p></div><p></p></div>
+  $('#app').innerHTML = `<div class="login"><div class="lside"><div class="brand" style="padding:0"><img class="lg" src="/img/brand/icon-192.png" alt=""><span>MYPRINTINGO<small>Admin panel</small></span></div><div><h2>Set your own password</h2><p>This account still has a temporary password. Choose a new one that only you know.</p></div><p></p></div>
   <div class="lform"><form id="pf" novalidate><h1>Choose a new password</h1><div id="perr"></div>${pwFields()}<button class="b p" style="height:42px" id="pgo">Save and continue</button><button class="b g" type="button" id="pout">Sign out</button></form></div></div>`;
   const f = $('#pf');
   f.onsubmit = async e => { e.preventDefault(); if (!checkForm(f, PWF)) return; const done = busy($('#pgo'), 'Saving…'); try { const r = await api('POST', '/me/password', readForm(f, PWF)); App.me = r.me; toast('Password changed.', 'ok'); await boot(); } catch (x) { done(); showErr(f, x, $('#perr')); } };

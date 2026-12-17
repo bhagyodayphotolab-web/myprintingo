@@ -204,3 +204,5 @@ table.t{width:100%;border-collapse:collapse;font-size:13.8px}
 @media (max-width:640px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:1fr}.kpi .v{font-size:20px}.qrow{grid-template-columns:1fr 1fr}.qrow>*:nth-child(3){grid-column:1/-1}.donut{grid-template-columns:1fr;justify-items:center}.top{padding:0 10px}.gs{max-width:none}}
 @media print{.side,.top,.acts,.filters,.bulk,.pager{display:none!important}.shell{display:block}}
 .chart .area,.chart .ln{pointer-events:none}
+
+.brand img.lg{width:34px;height:34px;border-radius:9px;background:#fff;object-fit:contain;padding:2px}

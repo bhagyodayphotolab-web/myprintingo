@@ -12,7 +12,7 @@ module.exports = function publicPages(app, { store }) {
     const links = [['pricing', 'Price list']].concat(pages.map(p => [p.slug, p.title])).sort((a, b) => (ORDER.indexOf(a[0]) + 99) % 99 - (ORDER.indexOf(b[0]) + 99) % 99);
     const site = 'https://' + String(B.web || 'www.myprintingo.com').replace(/^https?:\/\//, '').replace(/\/$/, '');
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} | ${esc(B.name)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(site + path)}">
+<title>${esc(title)} | ${esc(B.name)}</title><meta name="description" content="${esc(desc)}"><link rel="icon" type="image/png" href="/img/brand/icon-32.png"><link rel="apple-touch-icon" href="/img/brand/icon-180.png"><link rel="canonical" href="${esc(site + path)}">
 <style>
 :root{--navy:#13294B;--org:#F28C28;--line:#e2e6ee;--mut:#5f6878}
 *{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2330;background:#f6f7fb}
@@ -27,7 +27,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:15px}th,td
 .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
 footer{color:var(--mut);font-size:14px;padding:6px 0 30px}footer nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 10px}footer a{color:var(--navy)}
 </style></head><body>
-<header><div class="in"><a class="logo" href="/">${esc(B.name.replace(/O$/, ''))}<span>${/O$/.test(B.name) ? 'O' : ''}</span></a><a class="shop" href="/">Shop now</a></div></header>
+<header><div class="in"><a class="logo" href="/"><img src="/img/brand/logo-h-dark.png" alt="${esc(B.name)}" style="height:36px;width:auto;display:block"></a><a class="shop" href="/">Shop now</a></div></header>
 <main>${inner}</main>
 <footer><div class="in"><nav>${links.map(([s, t]) => `<a href="/${s}">${esc(t)}</a>`).join('')}</nav>
 <div>${esc(B.name)} · ${esc(B.by || '')}${B.gstin ? ' · GSTIN ' + esc(B.gstin) : ''}</div>
