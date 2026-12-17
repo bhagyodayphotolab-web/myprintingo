@@ -634,6 +634,8 @@ require('./admin')(app, { PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, U
 // ---------- website ----------
 if (PHOTOS) app.use('/img/p', express.static(PHOTOS, { maxAge: '1h' }));
 if (process.env.SITE_UPLOADS) app.use('/uploads', express.static(process.env.SITE_UPLOADS, { maxAge: '1h' }));
+/* passport background tool: big files that never change, so phones keep them */
+app.use(['/models', '/vendor'], (req, res, next) => { res.set('Cache-Control', 'public, max-age=2592000, immutable'); next(); });
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 require('./publicpages')(app, { store });   // /about-us, /terms, /privacy, /refund-policy, /pricing … as plain HTML
 /* unknown API address, unknown page, and any unexpected crash: always a clear answer, never a stack trace */
