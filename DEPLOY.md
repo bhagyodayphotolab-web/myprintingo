@@ -1,5 +1,33 @@
 # Deploying MYPRINTINGO from GitHub
 
+## Option 1 (recommended): Voroa – https://app.getvoroa.com
+One **Web Service** runs everything: website (frontend), admin panel, API (backend), card maker and rider app.
+Voroa deploys by itself on every push to `main`, so the SSH workflow below is not needed (it stays skipped).
+
+1. Voroa › New › **Web Service** › connect GitHub › repo `bhagyodayphotolab-web/myprintingo`, branch `main`.
+2. Region **Mumbai**. Runtime **Node** (version comes from `.node-version` = 22).
+3. Build command: `npm ci --omit=dev`  ·  Start command: `npm start`
+4. Instance: a **paid** size (persistent disks need a paid web service). Keep it at **1 instance**.
+5. **Persistent disk:** mount path `/data`, 1 GB to start (grow later). Without it, orders and customers are lost on every deploy.
+6. **Environment variables** (Settings › Environment):
+
+| Key | Value |
+|---|---|
+| `ADMIN_PASSWORD` | a strong password (first admin login) |
+| `DATA_DIR` | `/data/db` |
+| `SITE_UPLOADS` | `/data/site-uploads` |
+| `PRICE_DIR` | `/data/price-update` |
+
+   Do not set `PORT`: Voroa sets it and the app reads it.
+7. Health check path (if asked): `/api/ping`. Auto-deploy: on.
+8. Deploy. Open the `*.getvoroa` address Voroa gives, then `/admin` → user `admin` + your ADMIN_PASSWORD.
+9. **Custom domain:** Settings › Custom domains › add `myprintingo.com` and `www.myprintingo.com`, add the DNS records it shows at your domain company. HTTPS is automatic.
+10. Razorpay webhook URL: `https://myprintingo.com/api/pay/webhook`.
+
+Notes: each deploy has a short gap (the old copy stops before the new one starts, because of the disk). Voroa backs the disk up daily for 7 days (restore by support ticket); also download a copy now and then.
+
+## Option 2: your own VPS
+
 Every push to `main` runs `.github/workflows/deploy.yml`: a quick syntax check, then SSH to the server and
 `deploy/deploy.sh` (git pull, `npm ci` when packages changed, `pm2 reload`, health check on `/api/ping`).
 Data and `settings.env` live outside git, so a deploy never touches orders, customers or passwords.
