@@ -234,7 +234,7 @@ module.exports = function makeStore(db, CAT) {
     /* [placeholders] in the policy pages are filled from Settings › Website & brand, so the owner fills them once */
     const addr = String(contact.address || '').trim(), owner = String(site.owner || '').trim(), gName = String(site.grievanceName || owner).trim(), gMail = String(site.grievanceEmail || contact.email || '').trim();
     const FILL = [[/\[complete business address\], Surendranagar, Gujarat, India( – \[PIN code\])?/g, addr], [/\[complete business address\]/g, addr], [/ – \[PIN code\]/g, ''], [/\[official email\]/g, contact.email || ''], [/\[email\]/g, gMail],
-      [/\[(full legal name|proprietor name)\]/g, owner], [/Grievance Officer: \[name\]/g, 'Grievance Officer: ' + gName], [/Name: \[full name\]/g, 'Name: ' + gName], [/Privacy contact: \[name\]/g, 'Privacy contact: ' + gName], [/\[full name\]|\[name\]/g, gName],
+      [/\[(full legal name|proprietor name)\]/g, owner], [/Grievance Officer: \[name\]/g, gName && 'Grievance Officer: ' + gName], [/Name: \[full name\]/g, gName && 'Name: ' + gName], [/Privacy contact: \[name\]/g, gName && 'Privacy contact: ' + gName], [/\[full name\]|\[name\]/g, gName],
       [/ ?GSTIN: \[GSTIN, if registered\]\./g, site.gstin ? ' GSTIN: ' + site.gstin + '.' : '', true]];
     const fill = t => FILL.reduce((x, [re, v, always]) => v || always ? x.replace(re, v) : x, String(t || ''));
     const pages = db.prepare('SELECT * FROM pages WHERE published=1 ORDER BY slug').all().map(r => { const d = J(r.data, {}); return { slug: r.slug, title: d.title, body: fill(d.body), footer: d.footer !== false }; });
