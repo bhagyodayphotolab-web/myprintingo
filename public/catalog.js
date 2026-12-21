@@ -184,7 +184,7 @@ function totals(items, opts) {
   const c = (stu && !STUDENT.withCoupon) || (wdisc && !WELCOME.withCoupon) ? null : opts && opts.coupon, base = sub - disc - sdisc - wdisc;
   let cdisc = 0;
   if (c && sub >= (c.min || 0)) { cdisc = c.type === 'pct' ? Math.round(base * c.value / 100) : Math.round(c.value); if (c.max) cdisc = Math.min(cdisc, c.max); cdisc = Math.max(0, Math.min(cdisc, base)); }
-  const gst = Math.round((base - cdisc) * GST), ship = sub && !(opts && opts.pickup) ? (opts && opts.pin ? shipFee(opts.method, opts.pin, sub) : (opts && opts.method && opts.method !== 'local' ? 0 : (+SHIP.free > 0 && sub >= +SHIP.free ? 0 : DELIVERY))) : 0;
+  const gst = Math.round((base - cdisc) * GST), ship = sub && !(opts && opts.pickup) ? (opts && opts.pin ? shipFee(opts.method, opts.pin, sub) : (opts && opts.method && opts.method !== 'local' ? shipFee(opts.method, '', sub) : (+SHIP.free > 0 && sub >= +SHIP.free ? 0 : DELIVERY))) : 0;
   return { sub, disc, offer, sdisc, wdisc, welcome: !!wdisc, student: stu, coupon: cdisc ? c : null, cdisc, gst, ship, total: base - cdisc + gst + ship };
 }
 function km(lat1, lng1, lat2, lng2) {
