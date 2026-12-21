@@ -10,7 +10,7 @@ const path = require('path');
 
 const MODULES = [
   ['dashboard', 'Dashboard', ['view']],
-  ['orders', 'Orders', ['view', 'edit', 'export', 'manage']],
+  ['orders', 'Orders', ['view', 'edit', 'export', 'manage', 'own']],
   ['customers', 'Customers', ['view', 'edit', 'delete', 'export', 'manage']],
   ['products', 'Products and stock', ['view', 'add', 'edit', 'delete', 'export']],
   ['catalog', 'Categories, brands, units, attributes, print sizes', ['view', 'add', 'edit', 'delete']],
@@ -21,10 +21,16 @@ const MODULES = [
   ['branches', 'Branches (franchise)', ['view', 'add', 'edit']],
   ['users', 'Admin users', ['view', 'add', 'edit', 'delete']],
   ['roles', 'Roles and permissions', ['view', 'add', 'edit', 'delete']],
-  ['audit', 'Activity log', ['view', 'export']]
+  ['audit', 'Activity log', ['view', 'export']],
+  ['staff', 'Staff: profiles, attendance, leave, salary', ['view', 'add', 'edit', 'approve', 'export', 'manage']],
+  ['production', 'Work assignment, production, vendors', ['view', 'add', 'edit', 'delete', 'assign', 'approve', 'export']],
+  ['reports', 'Team reports', ['view', 'export']],
+  ['photos', 'Customer photos (restricted)', ['view']],
+  ['finance', 'Money: totals, payments, costs (restricted)', ['view']]
 ];
-const ACTIONS = ['view', 'add', 'edit', 'delete', 'export', 'manage'];
-const ACTION_HELP = { view: 'See', add: 'Add new', edit: 'Change', delete: 'Delete', export: 'Download CSV', manage: 'Special actions (orders: cancel and refund; customers: block and sign out)' };
+const ACTIONS = ['view', 'add', 'edit', 'delete', 'approve', 'assign', 'export', 'manage', 'own'];
+const ACTION_LABEL = { add: 'Create', own: 'Restricted' };
+const ACTION_HELP = { view: 'See', add: 'Create new', edit: 'Change', delete: 'Delete', approve: 'Approve (leave, quality check)', assign: 'Give work to staff, reassign', export: 'Download CSV', manage: 'Special actions (orders: cancel and refund; customers: block; staff: salary and payroll)', own: 'Restricted access: orders only shows the orders given to this person' };
 const ART_KEYS = ['passport', 'visa', 'photo', 'tee', 'cap', 'mug', 'frame', 'banner', 'standee', 'bag', 'pillow', 'heart', 'bottle', 'keychain', 'calendar', 'clock', 'pen', 'phone', 'lunchbox', 'badge', 'mousepad', 'wallet', 'bedsheet', 'canopy', 'plaque', 'carving', 'tile', 'chocolate', 'cutout', 'polo', 'piggy', 'curtain'];
 const ORDER_STATUSES = ['pending', 'confirmed', 'printing', 'ready', 'out', 'delivered', 'cancelled'];
 const STATUS_NAME = { pending: 'Waiting for payment', confirmed: 'Confirmed', printing: 'Printing', ready: 'Packed', out: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -58,6 +64,25 @@ module.exports = function mountAdmin(app, X) {
   const superRole = db.prepare("SELECT id FROM roles WHERE system=1 ORDER BY id LIMIT 1").get().id;
   /* a ready role for franchise staff: only their branch's orders */
   if (!db.prepare("SELECT 1 FROM roles WHERE name='Branch manager'").get()) db.prepare('INSERT INTO roles (name, note, perms, system, created) VALUES (?,?,?,0,?)').run('Branch manager', 'Franchise / branch staff. Give them a branch in Admin users; they see only that branch.', JSON.stringify({ dashboard: ['view'], orders: ['view', 'edit', 'export'] }), Date.now());
+  /* staff management: ready-made roles, and existing roles keep what they could do before */
+  if (!store.getS('seed_staff_roles', null)) {
+    const R0 = (name, note, perms) => { if (!db.prepare('SELECT 1 FROM roles WHERE lower(name)=lower(?)').get(name)) db.prepare('INSERT INTO roles (name, note, perms, system, created) VALUES (?,?,?,0,?)').run(name, note, JSON.stringify(perms), Date.now()); };
+    for (const r of db.prepare('SELECT * FROM roles WHERE system=0').all()) {
+      const p = J(r.perms, {}), add = (m, a) => { p[m] = [...new Set([...(p[m] || []), ...a])]; };
+      if ((p.orders || []).includes('view')) { add('photos', ['view']); add('finance', ['view']); add('production', ['view']); }
+      if (r.name === 'Store Manager') { add('production', ['view', 'add', 'edit', 'delete', 'assign', 'approve', 'export']); add('reports', ['view', 'export']); add('staff', ['view', 'approve']); }
+      if (r.name === 'Viewer') { add('staff', ['view']); add('reports', ['view']); }
+      db.prepare('UPDATE roles SET perms=? WHERE id=?').run(JSON.stringify(p), r.id);
+    }
+    R0('Order Manager', 'Runs daily orders: status, assignment, customers and quotes. Sees money.', { dashboard: ['view'], orders: ['view', 'edit', 'export', 'manage'], customers: ['view', 'edit'], quotes: ['view', 'edit'], products: ['view'], production: ['view', 'edit', 'assign', 'approve'], photos: ['view'], finance: ['view'], reports: ['view'], staff: ['view'] });
+    R0('Photo Editor', 'Edits customer photos. Sees only orders given to them. No money.', { dashboard: ['view'], orders: ['view', 'edit', 'own'], products: ['view'], production: ['view'], photos: ['view'] });
+    R0('Printing Operator', 'Prints orders given to them and does the quality check. No money.', { dashboard: ['view'], orders: ['view', 'own'], products: ['view'], production: ['view'], photos: ['view'] });
+    R0('Production Manager', 'Plans printing, outsourcing and vendors; gives work to staff. No payments.', { dashboard: ['view'], orders: ['view', 'edit', 'export'], products: ['view'], production: ['view', 'add', 'edit', 'delete', 'assign', 'approve', 'export'], photos: ['view'], reports: ['view', 'export'], staff: ['view', 'approve'] });
+    R0('Customer Support', 'Answers customers: orders, customers and quotes. No photos, no money.', { dashboard: ['view'], orders: ['view'], customers: ['view', 'edit'], quotes: ['view', 'edit'], products: ['view'], production: ['view'] });
+    R0('Dispatch Manager', 'Packs and sends orders, prints bills, hands over to riders and couriers.', { dashboard: ['view'], orders: ['view', 'edit'], customers: ['view'], products: ['view'], production: ['view', 'edit'], finance: ['view'] });
+    R0('Accountant', 'Money, payments, salaries and reports. Cannot change orders.', { dashboard: ['view'], orders: ['view', 'export'], customers: ['view'], production: ['view'], finance: ['view'], reports: ['view', 'export'], staff: ['view', 'export', 'manage'] });
+    store.setS('seed_staff_roles', 1);
+  }
 
   if (!db.prepare('SELECT COUNT(*) n FROM admin_users').get().n) {
     const envPw = process.env.ADMIN_PASSWORD || '', pw = envPw || crypto.randomBytes(6).toString('base64url');
@@ -83,6 +108,12 @@ module.exports = function mountAdmin(app, X) {
   const ip = req => req.ip || '';
   const rolePerms = role => role && role.system ? { '*': true } : J(role && role.perms, {});
   const can = (u, mod, act) => !!u && (u.perms['*'] || (u.perms[mod] || []).includes(act));
+  /* restricted information: money (finance) and customer photos; "own" = only orders given to this person */
+  const finOK = req => can(req.admin, 'finance', 'view'), photoOK = req => can(req.admin, 'photos', 'view');
+  const ownOnly = req => !!req.admin && !req.admin.perms['*'] && (req.admin.perms.orders || []).includes('own');
+  const mineSQL = "id IN (SELECT order_id FROM order_tasks WHERE user_id=?)";
+  const MONEY = ['total', 'sub', 'gst', 'ship', 'disc', 'cdisc', 'sdisc', 'wdisc', 'refunded', 'bizDisc', 'credit'];
+  const scrub = o => { MONEY.forEach(k => { if (k in o) o[k] = null; }); o.refunds = []; o.payMode = 'hidden'; o.payStatus = 'hidden'; o.rzpOrder = ''; o.rzpPayment = ''; (o.items || []).forEach(i => { i.amount = null; }); o.moneyHidden = true; return o; };
   const log = (req, mod, action, entity, summary, details) => db.prepare('INSERT INTO audit (t, user_id, user_name, module, action, entity, summary, details, ip) VALUES (?,?,?,?,?,?,?,?,?)')
     .run(now(), req.admin ? req.admin.id : null, req.admin ? `${req.admin.name} (${req.admin.username})` : 'system', mod, action, entity == null ? '' : String(entity), summary || '', details ? JSON.stringify(details).slice(0, 4000) : '', ip(req));
   const cookie = req => { const m = /(?:^|;\s*)mpa=([a-f0-9]{64})/.exec(req.get('cookie') || ''); return m ? m[1] : ''; };
@@ -147,7 +178,7 @@ module.exports = function mountAdmin(app, X) {
     res.json({ me: req.admin });
   }));
   R.use(adminAuth);
-  R.get('/me', (req, res) => res.json({ me: req.admin, modules: MODULES, actions: ACTIONS, help: ACTION_HELP }));
+  R.get('/me', (req, res) => res.json({ me: req.admin, modules: MODULES, actions: ACTIONS, help: ACTION_HELP, labels: ACTION_LABEL }));
   R.post('/logout', (req, res) => { db.prepare('DELETE FROM admin_sessions WHERE token=?').run(req.adminToken); log(req, 'auth', 'logout', req.admin.id, 'Signed out'); setCookie(req, res, '', 0); res.json({ ok: true }); });
   const pwRule = (pw, un) => { const p = String(pw || ''); if (p.length < 8) return 'The password must be at least 8 characters.'; if (p.length > 64) return 'The password must be under 64 characters.'; if (!/[a-z]/i.test(p) || !/\d/.test(p)) return 'The password must have letters and numbers.'; if (un && p.toLowerCase().includes(un.toLowerCase())) return 'The password cannot contain the username.'; return ''; };
   R.post('/me/password', H((req, res) => {
@@ -210,7 +241,7 @@ module.exports = function mountAdmin(app, X) {
     list.filter(o => o.status !== 'cancelled').forEach(o => (o.items || []).forEach(i => { const b = best[i.id] = best[i.id] || { id: i.id, name: i.name || i.id, qty: 0, amount: 0, orders: 0 }; b.qty += i.n || 1; b.amount += i.amount || 0; b.orders++; }));
     const mix = (f) => { const m = {}; list.filter(o => o.status !== 'cancelled').forEach(o => { const k = f(o); m[k] = (m[k] || 0) + 1; }); return m; };
     const prods = db.prepare('SELECT * FROM products WHERE deleted=0').all().map(store.productOut);
-    res.json({
+    const out = {
       range, kpi: {
         orders: list.length, prevOrders: prev.length, revenue: rev, prevRevenue: prevRev, avg: list.length ? Math.round(rev / Math.max(1, list.filter(o => !['cancelled', 'pending'].includes(o.status)).length)) : 0,
         customers: db.prepare('SELECT COUNT(*) n FROM users').get().n, newCustomers: db.prepare('SELECT COUNT(*) n FROM users WHERE created >= ?').get(from).n,
@@ -227,13 +258,16 @@ module.exports = function mountAdmin(app, X) {
       customers: db.prepare('SELECT mobile, name, created FROM users ORDER BY created DESC LIMIT 6').all(),
       lowStock: prods.filter(p => p.track && p.stock <= (p.low || 0)).map(p => ({ id: p.id, name: p.n, stock: p.stock || 0, low: p.low || 0 })),
       notes: notifications().slice(0, 6)
-    });
+    };
+    if (!finOK(req)) { ['revenue', 'prevRevenue', 'avg', 'refunds'].forEach(k => { out.kpi[k] = null; }); out.series.forEach(x => { x.rev = null; }); out.best.forEach(x => { x.amount = null; }); out.recent.forEach(x => { x.total = null; x.payMode = 'hidden'; x.payStatus = 'hidden'; }); out.moneyHidden = true; }
+    if (ownOnly(req)) out.recent = out.recent.filter(x => db.prepare('SELECT 1 FROM order_tasks WHERE order_id=? AND user_id=?').get(x.id, req.admin.id));
+    res.json(out);
   });
 
   R.get('/search', need('dashboard', 'view'), (req, res) => {
     const q = V.squash(req.query.q).toLowerCase(); if (q.length < 2) return res.json({ q, groups: [] });
     const like = '%' + q.replace(/[%_]/g, '') + '%', G = [];
-    if (can(req.admin, 'orders', 'view')) G.push({ module: 'Orders', items: db.prepare('SELECT * FROM orders WHERE lower(id) LIKE ? OR mobile LIKE ? OR lower(data) LIKE ? ORDER BY created DESC LIMIT 6').all(like, like, like).map(orderOut).map(o => ({ title: `${o.id} · ${o.name}`, sub: `₹${o.total} · ${STATUS_NAME[o.status] || o.status} · ${when(o.created)}`, link: `#/orders/${o.id}` })) });
+    if (can(req.admin, 'orders', 'view')) G.push({ module: 'Orders', items: db.prepare(`SELECT * FROM orders WHERE (lower(id) LIKE ? OR mobile LIKE ? OR lower(data) LIKE ?)${ownOnly(req) ? ' AND ' + mineSQL : ''}${req.admin.branch ? ' AND branch=' + (+req.admin.branch) : ''} ORDER BY created DESC LIMIT 6`).all(like, like, like, ...(ownOnly(req) ? [req.admin.id] : [])).map(orderOut).map(o => finOK(req) ? o : scrub(o)).map(o => ({ title: `${o.id} · ${o.name}`, sub: `${o.total == null ? '' : '₹' + o.total + ' · '}${STATUS_NAME[o.status] || o.status} · ${when(o.created)}`, link: `#/orders/${o.id}` })) });
     if (can(req.admin, 'customers', 'view')) G.push({ module: 'Customers', items: db.prepare('SELECT * FROM users WHERE lower(name) LIKE ? OR mobile LIKE ? ORDER BY created DESC LIMIT 6').all(like, like).map(u => ({ title: u.name, sub: u.mobile, link: `#/customers/${u.mobile}` })) });
     if (can(req.admin, 'products', 'view')) G.push({ module: 'Products', items: db.prepare('SELECT * FROM products WHERE deleted=0 AND (lower(id) LIKE ? OR lower(data) LIKE ?) LIMIT 6').all(like, like).map(store.productOut).map(p => ({ title: p.n, sub: `${p.cat}${p.active ? '' : ' · hidden'}`, link: `#/products/${p.id}` })) });
     if (can(req.admin, 'quotes', 'view')) G.push({ module: 'Bulk quotes', items: db.prepare('SELECT * FROM quotes WHERE lower(name) LIKE ? OR mobile LIKE ? OR lower(product) LIKE ? ORDER BY created DESC LIMIT 6').all(like, like, like).map(x => ({ title: `${x.name} · ${x.product}`, sub: `${x.mobile} · ${x.qty} pcs`, link: `#/quotes?q=${encodeURIComponent(x.mobile)}` })) });
@@ -260,23 +294,26 @@ module.exports = function mountAdmin(app, X) {
     const s = V.squash(q.q).toLowerCase();
     if (s) { w.push('(lower(id) LIKE ? OR mobile LIKE ? OR lower(data) LIKE ?)'); a.push(`%${s}%`, `%${s}%`, `%${s}%`); }
     const sort = { created: 'created', total: 'total', status: 'status', id: 'id' }[q.sort] || 'created', dir = q.dir === 'asc' ? 'ASC' : 'DESC';
+    if (req && req.admin && ownOnly(req)) { w.push(mineSQL); a.push(req.admin.id); }
     if (req && req.admin && req.admin.branch) { w.push('branch=?'); a.push(req.admin.branch); } else if (q.branch === 'main') w.push('branch IS NULL'); else if (+q.branch) { w.push('branch=?'); a.push(+q.branch); }
     return { where: w.length ? 'WHERE ' + w.join(' AND ') : '', a, order: `ORDER BY ${sort} ${dir}` };
   }
   const orderRow = o => ({ id: o.id, created: o.created, name: o.name, mobile: o.mobile, total: o.total, status: o.status, payMode: o.payMode, payStatus: o.payStatus, delivery: o.delivery, student: o.student ? (o.student.status || 'pending') : '', shipBy: o.shipBy || '', shipName: o.shipName || '', items: (o.items || []).length, qty: (o.items || []).reduce((s, i) => s + (i.n || 1), 0), files: (o.saved || []).length, refunded: refunded(o), eta: o.eta, partner: o.partner });
   /* branch staff only reach their own branch's orders */
+  R.use('/orders/:id', (req, res, next) => { if (req.admin && ownOnly(req) && req.params.id !== 'bulk-status' && !db.prepare('SELECT 1 FROM order_tasks WHERE order_id=? AND user_id=?').get(String(req.params.id), req.admin.id)) return bad(res, 404, 'This order is not given to you.', null, 'NOT_FOUND'); next(); });
   R.use('/orders/:id', (req, res, next) => { if (req.admin && req.admin.branch && req.params.id !== 'bulk-status') { const r = db.prepare('SELECT branch FROM orders WHERE id=?').get(String(req.params.id)); if (r && r.branch !== req.admin.branch) return bad(res, 404, 'This order was not found. It may have been removed.', null, 'NOT_FOUND'); } next(); });
   R.get('/orders', need('orders', 'view'), (req, res) => {
     const f = orderFilter(req.query, req), p = paging(req.query);
     const total = db.prepare(`SELECT COUNT(*) n FROM orders ${f.where}`).get(...f.a).n;
-    const rows = db.prepare(`SELECT * FROM orders ${f.where} ${f.order} LIMIT ? OFFSET ?`).all(...f.a, p.per, p.off).map(orderOut).map(orderRow);
-    const sum = db.prepare(`SELECT COALESCE(SUM(total),0) s FROM orders ${f.where}`).get(...f.a).s;
-    res.json({ rows, total, page: p.page, per: p.per, sum });
+    const F = finOK(req), rows = db.prepare(`SELECT * FROM orders ${f.where} ${f.order} LIMIT ? OFFSET ?`).all(...f.a, p.per, p.off).map(orderOut).map(o => F ? o : scrub(o)).map(orderRow);
+    const sum = F ? db.prepare(`SELECT COALESCE(SUM(total),0) s FROM orders ${f.where}`).get(...f.a).s : null;
+    res.json({ rows, total, page: p.page, per: p.per, sum, moneyHidden: !F });
   });
   R.get('/orders.csv', need('orders', 'export'), (req, res) => {
     const f = orderFilter(req.query, req), ids = String(req.query.ids || '').split(',').filter(Boolean);
     let rows = db.prepare(`SELECT * FROM orders ${f.where} ${f.order} LIMIT 20000`).all(...f.a).map(orderOut);
     if (ids.length) rows = rows.filter(o => ids.includes(o.id));
+    if (!finOK(req)) rows = rows.map(scrub);
     log(req, 'orders', 'export', '', `Downloaded ${rows.length} orders as CSV`);
     csv(res, 'orders', ['Order', 'Date', 'Customer', 'Mobile', 'Items', 'Subtotal', 'Offer', 'Coupon', 'GST', 'Delivery fee', 'Total', 'Refunded', 'Payment', 'Payment status', 'Delivery', 'Status', 'Address', 'Delivery person'],
       rows.map(o => [o.id, when(o.created), o.name, o.mobile, (o.items || []).map(i => `${i.name} (${i.opt || ''}) x${i.n}`).join('; '), o.sub, o.disc || 0, o.cdisc || 0, o.gst, o.ship, o.total, refunded(o), o.payMode, o.payStatus, o.delivery, STATUS_NAME[o.status] || o.status,
@@ -290,7 +327,10 @@ module.exports = function mountAdmin(app, X) {
     o.files = (o.saved || []).map(f => Object.assign({}, f, { exists: !r.files_deleted && fs.existsSync(path.join(UPLOADS, r.id, f.file)) }));
     o.edited = Object.fromEntries(Object.entries(o.edited || {}).map(([k, v]) => [k, Object.assign({}, v, { exists: !r.files_deleted && fs.existsSync(path.join(UPLOADS, r.id, v.file)) })]));
     o.km = CAT.studioKm(o.address); o.rzpOrder = r.rzp_order || ''; o.rzpPayment = r.rzp_payment || '';
-    res.json({ order: o, customer: u ? Object.assign(u, { orders: n.n, spent: n.s }) : null, statuses: STATUS_NAME, canRefund: o.payMode === 'online' && o.payStatus !== 'pending' ? o.total - o.refunded : 0, rzpOn: RZP().on });
+    const F = finOK(req), canRefund = F && o.payMode === 'online' && o.payStatus !== 'pending' ? o.total - o.refunded : 0;
+    if (!photoOK(req)) { o.files = []; o.edited = {}; o.photosHidden = true; if (o.student) o.student.card = ''; }
+    if (!F) scrub(o);
+    res.json({ order: o, customer: u ? Object.assign(u, { orders: n.n, spent: F ? n.s : null }) : null, statuses: STATUS_NAME, canRefund, rzpOn: RZP().on });
   }));
   const coNames = k => (store.getS('methods', {})[k] || []).map(x => String(x).split('=')[0].trim()).filter(Boolean);
   const coTrack = (co, awb) => { const line = (store.getS('methods', {}).courierCos || []).find(x => String(x).split('=')[0].trim() === co); let u = line && line.includes('=') ? line.slice(line.indexOf('=') + 1).trim() : ''; if (!u) u = store.getS('methods', {}).track || ''; if (!u || !awb) return ''; return u.includes('{no}') ? u.replace('{no}', encodeURIComponent(awb)) : u; };
@@ -332,7 +372,7 @@ module.exports = function mountAdmin(app, X) {
     const notes = J(r.notes, []); notes.unshift({ t: now(), by: req.admin.name, text }); db.prepare('UPDATE orders SET notes=? WHERE id=?').run(JSON.stringify(notes.slice(0, 100)), r.id);
     log(req, 'orders', 'note', r.id, 'Added a note'); res.json({ notes });
   }));
-  R.post('/orders/:id/refund', need('orders', 'manage'), H(async (req, res) => {
+  R.post('/orders/:id/refund', need('orders', 'manage'), need('finance', 'view'), H(async (req, res) => {
     const b = B(req), r = getOrder(req.params.id), o = orderOut(r), list = J(r.refunds, []), done = list.reduce((s, x) => s + x.amount, 0);
     if (r.pay_mode !== 'online' || r.pay_status === 'pending') throw new UserError('Only paid online orders can be refunded here. For cash orders, return the cash and add a note.');
     const max = r.total - done; if (max <= 0) throw new UserError('This order is already fully refunded.');
@@ -353,7 +393,7 @@ module.exports = function mountAdmin(app, X) {
   }));
   /* exam photos and similar: the admin can upload an edited version of the customer's photo, or go back to the original */
   const upEd = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1048576, files: 1 } });
-  R.post('/orders/:id/edited/:item', need('orders', 'edit'), (req, res) => upEd.single('file')(req, res, err => H((req, res) => {
+  R.post('/orders/:id/edited/:item', need('orders', 'edit'), need('photos', 'view'), (req, res) => upEd.single('file')(req, res, err => H((req, res) => {
     if (err) throw new UserError(err.code === 'LIMIT_FILE_SIZE' ? 'The edited photo can be up to 20 MB.' : 'Please choose one photo.', 'file', err.code === 'LIMIT_FILE_SIZE' ? 413 : 400);
     const r = getOrder(req.params.id), o = orderOut(r), item = parseInt(req.params.item, 10);
     if (!(item >= 0 && item < (o.items || []).length)) throw new UserError('This item is not in the order.', 'item', 404);
@@ -447,7 +487,7 @@ module.exports = function mountAdmin(app, X) {
     const mon = rows.filter(x => x.created >= m.getTime() && x.status !== 'cancelled');
     res.json({ month: { orders: mon.length, discount: mon.reduce((s, x) => s + x.sdisc, 0) }, pending: rows.filter(x => x.check === 'pending' && x.status !== 'cancelled').length, rows: rows.slice(0, 50) });
   }));
-  R.get('/orders/:id/file/:name', need('orders', 'view'), (req, res) => {
+  R.get('/orders/:id/file/:name', need('orders', 'view'), need('photos', 'view'), (req, res) => {
     const p = path.join(UPLOADS, path.basename(req.params.id), path.basename(req.params.name));
     if (!fs.existsSync(p)) return bad(res, 404, 'This photo is not available any more. Photos are deleted after the keep time.', null, 'NOT_FOUND');
     log(req, 'orders', 'download', req.params.id, req.params.name); res.download(p);
@@ -977,7 +1017,7 @@ module.exports = function mountAdmin(app, X) {
     if (role.system && u.active && superCount() <= 1) throw new UserError('This is the last active Super Admin and cannot be deleted.');
     db.prepare('DELETE FROM admin_sessions WHERE user_id=?').run(id); db.prepare('DELETE FROM admin_users WHERE id=?').run(id); log(req, 'users', 'delete', id, `Deleted admin ${u.name} (${u.username})`); res.json({ ok: true });
   }));
-  R.get('/roles', need('roles', 'view'), (req, res) => res.json({ rows: db.prepare('SELECT * FROM roles ORDER BY id').all().map(r => ({ id: r.id, name: r.name, note: r.note || '', system: !!r.system, perms: rolePerms(r), users: db.prepare('SELECT COUNT(*) n FROM admin_users WHERE role_id=?').get(r.id).n })), modules: MODULES, actions: ACTIONS, help: ACTION_HELP }));
+  R.get('/roles', need('roles', 'view'), (req, res) => res.json({ rows: db.prepare('SELECT * FROM roles ORDER BY id').all().map(r => ({ id: r.id, name: r.name, note: r.note || '', system: !!r.system, perms: rolePerms(r), users: db.prepare('SELECT COUNT(*) n FROM admin_users WHERE role_id=?').get(r.id).n })), modules: MODULES, actions: ACTIONS, help: ACTION_HELP, labels: ACTION_LABEL }));
   function cleanRole(b, id) {
     const name = str(b.name, 'role name', 2, 40, 'name'); if (db.prepare('SELECT 1 FROM roles WHERE lower(name)=lower(?) AND id<>?').get(name, id || 0)) throw new UserError('A role with this name exists.', 'name');
     const src = b.perms && typeof b.perms === 'object' ? b.perms : {}, perms = {};
@@ -1020,12 +1060,22 @@ module.exports = function mountAdmin(app, X) {
   if (X.PAY) X.PAY.admin(R, { need, H, log, UserError });
   if (X.BES) X.BES.admin(R, { need, H, log });
   if (X.RID) X.RID.admin(R, { need, H, log, UserError, now });
+  /* staff management, work assignment, production, vendors and team reports */
+  const userEditGuard = (req, old, x) => {
+    const oldRole = db.prepare('SELECT * FROM roles WHERE id=?').get(old.role_id) || {};
+    guardSuper(req, x.role); if (oldRole.system && !req.admin.perms['*']) throw new UserError('Only a Super Admin can change a Super Admin.', null, 403, 'FORBIDDEN');
+    if (old.id === req.admin.id && (!x.active || x.role.id !== old.role_id)) throw new UserError('You cannot switch off or change the role of your own account. Ask another Super Admin.', 'role_id');
+    if (oldRole.system && old.active && (!x.role.system || !x.active) && superCount() <= 1) throw new UserError('This is the last active Super Admin. Make someone else Super Admin first.', 'role_id');
+  };
+  X.STAFF = require('./staff')(R, { db, need, can, H, log, UserError, now, J, V, check, str, int, B, csv, when, dayStart, CAT, store, setStatus, orderOut, cleanUser, guardSuper, pwRule, hash: p => bcrypt.hashSync(p, 10), userEditGuard });
   R.use((req, res) => bad(res, 404, 'This admin action was not found. Please refresh the page.', null, 'NOT_FOUND'));
   app.use('/admin/api', R);
 
   /* invoice print page (A4 or thermal), opened from the order page */
   app.get('/admin/invoice/:id', (req, res, next) => adminAuth(req, { status: c => ({ json: j => res.status(c).send(`<!doctype html><meta charset="utf-8"><body style="font:16px system-ui;padding:40px">${j.error} <a href="/admin">Open the admin panel</a>`) }) }, next), (req, res) => {
     if (!can(req.admin, 'orders', 'view')) return res.status(403).send('Your role cannot see orders.');
+    if (!finOK(req)) return res.status(403).send('Your role cannot see bills (money is hidden for your role).');
+    if (ownOnly(req) && !db.prepare('SELECT 1 FROM order_tasks WHERE order_id=? AND user_id=?').get(String(req.params.id), req.admin.id)) return res.status(404).send('Order not found');
     const r = db.prepare('SELECT * FROM orders WHERE id=?').get(req.params.id); if (!r) return res.status(404).send('Order not found');
     const def = store.getS('invoice', {}).thermal || '80', f = ['80', '58', 'a4'].includes(req.query.f) ? req.query.f : 'a4', th = f !== 'a4', id = encodeURIComponent(r.id), h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const tab = (k, l) => `<a href="/admin/invoice/${id}?f=${k}"${k === f ? ' class="on"' : ''}>${l}</a>`;

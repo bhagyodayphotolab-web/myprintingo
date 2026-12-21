@@ -55,7 +55,7 @@ module.exports = function payments(X) {
     const range = q => { const d = new Date(); d.setHours(0, 0, 0, 0); const from = q.from ? new Date(q.from + 'T00:00:00').getTime() : d.getTime() - 29 * 864e5, to = q.to ? new Date(q.to + 'T23:59:59').getTime() : Date.now(); return [isNaN(from) ? 0 : from, isNaN(to) ? Date.now() : to]; };
     const ok = "status IN ('captured','paid','refunded')";
 
-    R.get('/payments/summary', need('orders', 'view'), H((req, res) => {
+    R.get('/payments/summary', need('finance', 'view'), H((req, res) => {
       ownerOnly(req);
       const d = new Date(); d.setHours(0, 0, 0, 0); const today = d.getTime(); d.setDate(1); const month = d.getTime();
       const sum = from => db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(amount),0) amt, COALESCE(SUM(fee),0) fee, COALESCE(SUM(tax),0) tax, COALESCE(SUM(refunded),0) ref FROM payments WHERE ${ok} AND COALESCE(paid_at, created)>=?`).get(from);
@@ -74,7 +74,7 @@ module.exports = function payments(X) {
       });
     }));
 
-    R.get('/payments', need('orders', 'view'), H((req, res) => {
+    R.get('/payments', need('finance', 'view'), H((req, res) => {
       ownerOnly(req); const q = req.query, w = [], a = [], [from, to] = range(q);
       w.push('created BETWEEN ? AND ?'); a.push(from, to);
       if (q.status === 'ok') w.push(ok); else if (q.status === 'failed') w.push("status='failed'"); else if (q.status === 'issues') w.push("issue IS NOT NULL AND issue!=''"); else if (q.status === 'refunded') w.push('refunded>0');
@@ -89,7 +89,7 @@ module.exports = function payments(X) {
     }));
 
     /* refunds of all orders, newest first */
-    R.get('/payments/refunds', need('orders', 'view'), H((req, res) => {
+    R.get('/payments/refunds', need('finance', 'view'), H((req, res) => {
       ownerOnly(req); const L = [];
       for (const o of db.prepare("SELECT id, json_extract(data,'$.name') AS name, refunds FROM orders WHERE refunds IS NOT NULL AND refunds!='[]' ORDER BY created DESC LIMIT 1000").all())
         for (const r of J(o.refunds, [])) L.push({ order: o.id, name: o.name, t: r.t, amount: r.amount, reason: r.reason, method: r.method, ref: r.ref || '', status: r.status || (r.method === 'razorpay' ? 'processed' : 'done'), by: r.by || '' });
@@ -98,7 +98,7 @@ module.exports = function payments(X) {
     }));
 
     /* mark a problem as checked */
-    R.post('/payments/:id/review', need('orders', 'manage'), H((req, res) => {
+    R.post('/payments/:id/review', need('orders', 'manage'), need('finance', 'view'), H((req, res) => {
       ownerOnly(req); const r = db.prepare('SELECT * FROM payments WHERE id=?').get(+req.params.id); if (!r) throw new UserError('This payment was not found.', null, 404, 'NOT_FOUND');
       const note = String((req.body || {}).note || '').trim().slice(0, 200);
       db.prepare('UPDATE payments SET reviewed=?, review_note=? WHERE id=?').run(Date.now(), note, r.id);
@@ -106,7 +106,7 @@ module.exports = function payments(X) {
     }));
 
     /* give back a whole extra payment (paid twice, wrong amount, no order) */
-    R.post('/payments/:id/refund', need('orders', 'manage'), H(async (req, res) => {
+    R.post('/payments/:id/refund', need('orders', 'manage'), need('finance', 'view'), H(async (req, res) => {
       ownerOnly(req); const r = db.prepare('SELECT * FROM payments WHERE id=?').get(+req.params.id); if (!r) throw new UserError('This payment was not found.', null, 404, 'NOT_FOUND');
       if (!r.issue) throw new UserError('Refund normal order payments from the order page.', null, 400, 'USE_ORDER');
       if (!/^(captured|paid)$/.test(r.status || '') || r.refunded) throw new UserError('This payment cannot be refunded (not captured, or already refunded).', null, 400, 'STATE');
@@ -120,7 +120,7 @@ module.exports = function payments(X) {
     }));
 
     /* compare one day with Razorpay: payments and settlements to the bank */
-    R.get('/payments/reconcile', need('orders', 'view'), H(async (req, res) => {
+    R.get('/payments/reconcile', need('finance', 'view'), H(async (req, res) => {
       ownerOnly(req); const Z = RZP(); if (!Z.on) throw new UserError('Add your Razorpay keys first (Settings › Payment methods).', null, 400, 'NO_KEYS');
       const day = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : new Date(Date.now() - 864e5).toISOString().slice(0, 10);
       const from = Math.floor(new Date(day + 'T00:00:00+05:30').getTime() / 1000), to = from + 86399;

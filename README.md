@@ -280,3 +280,9 @@ When these folders sit next to the website folder, the server uses them:
 - ../05-server-data     → database, customer photos, Besnu photos, admin-uploaded pictures (site-uploads)
 Without them the server uses data/, public/img/p and price-update/ inside this folder.
 settings.env (KEY=value) next to server.js is read at start (ADMIN_PASSWORD, PORT, RAZORPAY_*).
+
+## Staff management (Admin › Team)
+- **Staff**: each staff member has their own sign-in plus a profile (department, designation, reporting manager, joining date, salary, address). *Switch off now* signs them out at once and returns their open work to the department.
+- **Roles**: ready-made Order Manager, Photo Editor, Printing Operator, Production Manager, Customer Support, Dispatch Manager and Accountant, plus your own roles. Actions: View, Create, Edit, Delete, Approve, Assign, Export, Special, Restricted (only orders given to that person). *Customer photos* and *Money* are separate permissions, checked on the server.
+- **Work**: confirmed orders are given out automatically by product category (Assignment rules) to the least busy person of the department: Photo editing → Printing (or Outsourcing) → Packing. Printing needs a quality check; a rejected print makes a reprint task. Every step is in the order's activity history.
+- **Department boards, Vendors, Attendance, Leave, Salaries, Team reports** are under Team. Tests: `tests/staff_test.js`, `tests/staff_ui_test.py`.

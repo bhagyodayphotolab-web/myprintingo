@@ -2,7 +2,7 @@
 'use strict';
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rs = n => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
+const rs = n => n === null ? '—' : '₹' + Math.round(+n || 0).toLocaleString('en-IN');
 const num = n => (+n || 0).toLocaleString('en-IN');
 const dt = t => t ? new Date(t).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
 const dd = t => t ? new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -200,7 +200,7 @@ function setQ(o) { const q = Object.assign(curQ(), o); Object.keys(q).forEach(k 
 const go = h => { location.hash = h; };
 const NAV = [
   ['', [['#/', 'Dashboard', 'dash', 'dashboard']]],
-  ['Sales', [['#/orders', 'Orders', 'orders', 'orders'], ['#/customers', 'Customers', 'users', 'customers'], ['#/business', 'Business accounts', 'store', 'customers'], ['#/price-groups', 'Business prices', 'pct', 'customers'], ['#/quotes', 'Bulk quotes', 'quote', 'quotes'], ['#/city-requests', 'City requests', 'map', 'quotes'], ['#/riders', 'Delivery riders', 'truck', 'orders'], ['#/payments', 'Payments', 'card', 'orders', 'main']]],
+  ['Sales', [['#/orders', 'Orders', 'orders', 'orders'], ['#/customers', 'Customers', 'users', 'customers'], ['#/business', 'Business accounts', 'store', 'customers'], ['#/price-groups', 'Business prices', 'pct', 'customers'], ['#/quotes', 'Bulk quotes', 'quote', 'quotes'], ['#/city-requests', 'City requests', 'map', 'quotes'], ['#/riders', 'Delivery riders', 'truck', 'orders'], ['#/payments', 'Payments', 'card', 'finance', 'main']]],
   ['Catalog', [['#/products', 'Products', 'box', 'products'], ['#/categories', 'Categories', 'folder', 'catalog'], ['#/brands', 'Brands', 'star', 'catalog'], ['#/units', 'Units', 'ruler', 'catalog'], ['#/attributes', 'Attributes', 'sliders', 'catalog'], ['#/print-sizes', 'Print sizes & prices', 'grid', 'catalog'], ['#/frame-themes', 'Frame themes', 'image', 'catalog']]],
   ['Marketing', [['#/offers', 'Offers', 'pct', 'marketing'], ['#/coupons', 'Coupons', 'ticket', 'marketing'], ['#/student-offer', 'Student offer', 'users', 'marketing'], ['#/welcome-offer', 'Welcome offer (first order)', 'star', 'marketing'], ['#/home-page', 'Home page & banners', 'image', 'marketing'], ['#/marketing-studio', 'Posts & videos', 'image', 'marketing'], ['#/besnu', 'Besnu cards (online)', 'image', 'orders']]],
   ['Content', [['#/pages', 'Pages', 'file', 'pages']]],
@@ -211,7 +211,7 @@ const shut = JSON.parse(localStorage.getItem('mpa_nav') || '{}');
 function shell() {
   const u = App.me, ini = u.name.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
   $('#app').innerHTML = `<div class="shell" id="shell"><aside class="side" aria-label="Admin menu"><div class="brand"><img class="lg" src="/img/brand/icon-192.png" alt=""><span>MYPRINTINGO<small>Admin panel</small></span></div>
-  <nav>${NAV.map(([g, items]) => { const L = items.filter(i => can(i[3]) && !(i[4] === 'main' && App.me.branch)); return L.length ? `<div class="navg ${shut[g] ? 'shut' : ''}">${g ? `<button data-ng="${esc(g)}" aria-expanded="${!shut[g]}">${esc(g)} ${ic('chev')}</button>` : ''}<div class="navl">${L.map(i => `<a href="${i[0]}" data-nav="${i[0]}">${ic(i[2])}<span>${esc(i[1])}</span>${i[0] === '#/orders' ? '<span class="cnt" id="navOrders" hidden></span>' : ''}</a>`).join('')}</div></div>` : ''; }).join('')}</nav>
+  <nav>${NAV.map(([g, items]) => { const L = items.filter(i => can(...String(i[3]).split('.')) && !(i[4] === 'main' && App.me.branch)); return L.length ? `<div class="navg ${shut[g] ? 'shut' : ''}">${g ? `<button data-ng="${esc(g)}" aria-expanded="${!shut[g]}">${esc(g)} ${ic('chev')}</button>` : ''}<div class="navl">${L.map(i => `<a href="${i[0]}" data-nav="${i[0]}">${ic(i[2])}<span>${esc(i[1])}</span>${i[0] === '#/orders' ? '<span class="cnt" id="navOrders" hidden></span>' : ''}</a>`).join('')}</div></div>` : ''; }).join('')}</nav>
   <div class="sidefoot"><a href="/" target="_blank" rel="noopener">${'Open the customer website'} ↗</a><br>Signed in as ${esc(u.role)}</div></aside>
   <div class="main"><header class="top"><button class="iconb burger" id="burger" aria-label="Open menu">${ic('menu')}</button>
    <div class="gs" role="search"><span>${ic('search')}</span><input id="gsq" type="search" placeholder="Search orders, customers, products, coupons…" aria-label="Search the admin panel" autocomplete="off" maxlength="80"><div class="gsr" id="gsr" hidden></div></div>
