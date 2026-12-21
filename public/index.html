@@ -500,7 +500,7 @@ body.hasbar .fab{bottom:88px}
  <div class="hero2">
   <div class="h2grid">
    <div>
-    <span class="pill" id="heroPill"><i></i>Printing in Surendranagar · open 10 am to 8 pm</span>
+    <span class="pill" id="heroPill"><i></i>Printing in Surendranagar · open 9:30 am to 8 pm</span>
     <h1 id="heroTitle">Your photos, printed and at your door today.</h1>
     <p class="lead" id="heroLead">Passport photos, prints up to 30×40, mugs, t-shirts and banners. Upload from your phone, pay by UPI or cash, and track your order live.</p>
     <div class="qs">
@@ -1475,7 +1475,7 @@ const NH={done:false};
 const nhShelf=(id,title,sub,list,cat)=>`<div class="nhs" id="${id}"><div class="nhh"><div><h2>${esc(title)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div>${cat?`<button class="nhall" data-nhcat="${esc(cat)}">see all <span aria-hidden="true">›</span></button>`:''}</div>
  <div class="nhrw"><button class="nharr l" data-nharr="-1" aria-label="Scroll left" hidden>‹</button><div class="nhrow">${list.map(cardHTML).join('')}</div><button class="nharr r" data-nharr="1" aria-label="Scroll right">›</button></div></div>`;
 /* online Besnu card maker (besnu.html): shown when the shop has it on */
-let BESNU={on:true,price:0};fetch('/api/besnu/config').then(r=>r.ok?r.json():null).then(j=>{if(j){BESNU={on:j.on!==false,price:j.price||0};if(NH.done&&!j.on){NH.done=false;drawNH()}}}).catch(()=>{});
+let BESNU={on:true,price:0};fetch('/api/besnu/config').then(r=>r.ok?r.json():null).then(j=>{if(j){BESNU={on:j.on!==false,price:j.price||0};if(NH.done&&(!j.on||j.price)){NH.done=false;drawNH()}}}).catch(()=>{});
 const drawNH=()=>{const box=$('nh');if(!box||NH.done)return;NH.done=true;const cats=CATS,pr=id=>MPCAT.product(id),from=id=>{const p=pr(id);return p?rs(p.q[0][1]):''},U=MPCAT.URGENT||{};
  const B=[
   pr('pp')&&{id:'pp',cls:'g',eye:U.mins?`Urgent · about ${U.mins} min`:'Passport photos',t:'Passport photos, printed while you wait',d:`8 photos for ${from('pp')} · stamp size too${U.km?` · urgent within ${U.km} km`:''}`,art:pic(pr('pp'))},

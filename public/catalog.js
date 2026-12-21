@@ -95,7 +95,7 @@ let ZONE = { name: 'Surendranagar', lat: 22.716, lng: 71.655, km: 9, pin: '363' 
 let AREAS = [{ name: 'Surendranagar', pins: ['363'], on: true, fee: null, urgent: true, lat: 22.716, lng: 71.655, km: 9 }];
 let HOURS = { open: 10, close: 20 };           // shop hours, 10 am to 8 pm
 /* Studio location: SET THIS to your shop's exact map point (Google Maps: long-press the shop, copy the numbers). */
-let STUDIO = { lat: 22.7270, lng: 71.6480, address: '12, Print Market, Surendranagar 363001' };
+let STUDIO = { lat: 22.72228, lng: 71.64414, address: 'Brahmand Chambers, opp. M.P. Shah Arts & Science College, Main Road, Surendranagar 363001' };
 /* Urgent delivery: only passport photos, only to a map-pinned address within 3 km of the studio, only in shop hours */
 let URGENT = { km: 3, mins: 30, ids: ['pp', 'shr'] };
 /* set by the admin panel (through /conf.js); these defaults are used when the site runs without the server */

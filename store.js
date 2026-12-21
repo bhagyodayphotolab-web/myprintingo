@@ -30,6 +30,7 @@ const CATEGORY_DEF = [
 const ORIG_IDS = ['pp', 'visa', 'shr', 'prt', 'ts', 'cap', 'mug', 'frame', 'acrylic', 'cframe', 'flex', 'standee', 'bag'];
 const UNITS = ['photos', 'print', 'pcs', 'mugs', 'frames', 'banners', 'bags', 'sets', 'packs'];
 const STOCKED = { mug: [120, 20], ts: [80, 15], cap: [60, 10], bag: [70, 10], frame: [40, 8], acrylic: [25, 5] };
+const ABOUT_US = 'MYPRINTINGO is an online printing brand operated by ADRITI ENTERPRISE from our studio on Main Road, opposite M.P. Shah Arts & Science College, Surendranagar, Gujarat.\n\nWe print passport and stamp photos, photo prints from 4×6 to 30×40, glass frames and lamination, Shraddhanjali photos and Besnu cards, photo mugs, custom t-shirts, tote bags and flex banners.\n\nOrder from your phone: upload your photo, pay by UPI or cash, and track your order. In Surendranagar we deliver for ₹20 (free above ₹399), and passport and Shraddhanjali photos can reach you in about 30 minutes near our studio. Everywhere else in India we send by courier. You can also pick up from our studio, Monday to Saturday, 9:30 am to 8 pm.';
 const CONTENT_DEF = {
   topbar: '',
   hero: { pill: '', title: 'Your photos, printed and at your door today.', lead: 'Passport photos, prints up to 30×40, mugs, t-shirts and banners. Upload from your phone, pay by UPI or cash, and track your order live.' },
@@ -37,7 +38,7 @@ const CONTENT_DEF = {
   slides: [{ src: 'img/frame-set.jpg', t: 'A set of frames for your home', l: '#product-frame' }, { src: 'img/acrylic.jpg', t: 'Acrylic glass frame', l: '#product-acrylic' }, { src: 'img/frame-wall.jpg', t: 'Photo frames on your wall', l: '#product-frame' }, { src: 'img/frame-desk.jpg', t: 'Table photo frame', l: '#product-frame' }]
 };
 const PAGES_OLD = [
-  ['about-us', 'About us', 'MYPRINTINGO is an online printing and e-commerce brand operated by ADRITI ENTERPRISE in Surendranagar, Gujarat.\n\nWe print passport photos, photo prints in every size, frames, mugs, t-shirts, banners and more, and deliver them across Surendranagar.'],
+  ['about-us', 'About us', ABOUT_US],
   ['terms', 'Terms and conditions', 'Please write your terms of service here before going live. Payment gateways such as Razorpay ask for this page.'],
   ['privacy', 'Privacy policy', 'We use your photos only to print your order. Photos are deleted automatically 7 days after upload. We never share or sell your data.\n\nPlease review this policy with your advisor before going live.'],
   ['refund-policy', 'Refund and cancellation policy', 'Please write your refund and cancellation rules here before going live. Payment gateways such as Razorpay ask for this page.'],
@@ -228,6 +229,21 @@ module.exports = function makeStore(db, CAT) {
       const cp = db.prepare("SELECT data FROM pages WHERE slug='contact-us'").get();
       if (cp) { const d = J(cp.data, {}); if (/Monday to Saturday, 10 am to 8 pm\./.test(d.body || '')) { d.body = d.body.replace('Monday to Saturday, 10 am to 8 pm.', 'Monday to Saturday, 9:30 am to 8 pm.'); db.prepare("UPDATE pages SET data=? WHERE slug='contact-us'").run(JSON.stringify(d)); } }
       setS('seed_details1', 1);
+    }
+    /* one time: the rest, chosen for the owner on 21 Dec 2026 (he asked us to decide) */
+    if (!getS('seed_details2', null)) {
+      const up = (k, v) => setS(k, Object.assign({}, getS(k, {}), v));
+      up('shipping', { studioLat: 22.72228, studioLng: 71.64414 });
+      up('site', { tagline: 'Your memories, printed with care.' });
+      const g = getS('general', {});
+      if (!g.heroTitle || g.heroTitle === CONTENT_DEF.hero.title) up('general', { heroPill: 'Surendranagar studio · Mon to Sat, 9:30 am to 8 pm', heroTitle: 'Your photos, printed fast and delivered.', heroLead: 'Passport photos, prints up to 30×40, frames, mugs, t-shirts and banners. Upload from your phone and pay by UPI or cash. ₹20 delivery in Surendranagar, courier all over India.' });
+      if (!db.prepare("SELECT data FROM masters WHERE type='marquee'").all().some(m => /courier/i.test(J(m.data, {}).text || ''))) db.prepare('INSERT INTO masters (type, data, sort, active) VALUES (?,?,?,1)').run('marquee', JSON.stringify({ text: 'Courier all over India' }), 99);
+      const st = getS('student', {}); up('student', { max: 200, ids: [], cats: [], on: st.on !== false });
+      const cp = db.prepare("SELECT data FROM coupons WHERE code='FPRINTGO10'").get();
+      if (cp) { const d = J(cp.data, {}); if (!d.end && !d.max && !d.min) db.prepare("UPDATE coupons SET data=? WHERE code='FPRINTGO10'").run(JSON.stringify(Object.assign(d, { desc: '10% off, up to ₹200', min: 299, max: 200, end: '2027-03-31', perUser: 1 }))); }
+      const ab = db.prepare("SELECT data FROM pages WHERE slug='about-us'").get();
+      if (ab) { const d = J(ab.data, {}); if (/deliver them across Surendranagar\.$/.test((d.body || '').trim())) { d.body = ABOUT_US; db.prepare("UPDATE pages SET data=? WHERE slug='about-us'").run(JSON.stringify(d)); } }
+      setS('seed_details2', 1);
     }
     /* one time: delivery company names are for admin only; give the public ways neutral names */
     if (!getS('seed_methods2', null)) { const m = getS('methods', {}); if (/porter|rapido/i.test(m.porterName || '')) m.porterName = 'Same-day express'; if (/porter|rapido/i.test(m.porterNote || '')) m.porterNote = 'Same day by a bike rider, booked after your order is printed.'; if (/dtdc|delhivery|india post|blue ?dart/i.test(m.courierNote || '')) m.courierNote = 'Packed safely and sent with a trusted courier. Tracking number on your order page.'; setS('methods', m); setS('seed_methods2', 1); }
