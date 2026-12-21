@@ -1025,7 +1025,7 @@ const MSG={
 const httpMsg=st=>st===413?'The files are too big to send together. Please send fewer or smaller photos.':st===429?'Too many tries. Please wait a few minutes and try again.':st===502||st===503||st===504?'Our server is busy or restarting. Please try again in a minute.':st>=500?'Our server could not finish this. Please try again in a minute.':st===404?'This was not found. Please refresh the page.':'This could not be completed. Please refresh the page and try again.';
 /* rules for each kind of field: data-v="name" on the input picks the rule */
 const RULES={
- name:v=>V.name(v),mobile:v=>V.mobile(v),otp:v=>V.otp(v),pin:v=>V.pin(v),email:v=>V.email(v,true),qty:v=>V.qty(v),
+ name:v=>V.name(v),mobile:v=>V.mobile(v),otp:v=>V.otp(v),pin:v=>{const t=String(v||'').trim();return /^[1-9]\d{5}$/.test(t)&&!MPCAT.homeMethods(t,0).length&&document.getElementById('fSoon')?'':V.pin(v)},email:v=>V.email(v,true),qty:v=>V.qty(v),
  rname:v=>V.name(v,'receiver name',true),rphone:v=>V.mobile(v,'receiver mobile number',true),
  password:(v,el)=>{const m=el.form&&el.form.querySelector('[data-v="mobile"]');return V.password(v,m?m.value:'')},
  loginpw:v=>V.loginPassword(v),
@@ -1361,6 +1361,7 @@ const editAddr=a=>{
   <label>Society, street or area<input id="fArea" data-v="area" maxlength="160" aria-required="true" value="${esc(AD.area)}" placeholder="e.g. Ratanpar, Wadhwan Road"></label>
   <label>Landmark (optional)<input id="fLand" data-v="landmark" maxlength="120" value="${esc(AD.landmark)}" placeholder="e.g. opposite Swaminarayan temple"></label>
   <div class="two"><label>Pincode<input id="fPin" data-v="pin" inputmode="numeric" maxlength="6" aria-required="true" value="${esc(AD.pin)}" placeholder="363001"></label><label>City / town<input id="fCity" maxlength="40" list="cityList" autocomplete="address-level2" value="${esc(AD.city||MPCAT.cityOf(AD.pin)||'')}" placeholder="${esc(MPCAT.ZONE.name)}"><datalist id="cityList">${MPCAT.CITIES.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label></div>
+  <div id="fSoon"></div>
   <div class="two"><label>State<select id="fState" aria-required="true" autocomplete="address-level1"><option value="">Choose state</option>${MPCAT.STATES.map(x=>`<option${(AD.state||MPCAT.stateOfPin(AD.pin)||'Gujarat')===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Country<select id="fCountry" autocomplete="country-name"><option selected>India</option></select></label></div>
   <div class="two"><label>Receiver name (optional)<input id="fRn" data-v="rname" maxlength="60" value="${esc(AD.rname)}" autocomplete="name"></label><label>Receiver mobile (optional)<input id="fRp" data-v="rphone" type="tel" inputmode="numeric" value="${esc(AD.rphone)}"></label></div>
   <p class="err" id="adErr" role="alert"></p>
@@ -1401,6 +1402,7 @@ $('addr').addEventListener('click',async e=>{
  const r=t.closest('[data-geo]');if(r&&map){map.setView([+r.dataset.lat,+r.dataset.lng],17);$('mapRes').innerHTML='';return}
 });
 $('addr').addEventListener('input',e=>{
+ if(e.target.id==='fPin'||e.target.id==='fCity')soonForm();
  if(e.target.id==='fPin'){const c=$('fCity'),n=MPCAT.cityOf(e.target.value.trim());if(c&&(!c.value||c.dataset.auto)&&e.target.value.trim().length===6){c.value=n;c.dataset.auto=n?'1':''}const st=$('fState'),sp=MPCAT.stateOfPin(e.target.value.trim());if(st&&sp)st.value=sp}if(e.target.id==='fCity')delete e.target.dataset.auto;
  if(e.target.id==='fArea')delete e.target.dataset.auto;
  if(e.target.id==='mapQ'){clearTimeout(revT);const q=e.target.value.trim();if(q.length<3){$('mapRes').innerHTML='';return}
@@ -1835,7 +1837,7 @@ const renderCheckout=async()=>{
  if(!user){V.innerHTML=`<div class="vt" >Checkout</div><div class="stack"><div class="panel emptyc"><p style="margin:0">Please sign in or create an account to place your order. Your addresses and order history will be saved.</p><button class="btn cta" id="coLogin">Sign in or create account</button><a class="btn ghost" href="#cart">Back to cart</a></div></div>`;return}
  await loadAddrs();if(view!=='checkout')return;
  const SH=MPCAT.SHIP||{},PY=MPCAT.PAY||{},aP=(curAddr()||{}).pin||null,HM=MPCAT.homeMethods(aP,MPCAT.totals(cart).sub);
- if(how==='home')how='local';if(how!=='pickup'&&!HM.some(m=>m.id===how))how=HM.length?HM[0].id:'pickup';if(SH.pickup===false&&how==='pickup'&&HM.length)how=HM[0].id;
+ if(how==='home')how='local';if(how!=='pickup'&&!HM.some(m=>m.id===how))how=HM.length?HM[0].id:(aP?'soon':'pickup');if(SH.pickup===false&&how==='pickup'&&HM.length)how=HM[0].id;
  const pk=how==='pickup',HMc=HM.find(m=>m.id===how),codOK=pk?PY.studio!==false:(PY.cod!==false&&!!(HMc&&HMc.cod));if(payMode==='cod'&&!codOK&&API.payOK())payMode='online';
  if(!pk&&!ADDR.length&&!addrAsked){addrAsked=true;openAddr('pick')}
  if(!API.payOK())payMode='cod';
@@ -1843,7 +1845,7 @@ const renderCheckout=async()=>{
  const nf=cart.reduce((s,l)=>s+l.files.length,0),sz=cart.reduce((s,l)=>s+l.files.reduce((x,f)=>x+f.size,0),0);
  V.innerHTML=`<div class="vt" >Checkout</div><div class="cgrid"><div class="panel">
   <p class="hint" style="margin:0 0 10px">Logged in as <b>${esc(user.name)}</b> · ${esc(user.mobile)}</p>
-  ${SITE.open===false?`<p class="closedbar" role="alert">${esc(SITE.closedMsg||'We are not taking orders right now.')}</p>`:''}<section class="blk"><b>How do you want it?</b><div class="howc">${HM.map(m=>`<label class="pcx"><input type="radio" name="how" value="${m.id}" ${how===m.id?'checked':''}><span><b>${esc(m.name)} · ${m.from!=null?'from '+rs(m.from):m.fee?rs(m.fee):'Free'}</b><small>${esc([m.days?(aP?`Arrives in about ${m.days} days after printing`:'Arrives in a few days after printing'):'',m.note].filter(Boolean).join(' · '))}</small></span></label>`).join('')}${SH.pickup===false?'':`<label class="pcx"><input type="radio" name="how" value="pickup" ${pk?'checked':''}><span><b>${esc(SH.pickupName||'Pick up from studio')} · Free</b><small>${esc(MPCAT.STUDIO.address)}</small></span></label>`}</div>${aP&&!HM.length?`<p class="hint" style="margin:6px 0 0">${esc(MPCAT.V.pin(aP)||'Home delivery is not available for this address.')}</p>`:''}</section>
+  ${SITE.open===false?`<p class="closedbar" role="alert">${esc(SITE.closedMsg||'We are not taking orders right now.')}</p>`:''}<section class="blk"><b>How do you want it?</b><div class="howc">${HM.map(m=>`<label class="pcx"><input type="radio" name="how" value="${m.id}" ${how===m.id?'checked':''}><span><b>${esc(m.name)} · ${m.from!=null?'from '+rs(m.from):m.fee?rs(m.fee):'Free'}</b><small>${esc([m.days?(aP?`Arrives in about ${m.days} days after printing`:'Arrives in a few days after printing'):'',m.note].filter(Boolean).join(' · '))}</small></span></label>`).join('')}${SH.pickup===false?'':`<label class="pcx"><input type="radio" name="how" value="pickup" ${pk?'checked':''}><span><b>${esc(SH.pickupName||'Pick up from studio')} · Free</b><small>${esc(MPCAT.STUDIO.address)}</small></span></label>`}</div>${aP&&!HM.length?soonCard(curAddr(),SH,t):aP&&!HM.some(m=>m.id==='local')?fastCard(curAddr(),HM):''}</section>
   ${pk?'':`<section class="blk"><div class="bh"><b>Deliver to</b>${a?'<button class="linkb" id="chAddr">Change</button>':''}</div>${a?`<div class="acard"><b>${esc(a.label||'Home')}</b><span>${esc(addrLine(a))}</span>${a.rname?`<small>${esc(a.rname)}${a.rphone?' · '+esc(a.rphone):''}</small>`:''}</div>`:'<button class="btn" id="chAddr">+ Add delivery address</button>'}</section>`}
   ${hasPP?`<section class="blk"><b>Delivery speed</b><div class="pays">${why?'':`<label class="pcx urg"><input type="radio" name="speed" value="urgent" ${urg?'checked':''}><span><b>Urgent · in about ${U.mins} minutes</b><small>Your address is ${MPCAT.studioKm(a).toFixed(1)} km from our studio</small></span></label>`}<label class="pcx"><input type="radio" name="speed" value="standard" ${urg?'':'checked'}><span><b>Standard</b><small>Arriving ${dayWord(std)} by ${tm(std)}</small></span></label></div>${why?`<p class="hint" style="margin:0">${esc(why)}</p>`:''}</section>`:''}
   ${stuCan()?`<section class="blk stub"><label class="stuchk"><input type="checkbox" id="stOn" ${STU.on?'checked':''}><span><b>🎓 I am a student</b><small>${esc(stuTxt())} on ${MPCAT.STUDENT.ids&&MPCAT.STUDENT.ids.length===1&&!(MPCAT.STUDENT.cats||[]).length?esc(MPCAT.product(MPCAT.STUDENT.ids[0]).n):'the offer products'}${!MPCAT.STUDENT.withCoupon&&coupon?' · cannot be used with your coupon':''}</small></span></label>
@@ -1857,15 +1859,38 @@ const renderCheckout=async()=>{
  <div><div class="panel totals"><h2>YOUR ORDER</h2><ul class="mini">${cart.map(l=>{const p=MPCAT.product(l.id);return `<li><span>${esc(p.n)} · ${optLabel(p,l.qi,l.fi,l.sz)} × ${l.n}</span><span class="nw">${rs(lineP(l))}</span></li>`}).join('')}</ul>
   <div class="tr"><span>Subtotal</span><b class="nw">${rs(t.sub)}</b></div>${t.disc?`<div class="tr d"><span>Offer discount</span><span class="nw">−${rs(t.disc)}</span></div>`:''}${t.wdisc?`<div class="tr d"><span>🎁 Welcome offer (first order)</span><span class="nw">−${rs(t.wdisc)}</span></div>`:''}${t.sdisc?`<div class="tr d"><span>Student discount</span><span class="nw">−${rs(t.sdisc)}</span></div>`:''}${t.cdisc?`<div class="tr d"><span>Coupon ${esc(t.coupon.code)}</span><span class="nw">−${rs(t.cdisc)}</span></div>`:''}
   <div class="tr"><span>GST ${Math.round(MPCAT.GST*100)}%</span><span class="nw">${rs(t.gst)}</span></div><div class="tr"><span>${pk?'Pickup':'Delivery'}</span><span class="nw">${pk?'Free':rs(t.ship)}</span></div><div class="tr t"><span>Total</span><span class="nw">${rs(t.total)}</span></div>
-  <p class="etab" style="margin-top:10px">${pk?`Ready for pickup ${dayWord(std)} by ${tm(std)}`:urg?`Urgent: arriving in about ${U.mins} minutes`:`Arriving ${dayWord(eta)} by ${tm(eta)}`}</p>
+  <p class="etab" style="margin-top:10px">${how==='soon'?'Delivery to this address is coming soon':pk?`Ready for pickup ${dayWord(std)} by ${tm(std)}`:urg?`Urgent: arriving in about ${U.mins} minutes`:`Arriving ${dayWord(eta)} by ${tm(eta)}`}</p>
   <p class="err" id="coErr" role="alert"></p>
-  <button class="btn cta cta2" id="placeOrder" ${(a||pk)&&SITE.open!==false&&(codOK||API.payOK())?'':'disabled'}>${IC.lock} ${payMode==='online'?`Pay ${rs(t.total)}`:`Place order · ${rs(t.total)}`}</button>
+  <button class="btn cta cta2" id="placeOrder" ${(a||pk)&&how!=='soon'&&SITE.open!==false&&(codOK||API.payOK())?'':'disabled'}>${IC.lock} ${payMode==='online'?`Pay ${rs(t.total)}`:`Place order · ${rs(t.total)}`}</button>
   <a class="btn ghost" href="#cart" style="width:100%;margin-top:8px">Back to cart</a><p class="sec2">Secure checkout</p></div></div></div>`;
 };
+/* address form: a pincode outside our delivery areas shows "Coming soon" with "Tell me when you start" */
+const soonForm=()=>{const box=$('fSoon');if(!box)return;const pin=($('fPin')||{}).value?.trim()||'';
+ if(!/^[1-9]\d{5}$/.test(pin)||MPCAT.homeMethods(pin,0).length){box.innerHTML='';return}
+ const c=V.squash(($('fCity')||{}).value||'')||MPCAT.cityOf(pin)||'pincode '+pin,SH=MPCAT.SHIP||{},msg=(SH.soonMsg||'').trim()||`We deliver in ${soonAreas()} right now. We are coming to ${c} soon!`;
+ box.innerHTML=`<div class="soon" role="status"><div class="soonh"><span aria-hidden="true">🚚</span><b>Coming soon to ${esc(c)}</b></div><p>${esc(msg)}</p><div class="soonb">${soonSent[pin]?`<span class="soonok">✓ Thank you! We will message you when we start in ${esc(c)}.</span>`:`<button type="button" class="btn sm" id="soonTellF">🔔 Tell me when you start</button>`}${SH.pickup===false||view!=='checkout'?'':`<button type="button" class="btn ghost sm" id="soonPickF">Pick up from our studio instead</button>`}</div></div>`};
+document.addEventListener('click',async e=>{const b=e.target.closest('#soonTellF,#soonPickF');if(!b)return;
+ if(b.id==='soonPickF'){how='pickup';store.set('mp_how',how);if(typeof closeAddr==='function')closeAddr();else{const m=b.closest('dialog,.modal');m&&(m.close?m.close():m.remove())}rerender();return}
+ const pin=$('fPin').value.trim(),c=V.squash($('fCity').value||'')||MPCAT.cityOf(pin);
+ if(!user){afterLogin=()=>soonForm();openAcc('login','Sign in so we can message you when we start in your city.');return}
+ b.disabled=true;try{if(API.srv)await API.json('/soon',{pin,city:c,items:cart.length,total:MPCAT.totals(cart).sub});soonSent[pin]=1;soonForm()}catch(x){b.disabled=false}},true);
+/* outside Surendranagar: courier works, but 30-minute delivery is only in our own areas for now */
+const fastCard=(a,HM)=>{const c=(a&&(a.city||MPCAT.cityOf(a.pin)))||'your city',k=a&&a.pin,U=MPCAT.URGENT||{},cr=HM.find(m=>m.id==='courier');
+ return `<div class="soon" role="status"><div class="soonh"><span aria-hidden="true">⚡</span><b>${U.mins||30}-minute delivery: coming soon to ${esc(c)}</b></div><p>Right now ${U.mins||30}-minute delivery is only in ${esc(soonAreas())}. ${cr?`Your order will come by ${esc(cr.name||'courier')}${cr.days?` in about ${cr.days} days after printing`:''}.`:''}</p>
+ <div class="soonb">${soonSent[k]?`<span class="soonok">✓ Thank you! We will message you when ${U.mins||30}-minute delivery starts in ${esc(c)}.</span>`:`<button type="button" class="btn sm" id="soonTell">🔔 Tell me when it starts</button>`}</div></div>`};
+const soonCity=a=>(a&&(a.city||MPCAT.cityOf(a.pin)))||'your city';
+const soonAreas=()=>MPCAT.areaNames()||'Surendranagar';
+let soonSent={};
+const soonCard=(a,SH,t)=>{const c=soonCity(a),k=a&&a.pin,msg=(SH.soonMsg||'').trim()||`We deliver in ${soonAreas()} right now. We are coming to ${c} soon!`;
+ return `<div class="soon" role="status"><div class="soonh"><span aria-hidden="true">🚚</span><b>Coming soon to ${esc(c)}</b></div><p>${esc(msg)}</p>
+ <div class="soonb">${soonSent[k]?`<span class="soonok">✓ Thank you! We will message you on ${esc(user?user.mobile:'your mobile')} when we start in ${esc(c)}.</span>`:`<button type="button" class="btn sm" id="soonTell">🔔 Tell me when you start</button>`}
+ <button type="button" class="btn ghost sm" id="chAddr2">Use another address</button>${SH.pickup===false?'':`<button type="button" class="btn ghost sm" id="soonPick">Pick up from our studio instead</button>`}</div></div>`};
 $('v-checkout').addEventListener('change',e=>{if(e.target.name==='pay'){payMode=e.target.value;store.set('mp_pay',payMode);rerender()}if(e.target.name==='speed'){speed=e.target.value;rerender()}if(e.target.name==='how'){how=e.target.value;store.set('mp_how',how);rerender()}});
 $('v-checkout').addEventListener('click',async e=>{
  const id=e.target.closest('button')?.id;
- if(id==='chAddr')openAddr('pick');
+ if(id==='chAddr'||id==='chAddr2')openAddr('pick');
+ if(id==='soonPick'){how='pickup';store.set('mp_how',how);rerender();return}
+ if(id==='soonTell'){const a=curAddr(),b=e.target.closest('button');b.disabled=true;try{if(API.srv)await API.json('/soon',{pin:a&&a.pin,city:soonCity(a),items:cart.length,total:MPCAT.totals(cart).sub});soonSent[a&&a.pin]=1;rerender()}catch(x){b.disabled=false}return}
  if(id==='coLogin'){afterLogin=()=>route();openAcc('login','Please sign in or create an account to place your order.')}
  if(id==='doneInv'){openInv(coDone.id);return}
  if(id==='doneTrack'){const o=coDone;if(o.paid){coDone=null;go('home');openTrack(o.id);return}
@@ -2914,5 +2939,6 @@ function closeZoom(){const z=document.querySelector('.zoomv');if(!z)return;z.rem
 </style>
 <script>(()=>{const c=document.getElementById('tbctl'),l=document.querySelector('.lgw'),m=document.querySelector('.mdw');if(c&&l&&m){c.appendChild(l);c.appendChild(m)}})()</script>
 <style>.logo img{display:block;height:40px;width:auto;max-width:56vw;object-fit:contain}#ftLogo img{height:36px}.logo .lgd{display:none}:root[data-mode=dark] .logo .lgl{display:none}:root[data-mode=dark] .logo .lgd{display:block}@media(max-width:700px){.logo img{height:32px}}</style>
+<style>.soon{margin-top:10px;border:1.5px dashed var(--orange,#F28C28);background:rgba(242,140,40,.07);border-radius:14px;padding:14px}.soonh{display:flex;gap:8px;align-items:center;font-size:17px;color:var(--navy,#13294B)}:root[data-mode=dark] .soonh{color:#fff}.soon p{margin:6px 0 10px}.soonb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.soonok{color:#15803d;font-weight:700}</style>
 </body>
 </html>

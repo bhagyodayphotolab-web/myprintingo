@@ -564,6 +564,17 @@ app.post('/api/orders', auth, (req, res) => {
 
 // ---------- bulk quote requests from the home page ----------
 db.exec('CREATE TABLE IF NOT EXISTS quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER NOT NULL, name TEXT, mobile TEXT, email TEXT, product TEXT, qty INTEGER, note TEXT, done INTEGER NOT NULL DEFAULT 0)');
+/* "Coming soon to your city": customers outside the delivery areas leave their city, so the owner knows where to start next */
+db.exec("CREATE TABLE IF NOT EXISTS city_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER, mobile TEXT, name TEXT, city TEXT, pin TEXT, items INTEGER, total INTEGER)");
+app.post('/api/soon', limit('soon', 20, 60), auth, (req, res) => {
+  try {
+    const b = body(req), pin = String(b.pin || '').replace(/\D/g, '').slice(0, 6), city = V.squash(b.city).slice(0, 60);
+    if (!/^[1-9]\d{5}$/.test(pin)) throw new UserError('Please add your 6-digit pincode.', 'pin');
+    if (db.prepare('SELECT 1 FROM city_requests WHERE mobile=? AND pin=? AND created > ?').get(req.user.mobile, pin, Date.now() - 30 * 864e5)) return res.json({ ok: true, again: true });
+    db.prepare('INSERT INTO city_requests (created, mobile, name, city, pin, items, total) VALUES (?,?,?,?,?,?,?)').run(Date.now(), req.user.mobile, req.user.name || '', city, pin, Math.min(999, +b.items || 0), Math.min(1e7, Math.round(+b.total || 0)));
+    res.json({ ok: true });
+  } catch (e) { send(res, e); }
+});
 app.post('/api/quote', limit('quote', 20, 60), (req, res) => {
   try {
     const b = body(req);

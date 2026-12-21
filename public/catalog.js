@@ -420,7 +420,7 @@ const V = {
     if (SHIP.courier && SHIP.courier.on && SHIP.courier.cover === 'gujarat' && !isGuj(v)) return `We deliver only in Gujarat by courier. Pincode ${v} is outside Gujarat. You can pick up from our studio.`;
     const a = areaOfPin(v);
     if (a && !a.on) return `Sorry, we do not deliver to ${a.name} right now. You can pick up your order from our studio.`;
-    if (!a) return onAreas().length ? `We do not deliver to pincode ${v} yet. We deliver in ${areaNames()}. You can also pick up from our studio.` : 'Home delivery is not available right now. You can pick up your order from our studio.';
+    if (!a) return onAreas().length ? `Delivery to pincode ${v} is coming soon. We deliver in ${areaNames()} right now. You can also pick up from our studio.` : 'Home delivery is not available right now. You can pick up your order from our studio.';
     return '';
   },
   text(s, label, min, max, optional) {
