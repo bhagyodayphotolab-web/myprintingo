@@ -181,6 +181,9 @@ function totals(items, opts) {
   /* coupon: {code, type: 'flat' | 'pct', value, max, min} checked by the server before it is used */
   let wdisc = 0; const wel = !!(opts && opts.welcome && WELCOME.on && !stu && sub >= (+WELCOME.min || 0));
   if (wel) { wdisc = Math.round((sub - disc - sdisc) * (+WELCOME.pct || 0) / 100); if (+WELCOME.max) wdisc = Math.min(wdisc, +WELCOME.max); wdisc = Math.max(0, Math.min(wdisc, sub - disc - sdisc)); }
+  /* welcome offer and coupon cannot be joined: the customer gets whichever saves more */
+  const cpOf = (c, b) => { if (!c || sub < (c.min || 0)) return 0; let v = c.type === 'pct' ? Math.round(b * c.value / 100) : Math.round(c.value); if (c.max) v = Math.min(v, c.max); return Math.max(0, Math.min(v, b)); };
+  if (wdisc && !WELCOME.withCoupon && opts && opts.coupon && cpOf(opts.coupon, sub - disc - sdisc) > wdisc) wdisc = 0;
   const c = (stu && !STUDENT.withCoupon) || (wdisc && !WELCOME.withCoupon) ? null : opts && opts.coupon, base = sub - disc - sdisc - wdisc;
   let cdisc = 0;
   if (c && sub >= (c.min || 0)) { cdisc = c.type === 'pct' ? Math.round(base * c.value / 100) : Math.round(c.value); if (c.max) cdisc = Math.min(cdisc, c.max); cdisc = Math.max(0, Math.min(cdisc, base)); }

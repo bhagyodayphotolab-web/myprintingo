@@ -15,7 +15,7 @@ with sync_playwright() as p:
     ok('branch added on screen', 'MYPRINTING Rajkot' in pg.text_content('main') if pg.locator('main').count() else 'MYPRINTING Rajkot' in pg.text_content('body'))
     pg.screenshot(path='/tmp/adm_branches.png',full_page=True)
     pg.goto(B+'/admin/#/users'); pg.wait_for_timeout(1200); pg.click('[data-un]'); pg.wait_for_timeout(500); ok('user form has branch', pg.locator('#uf [data-k=branch_id]').count()==1); pg.keyboard.press('Escape')
-    pg.goto(B+'/admin/#/welcome-offer'); pg.wait_for_timeout(1200); pg.click('#wo [data-k=on]') if pg.locator('#wo [data-k=on]').count() else None
+    pg.goto(B+'/admin/#/welcome-offer'); pg.wait_for_timeout(1200); pg.check('#wo [data-k=on]') if pg.locator('#wo [data-k=on]').count() else None
     pg.fill('#wo [data-k=pct]','10'); pg.click('#wo button.p'); pg.wait_for_timeout(1200); ok('welcome saved', 'Running' in pg.text_content('body')); pg.screenshot(path='/tmp/adm_welcome.png',full_page=True)
     pg.goto(B+'/admin/#/orders'); pg.wait_for_timeout(1500); ok('orders page has branch chips', 'MYPRINTING Rajkot' in pg.text_content('body'))
     ok('no page errors', not errs, errs[:3]); b.close()

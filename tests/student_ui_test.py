@@ -17,7 +17,7 @@ with sync_playwright() as p:
     a.goto(B+'/admin'); a.wait_for_timeout(900); a.fill('[data-k="username"]','admin'); a.fill('[data-k="password"]','Admin1234'); a.click('#lgo'); a.wait_for_timeout(1500)
     a.goto(B+'/admin#/student-offer'); a.wait_for_timeout(1500)
     ok('admin page', a.locator('#so').count()==1 and a.locator('a[href="#/student-offer"]').count()>=1)
-    ok('exam photos ticked by default', a.locator('[data-sid="exam"]').is_checked())
+    ok('shop setting: every product (nothing ticked)', not a.locator('[data-sid="exam"]').is_checked())
     a.check('#so [data-k="on"]'); a.fill('#so [data-k="max"]','100'); a.click('#so button.p'); a.wait_for_timeout(1200)
     cf=json.loads(urllib.request.urlopen(B+'/conf.js').read().decode().replace('window.MPCONF=','').rstrip(';'))
     ok('saved from admin page', cf['STUDENT']['on'] and cf['STUDENT']['max']==100, cf['STUDENT'])
@@ -31,7 +31,7 @@ with sync_playwright() as p:
     ar=pg.text_content('#ftAreas'); ok('footer areas from admin, no Wadhwan / Dudhrej', 'Ratanpar' in ar and 'Wadhwan' not in ar and 'Dudhrej' not in ar, ar)
     pg.goto(B+'/#product-exam'); pg.wait_for_timeout(1200)
     ok('student pill on exam photos', 'Students get 10% off' in pg.text_content('#v-product'))
-    pg.goto(B+'/#product-mug'); pg.wait_for_timeout(800); ok('no pill on mugs', pg.locator('.stupill').count()==0)
+    pg.goto(B+'/#product-mug'); pg.wait_for_timeout(800); ok('pill on mugs too (every product)', not pg.locator('.stupill').count()==0)
     # sign in, put exam photos in the cart, go to checkout
     pg.click('#openAcc'); pg.wait_for_timeout(200)
     if pg.locator('[data-am="login"]').count(): pg.click('[data-am="login"]')

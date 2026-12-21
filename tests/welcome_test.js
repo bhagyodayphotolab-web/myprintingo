@@ -9,7 +9,7 @@ const conf = async () => JSON.parse((await (await fetch(B + '/conf.js')).text())
 const C = require('/tmp/mpt3/public/catalog.js');
 (async () => {
   let r = await call('POST', '/admin/api/login', { username: 'admin', password: 'Admin1234' }); ok('admin login', r.s === 200);
-  r = await call('GET', '/admin/api/welcome-offer'); ok('off by default', r.s === 200 && !r.j.offer.on, r.j);
+  r = await call('GET', '/admin/api/welcome-offer'); ok('shop welcome offer (5%, up to ₹299)', r.s === 200 && r.j.offer.on && r.j.offer.pct === 5 && r.j.offer.max === 299, r.j);
   r = await call('PUT', '/admin/api/welcome-offer', { on: true, pct: 80 }); ok('pct checked', r.s === 400 && r.j.field === 'pct', r.j);
   r = await call('PUT', '/admin/api/welcome-offer', { on: true, pct: 10, max: 25, min: 0, withCoupon: false }); ok('turned on', r.s === 200 && r.j.offer.on, r.j);
   const cf = await conf(); ok('website gets it', cf.WELCOME && cf.WELCOME.on && cf.WELCOME.pct === 10, cf.WELCOME); C.configure(cf);

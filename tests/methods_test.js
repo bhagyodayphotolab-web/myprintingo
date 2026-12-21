@@ -14,7 +14,7 @@ const C = require('/tmp/mpt3/public/catalog.js');
 const order = async (tok, o) => { const fd = new FormData(); fd.append('order', JSON.stringify(o)); return call('POST', '/api/orders', fd, tok); };
 (async () => {
   let r = await call('POST', '/admin/api/login', { username: 'admin', password: 'Admin1234' }); ok('admin login', r.s === 200, r.j);
-  r = await call('GET', '/admin/api/settings'); const M0 = r.j.settings.methods; ok('methods settings exist', M0 && M0.courierOn === true && M0.feeGuj === 60 && M0.feeOther === 100 && M0.courierFree === 999, M0);
+  r = await call('GET', '/admin/api/settings'); const M0 = r.j.settings.methods; ok('methods settings exist', M0 && M0.courierOn === true && M0.feeGuj === 79 && M0.feeOther === 199 && M0.courierFree === 999, M0);
   const put = b => call('PUT', '/admin/api/settings/methods', Object.assign({}, M0, b));
   r = await put({ track: 'http://x' }); ok('bad tracking link', r.s === 400 && r.j.field === 'track', r.j);
   r = await put({ feeGuj: -5 }); ok('negative fee', r.s === 400 && r.j.field === 'feeGuj', r.j);
@@ -33,7 +33,7 @@ const order = async (tok, o) => { const fd = new FormData(); fd.append('order', 
   r = await go('400001', 'courier', 'cod'); ok('courier cash on delivery refused', r.s === 400 && r.j.code === 'NO_COD', r.j);
   r = await go('400001', 'courier', 'online'); ok('courier other state ₹120', r.s === 200 && r.j.order.ship === 120 && r.j.order.shipBy === 'courier', r.j);
   r = await go('380001', 'courier', 'online'); ok('courier Gujarat ₹70', r.s === 200 && r.j.order.ship === 70, r.j);
-  const big = [{ id: 'mug', qi: 0, n: 20 }], tb = C.totals(big, { pin: '400001', method: 'courier' });
+  const big = [{ id: 'prt', qi: 12, fi: 0, n: 2 }], tb = C.totals(big, { pin: '400001', method: 'courier' });
   r = await order(tok, { items: big, total: tb.total, payMode: 'online', delivery: 'standard', address: A('400001'), ship: 'courier' }); ok('courier free above ₹1500', r.s === 200 && r.j.order.ship === 0 && tb.sub >= 1500, [r.j.order && r.j.order.ship, tb.sub]);
   r = await go('363001', 'porter', 'cod'); ok('porter in city ₹90 with COD', r.s === 200 && r.j.order.ship === 90 && r.j.order.shipName, r.j);
   r = await go('363001', 'courier', 'online'); ok('courier not offered inside city', r.s === 400 && r.j.field === 'delivery', r.j);

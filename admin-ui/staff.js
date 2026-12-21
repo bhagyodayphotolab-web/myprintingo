@@ -204,6 +204,30 @@
   /* ---------- order page: "Work & production" card, hidden money and photos ---------- */
   const R0 = ROUTES.find(r => r.re.test('/orders/MPX123'));
   if (R0) { const fn0 = R0.fn; R0.fn = async (v, q, id) => { await fn0(v, q, id); try { await orderExtras(v, id); } catch (x) { console.warn(x); } }; }
+  /* samples (design proofs) to the customer's WhatsApp with Approve / Ask for changes */
+  async function sampleCard(v, id) {
+    const col = $$('.dlay > .cards', v)[0]; if (!col) return;
+    const [d, od] = await Promise.all([api('GET', `/orders/${encodeURIComponent(id)}/samples`), api('GET', '/orders/' + encodeURIComponent(id))]), o = od.order, cE = can('orders', 'edit');
+    const stB = s => s.status === 'approved' ? badge('✓ Approved by customer', 'ok') : s.status === 'changes' ? badge('Changes asked', 'bad') : s.opened_at ? badge('Seen by customer', 'info') : badge('Sent, waiting', 'warn');
+    const c = document.createElement('div'); c.className = 'card'; c.id = 'sampleCard';
+    c.innerHTML = `<div class="hd"><h2>Sample to customer (WhatsApp)</h2><span class="small mut">${esc(o.mobile)}</span></div><div class="bd" style="display:grid;gap:12px">
+      ${cE && !['cancelled', 'delivered'].includes(o.status) ? `<form id="smf" style="display:grid;gap:8px" novalidate><div id="smerr"></div><label class="small"><b>Sample picture(s)</b> · JPG, PNG or WEBP, up to 4<input class="in" type="file" id="smfile" accept="image/jpeg,image/png,image/webp" multiple style="padding:6px"></label><input class="in" id="smnote" maxlength="300" placeholder="Message (optional), e.g. Please check the spelling of the name"><button class="b p" id="smgo">${ic('upload')} Upload and send on WhatsApp</button><span class="small mut">WhatsApp opens with the customer's number and a private link. The customer taps Approve or Ask for changes, and the answer comes back here.</span></form>` : ''}
+      ${d.rows.length ? d.rows.map(s => `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Sample #${s.id}</b><span>${stB(s)}</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${s.files.map(f => `<a href="/admin/api/orders/${encodeURIComponent(id)}/file/${encodeURIComponent(f)}" target="_blank" rel="noopener"><img src="/admin/api/orders/${encodeURIComponent(id)}/file/${encodeURIComponent(f)}" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"></a>`).join('')}</div>
+        <div class="small mut">By ${esc(s.by || '')} · ${dt(s.created)}${s.opened_at ? ' · opened ' + dt(s.opened_at) : ''}${s.decided_at ? ' · answered ' + dt(s.decided_at) : ''}</div>${s.note ? `<div class="small">Message: ${esc(s.note)}</div>` : ''}${s.reply ? `<div class="alert ${s.status === 'changes' ? 'bad' : 'ok'}" style="margin:0"><span><b>Customer:</b> ${esc(s.reply)}</span></div>` : ''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><a class="b s p" href="${esc(s.wa)}" target="_blank" rel="noopener" data-wa="${s.id}">WhatsApp</a><button class="b s" data-share="${s.id}">Share picture</button><button class="b s" data-copy="${esc(s.url)}">Copy link</button><a class="b s" href="${esc(s.url)}" target="_blank" rel="noopener">Customer page</a></div></div>`).join('') : '<p class="mut small" style="margin:0">No sample sent yet.</p>'}</div>`;
+    const ph = $$('.card', v).find(x => { const h = x.querySelector('.hd h2'); return h && h.textContent.trim() === 'Customer photos'; }); ph ? ph.after(c) : col.appendChild(c);
+    const f = $('#smf', c); if (f) f.onsubmit = async e => { e.preventDefault(); const files = $('#smfile', c).files; if (!files.length) { showErr(f, { message: 'Please choose the sample picture.' }, $('#smerr', c)); return; }
+      const w = window.open('', '_blank'); const fd = new FormData(); [...files].forEach(x => fd.append('files', x)); fd.append('note', $('#smnote', c).value); const done = busy($('#smgo', c), 'Uploading…');
+      try { const r = await fetch(`/admin/api/orders/${encodeURIComponent(id)}/samples`, { method: 'POST', headers: { 'X-MP-Admin': '1' }, body: fd }); const j = await r.json(); if (!r.ok) throw j; if (w) w.location = j.wa; else location.href = j.wa; api('POST', `/samples/${j.id}/sent`).catch(() => {}); toast('Sample ready. WhatsApp opened with the customer’s number.', 'ok'); router(); }
+      catch (x) { if (w) w.close(); done(); showErr(f, { message: x.error || x.message || 'Upload failed.' }, $('#smerr', c)); } };
+    c.addEventListener('click', async e => {
+      const cp = e.target.closest('[data-copy]'); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast('Link copied.', 'ok'); } catch (x) { prompt('Copy this link', cp.dataset.copy); } }
+      const wa = e.target.closest('[data-wa]'); if (wa) api('POST', `/samples/${wa.dataset.wa}/sent`).catch(() => {});
+      const sh = e.target.closest('[data-share]'); if (sh) { const s = d.rows.find(x => x.id === +sh.dataset.share); try { const files = await Promise.all(s.files.map(async (fn, i) => { const b = await (await fetch(`/admin/api/orders/${encodeURIComponent(id)}/file/${encodeURIComponent(fn)}`)).blob(); return new File([b], `sample-${id}-${i + 1}.${fn.split('.').pop()}`, { type: b.type }); }));
+        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: s.text }); } else { toast('Sharing pictures works on a phone. On a computer use the WhatsApp button (it sends the link with a picture preview).', 'warn'); } } catch (x) { if (x.name !== 'AbortError') toast(x.message, 'err'); } }
+    });
+  }
   /* customer emails on the order page: which address, preview, send again */
   async function mailCard(v, id) {
     const d = await api('GET', '/orders/' + encodeURIComponent(id)), o = d.order, to = o.email || (d.customer && d.customer.email) || '', col = $$('.dlay > .cards', v)[1]; if (!col) return;
@@ -220,6 +244,7 @@
     const head = t => $$('.card', v).find(c => { const h = c.querySelector('.hd h2'); return h && h.textContent.trim() === t; });
     if (!can('finance')) { const pc = head('Payment'); if (pc) pc.remove(); $$('a[href*="/admin/invoice/"]', v).forEach(a => a.remove()); }
     if (!can('photos')) { const fc = head('Customer photos'); if (fc) fc.querySelector('.bd').innerHTML = '<p class="mut" style="margin:0">Your role cannot see customer photos.</p>'; }
+    if (can('photos')) await sampleCard(v, id);
     if (can('finance')) await mailCard(v, id);
     if (!can('production')) return;
     const d = await api('GET', `/orders/${encodeURIComponent(id)}/work`), P = d.prod, col = $$('.dlay > .cards', v)[1] || $$('.dlay > .cards', v)[0]; if (!col) return;

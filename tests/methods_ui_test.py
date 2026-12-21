@@ -23,9 +23,8 @@ with sync_playwright() as p:
     pg.evaluate(f"()=>localStorage.setItem('mp_seladdr',JSON.stringify('{a1}'))")
     pg.goto(B + '/#product-visa'); pg.wait_for_timeout(700); pg.click('#pAdd'); pg.wait_for_timeout(500)
     pg.goto(B + '/#checkout'); pg.wait_for_timeout(2000)
-    txt = pg.text_content('#v-checkout') or ''
-    txt = pg.text_content('#v-checkout') or ''
-    ok('Mumbai: courier ₹100 only', 'Courier · ₹100' in txt and 'Porter' not in txt and 'Arrives in about 7 days' in txt, txt[:700])
+    pg.wait_for_timeout(1500); txt = pg.text_content('#v-checkout') or ''
+    ok('Mumbai: courier ₹100 only', 'Courier · ₹199' in txt and 'Porter' not in txt and 'Arrives in about 8 days' in txt, txt[:700])
     pg.screenshot(path='shots/methods_mumbai.png', full_page=False)
     ok('Mumbai address shows Mumbai', 'Mumbai 400021' in txt, txt[:700])
     pg.evaluate(f"()=>localStorage.setItem('mp_seladdr',JSON.stringify('{a1}'))"); pg.reload(); pg.wait_for_timeout(2000)

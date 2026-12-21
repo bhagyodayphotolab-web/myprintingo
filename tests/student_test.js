@@ -9,8 +9,8 @@ const conf = async () => JSON.parse((await (await fetch(B + '/conf.js')).text())
 const C = require('/tmp/mpt3/public/catalog.js'), card = fs.readFileSync('/tmp/exin/white.jpg');
 (async () => {
   let r = await call('POST', '/admin/api/login', { username: 'admin', password: 'Admin1234' }); ok('admin login', r.s === 200);
-  r = await call('GET', '/admin/api/student-offer'); ok('student offer off by default', r.j.offer && r.j.offer.on === false && r.j.offer.ids.includes('exam'), r.j.offer);
-  r = await call('PUT', '/admin/api/student-offer', Object.assign({}, r.j.offer, { on: true, ids: [], cats: [] })); ok('needs products when on', r.s === 400 && r.j.field === 'ids', r.j);
+  r = await call('GET', '/admin/api/student-offer'); ok('student offer set for the shop (10%, up to ₹200)', r.j.offer && r.j.offer.on === true && r.j.offer.pct === 10 && r.j.offer.max === 200, r.j.offer);
+  r = await call('PUT', '/admin/api/student-offer', Object.assign({}, r.j.offer, { on: true, ids: [], cats: [] })); ok('on with nothing ticked = every product', r.s === 200, r.j);
   r = await call('PUT', '/admin/api/student-offer', { on: true, pct: 10, max: 15, min: 0, ids: ['exam'], cats: [], idCard: true, withCoupon: false, withOffer: true, perMonth: 2, from: '', to: '' }); ok('turn on', r.s === 200, r.j);
   const cf = await conf(); ok('website gets the offer', cf.STUDENT.on && cf.STUDENT.pct === 10 && cf.STUDENT.max === 15, cf.STUDENT); C.configure(cf);
   const mob = '9' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { name: 'Stu Dent', mobile: mob, password: 'secret12' }); const tok = r.j.token;

@@ -28,7 +28,7 @@ with sync_playwright() as p:
     # server
     mob='9'+str(int(time.time()))[-9:]
     js=f"""(async()=>{{const B='{B}';const s=await (await fetch(B+'/api/signup',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{name:'Flex Buyer',mobile:'{mob}',password:'secret12'}})}})).json();
-const C=require('/tmp/mpt3/public/catalog.js');const go=async(items,total)=>{{const fd=new FormData();fd.append('order',JSON.stringify({{items,total,payMode:'cod',delivery:'pickup'}}));const r=await fetch(B+'/api/orders',{{method:'POST',headers:{{Authorization:'Bearer '+s.token}},body:fd}});return [r.status,await r.json()]}};
+const C=require('/tmp/mpt3/public/catalog.js');{{const t0=await (await fetch(B+'/conf.js')).text();C.configure(JSON.parse(t0.slice(t0.indexOf('=')+1).replace(/;\s*$/,'')))}}const go=async(items,total)=>{{const fd=new FormData();fd.append('order',JSON.stringify({{items,total,payMode:'cod',delivery:'pickup'}}));const r=await fetch(B+'/api/orders',{{method:'POST',headers:{{Authorization:'Bearer '+s.token}},body:fd}});return [r.status,await r.json()]}};
 const it=[{{id:'flex',qi:1,n:2,sz:{{w:6,h:3,ey:true,ds:true}},files:[]}}],t=C.totals(it,{{pickup:true}});
 const a=await go(it,t.total);const b=await go([{{id:'flex',qi:1,n:1,sz:{{w:15,h:15}},files:[]}}],100);const c=await go([{{id:'flex',qi:1,n:2,sz:{{w:6,h:3,ey:true,ds:true}},files:[]}}],t.total-50);
 console.log(JSON.stringify({{a:[a[0],a[1].order&&a[1].order.items[0]],sub:a[1].order&&a[1].order.sub,b:[b[0],b[1].error],c:c[0]}}))}})()"""

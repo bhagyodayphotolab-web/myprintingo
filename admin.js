@@ -200,6 +200,9 @@ module.exports = function mountAdmin(app, X) {
     const act = db.prepare("SELECT * FROM orders WHERE status NOT IN ('delivered','cancelled') ORDER BY created DESC LIMIT 500").all().map(orderOut);
     const urg = act.filter(o => o.delivery === 'urgent' && o.status !== 'pending');
     if (urg.length) L.push({ key: 'urgent', level: 'high', title: `${urg.length} urgent order${urg.length > 1 ? 's' : ''} to deliver`, text: urg.slice(0, 3).map(o => `${o.id} (${o.name})`).join(', '), link: '#/orders?delivery=urgent&status=active', t: urg[0].created });
+    if (X.SMP) { const sp = X.SMP.pending(); const ch = sp.filter(x => x.status === 'changes'), ap = sp.filter(x => x.status === 'approved');
+      if (ch.length) L.push({ key: 'samplech', level: 'high', title: `${ch.length} customer${ch.length > 1 ? 's' : ''} asked for changes in the sample`, text: ch.slice(0, 3).map(x => x.order_id).join(', '), link: '#/orders/' + ch[0].order_id, t: now() });
+      if (ap.length) L.push({ key: 'sampleok', level: 'info', title: `${ap.length} sample${ap.length > 1 ? 's' : ''} approved by the customer`, text: ap.slice(0, 3).map(x => x.order_id).join(', ') + ' · ready to print', link: '#/orders/' + ap[0].order_id, t: now() }); }
     const fresh = act.filter(o => o.status === 'confirmed');
     if (fresh.length) L.push({ key: 'new', level: 'info', title: `${fresh.length} new order${fresh.length > 1 ? 's' : ''} waiting to be printed`, text: 'Move them to Printing when you start.', link: '#/orders?status=confirmed', t: fresh[0].created });
     const unpaid = act.filter(o => o.status === 'pending' && t - o.created > 3600e3);
@@ -938,7 +941,7 @@ module.exports = function mountAdmin(app, X) {
       const d = v => { v = String(v || '').trim(); if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new UserError('Please choose a date from the calendar.', 'from'); return v; }, from = d(b.from), to = d(b.to);
       if (from && to && to < from) throw new UserError('The end date is before the start date.', 'to');
       const o = { on: bool(b.on), pct: int(b.pct, 1, 90, 'Discount (%)', 'pct'), max: int(b.max || 0, 0, 100000, 'Most discount (₹)', 'max'), min: int(b.min || 0, 0, 100000, 'Smallest order (₹)', 'min'), ids, cats, from, to, idCard: bool(b.idCard), withCoupon: bool(b.withCoupon), withOffer: bool(b.withOffer), perMonth: int(b.perMonth || 0, 0, 100, 'Times a month', 'perMonth'), label: str(b.label, 'banner text', 0, 60, 'label', true) };
-      if (o.on && !ids.length && !cats.length) throw new UserError('Choose at least one product or category for the student offer, or switch it off.', 'ids'); return o; },
+      return o; }, /* no product or category ticked = the offer is on every product */
     methods: b => { const t = (k, l, mx) => str(b[k], l, 0, mx, k, true), o = {
         localName: str(b.localName, 'name for our home delivery', 2, 40, 'localName'), localNote: t('localNote', 'home delivery note', 120), free: int(b.free || 0, 0, 100000, 'Free home delivery above (₹)', 'free'), pickupName: str(b.pickupName, 'name for studio pickup', 2, 40, 'pickupName'),
         porterOn: bool(b.porterOn), porterName: str(b.porterName, 'Porter name', 2, 40, 'porterName'), porterFee: int(b.porterFee, 0, 5000, 'Porter charge (₹)', 'porterFee'), porterFree: int(b.porterFree || 0, 0, 100000, 'Free Porter above (₹)', 'porterFree'), porterCod: bool(b.porterCod), porterNote: t('porterNote', 'Porter note', 120),
@@ -1078,6 +1081,7 @@ module.exports = function mountAdmin(app, X) {
   if (X.PAY) X.PAY.admin(R, { need, H, log, UserError });
   if (X.BES) X.BES.admin(R, { need, H, log });
   if (X.RID) X.RID.admin(R, { need, H, log, UserError, now });
+  if (X.SMP) X.SMP.admin(R, { need, H, log, UserError, multer });
   /* staff management, work assignment, production, vendors and team reports */
   const userEditGuard = (req, old, x) => {
     const oldRole = db.prepare('SELECT * FROM roles WHERE id=?').get(old.role_id) || {};
