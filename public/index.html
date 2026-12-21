@@ -837,7 +837,7 @@ footer{border-top:8px solid var(--m);margin-top:20px}
 <a class="bkbar" id="bkBar" href="#cart" hidden><span class="bki"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 7V6a5 5 0 0110 0v1h2.2a1 1 0 011 .9l1 13A1 1 0 0120.2 22H3.8a1 1 0 01-1-1.1l1-13A1 1 0 014.8 7H7zm2 0h6V6a3 3 0 00-6 0v1z"/></svg></span><span class="bkn"><b id="bkBarN"></b><span id="bkBarT"></span></span><span class="bkgo">View cart <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></a>
 <div class="actbar" id="actbar" hidden><div id="barTxt"></div><button class="btn" id="barBtn">Track</button></div>
 <input id="lineFile" class="sr" type="file" multiple accept="image/*,.pdf,.psd,.cdr,.ai" tabindex="-1" aria-hidden="true">
-<div class="mod" id="inv" role="dialog" aria-modal="true" aria-label="Invoice"><div class="mbox"><div class="ibar"><div class="ifmt" role="group" aria-label="Bill size"><button data-fmt="a4" aria-pressed="true">A4 bill</button><button data-fmt="80" aria-pressed="false">Thermal 80 mm</button><button data-fmt="58" aria-pressed="false">Thermal 58 mm</button></div><button class="btn" id="invPrint">Print / Save PDF</button><button class="btn ghost" id="invX">Close</button></div><div class="ibody" id="invBody"></div></div></div>
+<div class="mod" id="inv" role="dialog" aria-modal="true" aria-label="Invoice"><div class="mbox"><div class="ibar"><div class="ifmt" role="group" aria-label="Bill size"><button data-fmt="a4" aria-pressed="true">A4 bill</button><button data-fmt="80" aria-pressed="false">Thermal 80 mm</button><button data-fmt="58" aria-pressed="false">Thermal 58 mm</button></div><button class="btn" id="invDl">Download PDF</button><button class="btn ghost" id="invPrint">Print</button><button class="btn ghost" id="invX">Close</button></div><div class="ibody" id="invBody"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <button class="hbtn" id="hbBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="hbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 01-12.4 7.6L3 21l1.4-5.3A8.5 8.5 0 1121 12z"/><path d="M9.5 9.5a2.5 2.5 0 014.8 1c0 1.7-2.3 2-2.3 3.2M12 16.8h.01"/></svg><span>Help</span></button>
@@ -1187,7 +1187,19 @@ const openInv=async id=>{try{billPick();const o=await API.order(id);if(!o)throw 
  invO=Object.assign({name:user&&user.name,mobile:user&&user.mobile},o);drawInv();$('inv').classList.add('open')}catch(x){toast(x.message||'The invoice could not open. Please try again.','err',{label:'Try again',fn:()=>openInv(id)})}};
 $('inv').addEventListener('click',e=>{const fm=e.target.closest('[data-fmt]');if(fm){invF=fm.dataset.fmt;drawInv();return}
  if(e.target.id==='inv'||e.target.id==='invX')$('inv').classList.remove('open');
- if(e.target.id==='invPrint'){document.body.classList.add('printing');const t=document.title;document.title='Invoice '+(invO&&invO.id);window.print();document.title=t;setTimeout(()=>document.body.classList.remove('printing'),500)}});
+ if(e.target.id==='invPrint')invPrint();
+ if(e.target.id==='invDl')invDownload()});
+/* invoice as a PDF file (like Amazon): html2pdf from a CDN; if it cannot load, fall back to the print dialog (Save as PDF) */
+const H2P='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';
+const loadH2P=()=>window.html2pdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=H2P;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)});
+const invPrint=()=>{document.body.classList.add('printing');const t=document.title;document.title='Invoice '+(invO&&invO.id);window.print();document.title=t;setTimeout(()=>document.body.classList.remove('printing'),500)};
+const invDownload=async()=>{if(!invO)return;const b=$('invDl');if(b){b.disabled=true;b.textContent='Making PDF…'}
+ try{await loadH2P();const el=$('invBody'),th=invF!=='a4',w=+invF||80,src=th?(el.querySelector('.thr')||el):el;
+  const fmt=th?[w,Math.ceil(src.offsetHeight*25.4/96)+8]:'a4';
+  await html2pdf().set({margin:th?2:8,filename:'Invoice-'+invO.id+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true},jsPDF:{unit:'mm',format:fmt,orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(src).save();
+  toast('Invoice '+invO.id+' downloaded.','ok')}
+ catch(x){toast('Direct download is not available on this phone. Choose “Save as PDF” in the print screen.','err');invPrint()}
+ finally{if(b){b.disabled=false;b.textContent='Download PDF'}}};
 const openTrack=id=>{trackId=id;accView='track';drawAcc('');$('acc').classList.add('open')};
 const closeAcc=()=>{$('acc').classList.remove('open');afterLogin=null;clearInterval(trackT)};
 const tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
@@ -1264,7 +1276,7 @@ const drawOrders=list=>{
   <p style="margin:0;font-weight:600">${esc(etaText(o,v))}</p>
   <ul class="oi">${(o.items||[]).map(i=>{const p=MPCAT.product(i.id);return `<li><span>${esc(p?p.n:i.name||i.id)} · ${p?optLabel(p,i.qi,i.fi):''} × ${i.n}</span><span class="nw">${rs(i.amount||0)}</span></li>`}).join('')}</ul>
   <p class="hint" style="margin:0">${nf?`${nf} photo${nf>1?'s':''} · ${alive?`kept until ${fmtD(until)}, then deleted automatically`:'photos deleted (7-day rule)'}`:'No photos uploaded'}</p>
-  <div class="prow" style="padding-top:4px"><b class="nw">${rs(o.total||0)}</b><span class="opts">${v.st==='pending'?`<button class="btn" data-pay="${k}">Pay now</button>`:''}<button class="btn${v.active&&v.st!=='pending'?'':' ghost'}" data-track="${k}">Track</button><button class="btn ghost" data-inv="${esc(o.id)}">Invoice</button><button class="btn ghost" data-again="${k}">Order again</button></span></div></li>`}).join('');
+  <div class="prow" style="padding-top:4px"><b class="nw">${rs(o.total||0)}</b><span class="opts">${v.st==='pending'?`<button class="btn" data-pay="${k}">Pay now</button>`:''}<button class="btn${v.active&&v.st!=='pending'?'':' ghost'}" data-track="${k}">Track</button><button class="btn ghost" data-inv="${esc(o.id)}">Download invoice</button><button class="btn ghost" data-again="${k}">Order again</button></span></div></li>`}).join('');
 };
 const drawTrack=o=>{
  const el=$('trk');if(!el||!o)return;const v=ov(o),cur=MPCAT.STEPS.findIndex(x=>x[0]===v.st);
@@ -1276,7 +1288,7 @@ const drawTrack=o=>{
 ${o.dcode?` <div class="tbox dcode"><b>Delivery code</b><span>Tell this code to the rider when you get your order: <b class="dc">${esc(o.dcode)}</b></span></div>`:''}${o.rloc?` <div class="tbox"><b>Rider location</b><span>${o.rkm!=null?`About ${esc(o.rkm)} km away · `:''}seen ${Math.max(1,Math.round((Date.now()-o.rloc.t)/60000))} min ago · <a href="https://www.google.com/maps/search/?api=1&query=${o.rloc.lat},${o.rloc.lng}" target="_blank" rel="noopener">see on map</a></span></div>`:''}
  <div class="tbox"><b>${o.delivery==='pickup'?'Pick up from':'Delivering to'}${o.shipName&&o.delivery!=='pickup'?` · ${esc(o.shipName)}`:''}</b><span>${o.delivery==='pickup'?esc(MPCAT.STUDIO.address)+' · 10 am to 8 pm':esc(o.address&&o.address.label?o.address.label+': ':'')+esc(addrLine(o.address))}</span></div>
  <div class="tbox"><b>Payment</b><span>${esc(pay)}</span></div>
- <button class="btn ghost" data-inv="${esc(o.id)}">View invoice</button>
+ <button class="btn ghost" data-inv="${esc(o.id)}">Download invoice</button>
  <ul class="oi">${(o.items||[]).map(i=>{const p=MPCAT.product(i.id);return `<li><span>${esc(p?p.n:i.name)} · ${p?optLabel(p,i.qi,i.fi):''} × ${i.n}</span><span class="nw">${rs(i.amount||0)}</span></li>`}).join('')}</ul>
  <p class="hint" style="margin:0">Need help? Call or WhatsApp <span class="nw">+91 96874 24555</span>${API.srv?'':' · Demo: this order moves forward by itself every minute or so.'}</p>`;
  if(!v.active)clearInterval(trackT);
