@@ -60,6 +60,14 @@ ${S.courier && S.courier.on ? `<tr><td>${esc(S.courier.name)} – Gujarat</td><t
     return shell(c, 'Price list', `${c.BRAND.name} prices for photo printing, frames, mugs, gifts and more.`, inner, '/pricing');
   }
 
+  /* search engines: robots.txt and a sitemap of the public pages (admin, rider and account pages stay out) */
+  const site = req => 'https://' + (String(req.get('host') || '').replace(/[^\w.:-]/g, '') || 'www.myprintingo.com');
+  app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /rider\nDisallow: /uploads/\n\nSitemap: ${site(req)}/sitemap.xml\n`));
+  app.get('/sitemap.xml', (req, res) => {
+    const c = conf(), b = site(req), day = new Date().toISOString().slice(0, 10);
+    const urls = ['/', '/pricing', '/besnu.html', ...(c.CONTENT.pages || []).map(p => '/' + p.slug)];
+    res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${b}${u}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  });
   app.get('/pricing', (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(pricing(conf())));
   app.get('/:slug', (req, res, next) => {
     const c = conf(), p = (c.CONTENT.pages || []).find(x => x.slug === req.params.slug);
