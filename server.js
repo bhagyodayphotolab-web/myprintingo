@@ -652,7 +652,7 @@ housekeeping();
 setInterval(housekeeping, 60 * 60 * 1000);
 
 // ---------- admin panel (/admin): separate app with its own login, roles and permissions ----------
-RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V });
+RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA });
 const SMP = require('./samples')(app, { db, J, bad, body, V, UPLOADS, orderOut, store }); // samples to customers on WhatsApp
 BES = require('./besnu')(app, { db, store, auth, bad, body, clean, J, RZP, safeEq, DATA, cfg, PAY });
 require('./admin')(app, { SMP, OM, PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });

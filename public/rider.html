@@ -2,126 +2,290 @@
 <html lang="gu">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#13294B">
+<meta name="theme-color" content="#121216">
 <link rel="manifest" href="rider.webmanifest">
 <link rel="icon" href="img/rider-192.png">
 <link rel="apple-touch-icon" href="img/rider-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>MYPRINTINGO · Rider</title>
 <style>
-:root{--navy:#13294B;--org:#F28C28;--line:#e2e6ee;--mut:#5f6878;--ok:#1a7f37;--bad:#c62828}
-*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,'Noto Sans Gujarati',sans-serif;background:#f3f5f9;color:#1d2330}
-header{background:var(--navy);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px}header b{font-size:18px}header small{display:block;opacity:.8}
-header button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
-main{max-width:560px;margin:0 auto;padding:12px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.top{display:flex;justify-content:space-between;gap:8px;align-items:center}.id{font-weight:800}.tag{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#eef2ff;color:#3730a3}.tag.u{background:#fee2e2;color:#991b1b}.tag.o{background:#fff4e5;color:#9a3412}
-.addr{margin:8px 0;color:#374151}.cash{font-weight:800;color:var(--bad)}.paid{font-weight:700;color:var(--ok)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.btn{flex:1;min-width:120px;border:0;border-radius:12px;padding:12px;font:700 15px system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
-.btn:disabled{opacity:.6}
-.p{background:var(--org);color:#fff}.n{background:var(--navy);color:#fff}.g{background:#fff;border:1.5px solid var(--line);color:#1d2330}.r{background:#fff;border:1.5px solid #f1b4b4;color:var(--bad)}
-input.otp{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font:700 20px system-ui;letter-spacing:6px;text-align:center}
-select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;font:15px system-ui,sans-serif;margin-top:6px;background:#fff}
-.loc{display:flex;gap:10px;align-items:center;justify-content:space-between}.sw{width:52px;height:30px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.stats b{display:block;font-size:22px}
-.msg{padding:10px 12px;border-radius:10px;margin-bottom:12px;font-weight:600}.msg.ok{background:#e7f6ec;color:var(--ok)}.msg.bad{background:#fdecec;color:var(--bad)}
-.mut{color:var(--mut);font-size:14px}.demo{background:#fff4e5;color:#9a3412;border:1px solid #f6c48f;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:600;font-size:14px}
-.help ol{margin:8px 0 0;padding-left:20px}.help li{margin-bottom:6px}
-.fail{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+:root{--ink:#121216;--mag:#e6007e;--mag2:#fde8f3;--line:#e6e7ec;--mut:#5b5d68;--ok:#12a150;--bad:#b42318;--cash:#6a3b00;--cashbg:#fff4e5;--bg:#f4f5f8}
+*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.45 Inter,system-ui,'Noto Sans Gujarati',sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit}a{color:var(--mag)}
+.hd{background:var(--ink);color:#fff;padding:14px 16px 16px;position:sticky;top:0;z-index:20}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:560px;margin:0 auto}
+.me{display:flex;align-items:center;gap:12px;min-width:0}.av{width:44px;height:44px;border-radius:50%;background:#2a2a33;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.me b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.me small{color:#b9bac4;font-size:13px}
+.ib{min-width:44px;height:44px;border-radius:12px;border:1px solid #34343e;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;cursor:pointer;font-weight:600;font-size:13px}
+.onb{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:560px;margin:14px auto 0;min-height:62px;border:0;border-radius:16px;padding:10px 10px 10px 18px;color:#fff;cursor:pointer;text-align:left;background:#3a3b45}
+.onb.on{background:var(--ok)}.onb span.t{display:flex;flex-direction:column;gap:2px;font-weight:800;font-size:17px}.onb span.t small{font-weight:500;font-size:12px;opacity:.92}
+.knob{width:64px;height:36px;border-radius:18px;background:#fff;position:relative;flex:none}.knob i{position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#8a8b95;transition:left .2s}.on .knob i{left:32px;background:var(--ok)}
+main{max-width:560px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.stats b{display:block;font-size:24px;font-weight:800}.stats span{font-size:12px;color:var(--mut)}
+.cashrow{display:flex;justify-content:space-between;align-items:center;background:var(--cashbg);color:var(--cash);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}.cashrow b{font-size:16px}
+.sh{display:flex;justify-content:space-between;align-items:baseline}.sh h2{font-size:15px;margin:0}
+.loc{font-size:13px;color:var(--mut);margin-top:8px;display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:50%;background:#b8b9c2;display:inline-block}.dot.on{background:var(--ok)}
+.ord .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.id{font-weight:800}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#eef0f4;color:#3a3c46}.tag.u{background:var(--mag2);color:#8a0049}.tag.o{background:#e7f6ec;color:#0d6e36}
+.who{display:flex;gap:12px;align-items:center;margin-top:12px}.who .av{background:var(--mag2);color:#8a0049;width:46px;height:46px}.who b{display:block}.addr{font-size:14px;color:var(--mut)}
+.map{height:190px;border-radius:14px;overflow:hidden;margin-top:12px;background:#e8edf2;position:relative;z-index:0}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.act{min-height:54px;border-radius:14px;background:#eef0f4;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:700;border:0;cursor:pointer}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:17px;cursor:pointer;text-decoration:none;text-align:center;margin-top:12px}
+.btn:disabled{opacity:.55}.b-ok{background:var(--ok);color:#fff}.b-mag{background:var(--mag);color:#fff}.b-ink{background:var(--ink);color:#fff}.b-line{background:#fff;border:1.5px solid #c9cbd3;color:var(--ink);font-weight:700;font-size:15px;min-height:48px}.b-bad{background:#fff;border:1.5px solid #f1b3b3;color:var(--bad);font-weight:700;font-size:15px;min-height:48px}
+.paybox{background:var(--cashbg);border:1px solid #f5d6a8;border-radius:14px;padding:14px;margin-top:12px;color:var(--cash)}.paybox .sh b{font-size:28px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.seg button{min-height:48px;border-radius:12px;border:1.5px solid #e0c08f;background:#fff;color:var(--cash);font-weight:700;cursor:pointer}.seg button[aria-pressed=true]{border:2.5px solid var(--cash);background:#fff8ee}
+.qr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px;background:#fff;border-radius:12px;padding:12px;color:var(--ink);font-size:13px}.qr svg{width:200px;height:200px}
+.paid{background:#e7f6ec;color:#0d6e36;border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:700;font-size:14px}
+label.l{display:block;font-weight:700;font-size:15px;margin-top:14px}
+input.otp{width:100%;height:62px;border:2px solid var(--mag);border-radius:14px;margin-top:8px;text-align:center;font-weight:800;font-size:28px;letter-spacing:14px;padding-left:14px}
+.photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1.5px dashed #c9cbd3;background:#fff;font-weight:700;font-size:14px;color:#3a3c46;margin-top:12px;cursor:pointer;position:relative}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}.photo.has{border-style:solid;border-color:var(--ok);color:#0d6e36}
+.hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.fail{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.fail summary{color:var(--mut);font-size:14px;cursor:pointer}
+select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:15px;margin-top:8px;background:#fff}
+.msg{position:fixed;left:12px;right:12px;top:12px;z-index:60;max-width:540px;margin:0 auto;padding:12px 14px;border-radius:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.18)}.msg.ok{background:#e7f6ec;color:#0d6e36}.msg.bad{background:#fdecec;color:var(--bad)}
+.empty{text-align:center;padding:26px 16px}.empty b{display:block;font-size:17px}.empty p{color:var(--mut);margin:6px 0 0}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:30}
+.nav button{border:0;background:none;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut);cursor:pointer}.nav button[aria-current=page]{color:var(--mag)}
+.ofr{position:fixed;inset:0;z-index:50;background:rgba(18,18,22,.55);display:flex;align-items:flex-end;justify-content:center}
+.ofr .sheet{background:#fff;width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.ofr .map{height:170px;margin:0 0 14px}
+.ring{width:66px;height:66px;flex:none;position:relative}.ring svg{transform:rotate(-90deg)}.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
+.kick{font-size:13px;font-weight:800;color:var(--mag);letter-spacing:.04em}.big{font-size:26px;font-weight:800}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;background:#eef0f4;color:#3a3c46}.chip.u{background:var(--mag2);color:#8a0049}.chip.c{background:var(--cashbg);color:var(--cash)}
+.route{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}.route div{display:flex;gap:10px}.route i{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:none;background:var(--ink)}.route i.d{background:var(--mag)}.route small{display:block;color:var(--mut);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:10px}.two .btn{margin-top:14px}
+.erow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line);gap:10px}.erow:first-child{border-top:0}.erow small{display:block;color:var(--mut);font-size:12px}.plus{color:var(--ok);font-weight:800;white-space:nowrap}
+.egrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.egrid div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.egrid b{display:block;font-size:20px}.egrid span{font-size:12px;color:var(--mut)}
+.help ol{margin:8px 0 0;padding-left:20px}.help li{margin-bottom:8px}
+.demo{background:#fff4e5;color:#9a3412;border:1px solid #f6c48f;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:600;font-size:14px}
+.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><div><b id="hName">MYPRINTINGO · Rider</b><small id="hSub">ડિલિવરી / Delivery</small></div><button id="instBtn" hidden>📲 App બનાવો</button></header>
+<div class="hd">
+ <div class="hrow"><div class="me"><div class="av" id="av">MP</div><div><b id="hName">MYPRINTINGO · Rider</b><small id="hSub">ડિલિવરી / Delivery</small></div></div>
+  <button class="ib" id="instBtn" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>App</button></div>
+ <button class="onb" id="onBtn" aria-pressed="false"><span class="t"><span id="onT">ઓફલાઇન / You are OFFLINE</span><small id="onS">ઓર્ડર લેવા માટે દબાવો / Tap to start getting orders</small></span><span class="knob" aria-hidden="true"><i></i></span></button>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
 <main>
  <div id="demoNote"></div>
- <div id="msg" role="status" aria-live="polite"></div>
- <div class="card loc"><div><b>લાઇવ લોકેશન / Live location</b><div class="mut" id="locTxt">બંધ / Off</div></div><input type="checkbox" id="locOn" class="sw" aria-label="Share live location"></div>
- <div class="stats" id="stats" style="margin-bottom:12px"></div>
- <div id="list"><p class="mut">Loading…</p></div>
- <details class="card help"><summary><b>કેવી રીતે વાપરવું? / How to use</b></summary><ol>
-  <li>દુકાન તમને ઓર્ડર આપે એટલે અહીં દેખાશે અને ફોન વાગશે. / New orders appear here with a sound.</li>
-  <li>દુકાનમાંથી પાર્સલ લો એટલે <b>"ઓર્ડર લીધો"</b> દબાવો. લોકેશન આપોઆપ ચાલુ થશે. / Tap "Picked up" when you take the parcel.</li>
-  <li><b>📞 Call</b> અને <b>🗺️ Map</b> થી ગ્રાહક સુધી પહોંચો. / Use Call and Map to reach the customer.</li>
-  <li>પાર્સલ આપીને ગ્રાહક પાસેથી 4 આંકડાનો કોડ લો, લખો અને <b>"ડિલિવર કર્યું"</b> દબાવો. / Ask for the 4-digit code, type it, tap "Delivered".</li>
-  <li>"રોકડ લેવા" લખ્યું હોય તો જ પૈસા લો. સાંજે બધી રોકડ દુકાને આપો. / Take cash only where it says so; hand it to the shop in the evening.</li>
-  <li>ગ્રાહક ન મળે તો <b>"ડિલિવર ન થયું"</b> દબાવી કારણ પસંદ કરો, પાર્સલ દુકાને પાછું લાવો. / If you cannot deliver, choose a reason and bring the parcel back.</li>
-  <li>લોકેશન માટે આ પેજ ખુલ્લું રાખો. ઉપરનું <b>"📲 App બનાવો"</b> દબાવશો તો ફોનમાં આઇકન બની જશે. / Keep this page open for location; add it to your home screen.</li>
- </ol><p class="mut">આ લિંક કોઈને આપશો નહીં. / Do not share this link.</p></details>
+ <section id="tOrders">
+  <div class="card"><div class="sh"><h2>આજે / Today</h2><button class="linkb" data-tab="earn" style="border:0;background:none;color:var(--mag);font-weight:700;font-size:13px;cursor:pointer">Earnings</button></div>
+   <div class="stats"><div><b id="sEarn">₹0</b><span>કમાણી / Earned</span></div><div><b id="sDone">0</b><span>ડિલિવર / Delivered</span></div><div><b id="sOpen">0</b><span>ચાલુ / Open</span></div></div>
+   <div class="cashrow" id="cashRow" hidden><span>દુકાને આપવાની રોકડ / Cash to give the shop</span><b id="sCash">₹0</b></div>
+   <div class="loc"><span class="dot" id="locDot"></span><span>Live location · <span id="locTxt">બંધ / Off</span></span></div>
+  </div>
+  <div id="list"><p class="hint">Loading…</p></div>
+ </section>
+ <section id="tEarn" hidden><div id="earn"><p class="hint">Loading…</p></div></section>
+ <section id="tHelp" hidden>
+  <div class="card help"><h2 style="font-size:16px;margin:0">કેવી રીતે વાપરવું? / How to use</h2><ol>
+   <li>કામ શરૂ કરો ત્યારે ઉપરનું <b>ઓનલાઇન</b> બટન દબાવો. લોકેશન અને નોટિફિકેશનની મંજૂરી આપો. / Tap the button at the top to go <b>online</b> and allow location and notifications.</li>
+   <li>નવો ઓર્ડર આવે એટલે ફોન વાગશે. સમય પૂરો થાય એ પહેલાં <b>સ્વીકારો</b>. / A new order rings the phone. Tap <b>Accept</b> before the time runs out.</li>
+   <li>દુકાનેથી પાર્સલ લો એટલે <b>ઓર્ડર લીધો</b> દબાવો. / Tap <b>Picked up</b> when you take the parcel.</li>
+   <li>Call, WhatsApp અને Google Maps થી ગ્રાહક સુધી પહોંચો, પછી <b>પહોંચી ગયો</b>. / Use Call, WhatsApp and Google Maps, then tap <b>Reached</b>.</li>
+   <li>ગ્રાહક પાસેથી 4 આંકડાનો કોડ લો, રોકડ કે UPI પસંદ કરો, ફોટો લો અને <b>ડિલિવર થયું</b>. / Take the 4-digit code, choose cash or UPI, take a photo, tap <b>Delivered</b>.</li>
+   <li>ગ્રાહક ન મળે તો <b>ડિલિવર ન થયું</b> દબાવી કારણ પસંદ કરો અને પાર્સલ દુકાને પાછું લાવો. / If you cannot deliver, choose a reason and bring the parcel back.</li>
+   <li>સાંજે બધી રોકડ દુકાને આપો. કામ પૂરું થાય એટલે <b>ઓફલાઇન</b> થાઓ. / Hand over the cash in the evening and go <b>offline</b> when you finish.</li>
+  </ol><p class="hint">આ લિંક કોઈને આપશો નહીં. / Do not share this link. Location is sent only while you are online.</p></div>
+ </section>
 </main>
+<nav class="nav" aria-label="Rider app">
+ <button data-tab="orders" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>ઓર્ડર / Orders</button>
+ <button data-tab="earn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg>કમાણી / Earnings</button>
+ <button data-tab="help"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>મદદ / Help</button>
+</nav>
+<div id="ofr"></div>
 <script>
-/* The rider's own page. The secret link (?k=...) is the rider's key; the shop can make a new one any time.
+/* The rider's own app. The secret link (?k=...) is the rider's key; the shop can make a new one any time.
    The key is remembered on this phone, so the home-screen icon opens straight into the rider's orders. */
 const Q=new URLSearchParams(location.search);
 let K=Q.get('k')||'';try{if(K)localStorage.setItem('mp_rider_k',K);else K=localStorage.getItem('mp_rider_k')||''}catch(e){}
 const DEMO=window.RIDER_DEMO||Q.has('demo');
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
-const say=(t,bad)=>{$('msg').innerHTML=t?`<div class="msg ${bad?'bad':'ok'}">${esc(t)}</div>`:'';if(t){scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{if($('msg').textContent===t)$('msg').innerHTML=''},6000)}};
+const ini=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'MP';
+const tm=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let msgT=null;const say=(t,bad)=>{clearTimeout(msgT);$('msg').innerHTML=t?`<div class="msg ${bad?'bad':'ok'}">${esc(t)}</div>`:'';if(t)msgT=setTimeout(()=>{$('msg').innerHTML=''},bad?7000:4000)};
+const I={call:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg>',
+ wa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 01-9 8.4 8.5 8.5 0 01-4-1L3 20l1.1-4.6A8.4 8.4 0 1121 11.5z"/></svg>',
+ nav:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>',
+ cam:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>'};
 
 /* ---- sample data, only for the preview (no shop server) ---- */
-const S={rider:{name:'Ramesh (sample)'},today:{delivered:3},cash:{orders:1,amount:240},orders:[
- {id:'MP-1042',status:'ready',name:'Nileshbhai Shah',mobile:'9800000001',address:'12, Shanti Park, Wadhwan Road, Surendranagar, 363001',items:2,total:240,collect:240,urgent:true},
- {id:'MP-1039',status:'out',name:'Komal Patel',mobile:'9800000002',address:'B-4, Sardar Society, Near Bus Stand, Surendranagar, 363001',items:1,total:149,collect:0},
- {id:'MP-1036',status:'confirmed',name:'Harshad Joshi',mobile:'9800000003',address:'Main Bazar, Wadhwan, 363030',items:4,total:520,collect:520}],code:'1234'};
-async function call(path,body){
+const S={rider:{name:'Raju (sample)',vehicle:'Activa',online:false},today:{delivered:3,earned:90},cash:{orders:1,amount:240},code:'1234',
+ app:{studio:{lat:22.72228,lng:71.64414,address:'Brahmand Chambers, Main Road, Surendranagar'},photo:'optional',upi:{id:'myprintingo@okaxis',name:'MYPRINTINGO'},locSecs:15,auto:true,push:null},
+ offer:null,orders:[
+ {id:'MP-1042',status:'ready',name:'Nileshbhai Shah',mobile:'9800000001',address:'12, Shanti Park, Wadhwan Road, Surendranagar, 363001',lat:22.715,lng:71.66,items:2,total:240,collect:240,urgent:true,km:2.4,earn:35},
+ {id:'MP-1039',status:'out',name:'Komal Patel',mobile:'9800000002',address:'B-4, Sardar Society, Near Bus Stand, Surendranagar, 363001',lat:22.728,lng:71.637,items:1,total:149,collect:0,km:1.1,earn:25}]};
+let demoOfferAt=Date.now()+4000;
+async function call(path,body,form){
  if(DEMO)return demo(path,body);
- const r=await fetch(path+(body?'':(path.includes('?')?'&':'?')+'k='+encodeURIComponent(K)),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(Object.assign({k:K},body)):undefined});
+ let opt={method:'GET'};
+ if(form){form.append('k',K);opt={method:'POST',body:form}}else if(body)opt={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({k:K},body))};
+ const r=await fetch(path+(opt.method==='GET'?(path.includes('?')?'&':'?')+'k='+encodeURIComponent(K):''),opt);
  let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Could not reach the shop. Check the internet.');return j}
-function demo(path,body){const id=decodeURIComponent((path.match(/orders\/([^/]+)/)||[])[1]||''),o=S.orders.find(x=>x.id===id);
+function demo(path,body){
+ const id=decodeURIComponent((path.match(/orders\/([^/]+)/)||[])[1]||''),o=S.orders.find(x=>x.id===id);
+ if(path==='/api/rider/online')S.rider.online=!!body.on;
+ if(S.rider.online&&!S.offer&&Date.now()>demoOfferAt)S.offer={id:1,order:'MP-1047',secs:30,total:30,earn:40,km:3.6,toStudio:0.4,area:'Wadhwan, 363030',lat:22.708,lng:71.683,collect:75,urgent:true,items:1,status:'ready',at:Date.now()};
+ if(S.offer){S.offer.secs=Math.max(0,30-Math.round((Date.now()-S.offer.at)/1000));if(!S.offer.secs){S.offer=null;demoOfferAt=Date.now()+60000}}
+ if(path.includes('/offers/')){const of=S.offer;S.offer=null;demoOfferAt=Date.now()+90000;if(path.endsWith('/accept')&&of)S.orders.unshift({id:of.order,status:'ready',name:'Mohit Patel',mobile:'9800000004',address:'12, Shanti Nagar, near Ram temple, Wadhwan, 363030',lat:of.lat,lng:of.lng,items:1,total:75,collect:75,urgent:true,km:of.km,earn:of.earn})}
  if(path.endsWith('/picked'))o.status='out';
- if(path.endsWith('/delivered')){if(body.otp!==S.code)return Promise.reject(new Error('The delivery code is not correct. (Sample code: 1234)'));S.orders=S.orders.filter(x=>x!==o);S.today.delivered++;if(o.collect){S.cash.orders++;S.cash.amount+=o.collect}}
+ if(path.endsWith('/reached'))o.reached=true;
+ if(path.endsWith('/delivered')){if(body.otp!==S.code)return Promise.reject(new Error('The delivery code is not correct. (Sample code: 1234)'));S.orders=S.orders.filter(x=>x!==o);S.today.delivered++;S.today.earned+=o.earn;if(o.collect&&body.pay!=='upi'){S.cash.orders++;S.cash.amount+=o.collect}}
  if(path.endsWith('/failed'))S.orders=S.orders.filter(x=>x!==o);
+ if(path==='/api/rider/earnings')return Promise.resolve({today:{n:S.today.delivered,s:S.today.earned,km:9.4},week:{n:21,s:640,km:58},month:{n:64,s:1920,km:170},unpaid:{orders:12,amount:360},list:[{id:'MP-1031',t:Date.now()-3600e3,earn:30,km:2.4,cash:240,upi:0,paid:false,area:'Wadhwan'},{id:'MP-1028',t:Date.now()-7200e3,earn:25,km:1.1,cash:0,upi:149,paid:false,area:'Ratanpar'}]});
  return Promise.resolve(JSON.parse(JSON.stringify(S)))}
 
-let seen=null;
+/* ---------- maps (OpenStreetMap, loaded only when a map is shown) ---------- */
+let LL=null;const leaflet=()=>LL||(LL=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';s.onload=()=>ok(window.L);s.onerror=()=>{LL=null;no()};document.head.appendChild(s)}));
+const MAPS={};const pinI=(L,c,t)=>L.divIcon({className:'',html:`<div class="pin" style="background:${c}" title="${esc(t)}"></div>`,iconSize:[18,18],iconAnchor:[9,9]});
+async function drawMap(el,key,pts){ // pts: [{lat,lng,c,t}]
+ pts=pts.filter(p=>p&&p.lat!=null&&p.lng!=null);if(!el)return;if(!pts.length){el.hidden=true;return}
+ let L;try{L=await leaflet()}catch(e){el.hidden=true;return}
+ let m=MAPS[key];
+ if(m&&m.box.isConnected===false){el.replaceWith(m.box);el=m.box;setTimeout(()=>m.map.invalidateSize(),0)}
+ else if(m&&m.box!==el){el.replaceWith(m.box);el=m.box;setTimeout(()=>m.map.invalidateSize(),0)}
+ if(!m){const map=L.map(el,{zoomControl:false,attributionControl:true});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);m=MAPS[key]={map,box:el,layer:L.layerGroup().addTo(map),fit:''}}
+ m.layer.clearLayers();pts.forEach(p=>L.marker([p.lat,p.lng],{icon:pinI(L,p.c,p.t)}).bindTooltip(p.t).addTo(m.layer));
+ if(pts.length>1)L.polyline(pts.slice(0,2).map(p=>[p.lat,p.lng]),{color:'#e6007e',weight:4,dashArray:'2 9',lineCap:'round'}).addTo(m.layer);
+ const f=JSON.stringify(pts.map(p=>[p.lat.toFixed(3),p.lng.toFixed(3)]));if(f!==m.fit){m.fit=f;if(pts.length>1)m.map.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[28,28],maxZoom:16});else m.map.setView([pts[0].lat,pts[0].lng],15)}}
+
+/* ---------- state ---------- */
+let D=null,ME=null,seenOffer=null,pending=new Set(),sig='',payWay={},photos={};
+const gmaps=(lat,lng,addr)=>lat!=null?`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=two-wheeler`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
 async function load(){
- if(!K&&!DEMO){$('list').innerHTML=`<div class="card"><b>લિંક મળી નથી / No rider link</b><p class="mut">દુકાનેથી WhatsApp પર મળેલી લિંક ખોલો. / Open the link the shop sent you on WhatsApp.</p></div>`;return}
- try{const d=await call('/api/rider/me');$('hName').textContent='MYPRINTINGO · '+d.rider.name;$('hSub').textContent=`${d.orders.length} ઓર્ડર / orders`;
-  $('stats').innerHTML=`<div><b>${d.today.delivered}</b><span class="mut">આજે ડિલિવર / Delivered today</span></div><div><b class="${d.cash&&d.cash.amount?'cash':''}">${rs(d.cash?d.cash.amount:0)}</b><span class="mut">દુકાને આપવાની રોકડ / Cash to give the shop</span></div>`;
-  const ids=d.orders.map(o=>o.id);if(seen&&ids.some(i=>!seen.includes(i)))alertNew();seen=ids;
-  $('list').innerHTML=d.orders.length?d.orders.map(card).join(''):'<div class="card"><b>કોઈ ઓર્ડર નથી / No orders right now</b><p class="mut">દુકાન ઓર્ડર આપશે એટલે અહીં દેખાશે. / The shop will give you orders here.</p></div>'}
- catch(e){$('list').innerHTML=`<div class="card"><b>${esc(e.message)}</b></div>`}}
-function card(o){const map=o.lat!=null?`https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}`,i=esc(o.id);
- return `<div class="card"><div class="top"><span class="id">${i}</span><span class="tag ${o.urgent?'u':o.status==='out'?'o':''}">${o.urgent?'URGENT · ':''}${o.status==='out'?'રસ્તામાં / On the way':o.status==='ready'?'તૈયાર, લઈ જાઓ / Ready':'બની રહ્યું છે / Being made'}</span></div>
-  <div><b>${esc(o.name)}</b> · ${o.items} pcs</div><div class="addr">${esc(o.address)}</div>
-  <div>${o.collect?`<span class="cash">રોકડ લેવા / Collect cash: ${rs(o.collect)}</span>`:`<span class="paid">Paid online ✓ પૈસા લેવાના નથી</span>`}</div>
-  <div class="row"><a class="btn g" href="tel:${esc(o.mobile)}">📞 Call</a><a class="btn g" href="${map}" target="_blank" rel="noopener">🗺️ Map</a></div>
-  ${o.status!=='out'?`<div class="row"><button class="btn n" data-pick="${i}">ઓર્ડર લીધો / Picked up</button></div>`:`<div class="row"><input class="otp" inputmode="numeric" maxlength="4" placeholder="••••" id="otp_${i}" aria-label="Delivery code from the customer"><button class="btn p" data-done="${i}">ડિલિવર કર્યું / Delivered</button></div>
-  <p class="mut">ગ્રાહકના ઓર્ડર પેજ / WhatsApp પરનો 4 આંકડાનો કોડ લો. / Ask the customer for the 4-digit code.</p>
-  <details class="fail"><summary class="mut">ડિલિવર ન થયું? / Could not deliver?</summary><select id="why_${i}" aria-label="Reason"><option value="">કારણ પસંદ કરો / Choose a reason</option><option value="away">ગ્રાહક ઘરે નથી / Customer not available</option><option value="phone">ફોન નથી ઉપાડતા / Not picking up the phone</option><option value="address">સરનામું મળતું નથી / Address not found</option><option value="refused">ગ્રાહકે ના પાડી / Customer refused</option><option value="later">બીજા સમયે આપવાનું / Asked for another time</option><option value="other">બીજું / Other</option></select><textarea id="note_${i}" rows="2" maxlength="200" placeholder="નોંધ (ઇચ્છા હોય તો) / Note (optional)"></textarea><div class="row"><button class="btn r" data-fail="${i}">દુકાને પાછું લાવું છું / Bringing it back</button></div></details>`}</div>`}
+ if(!K&&!DEMO){$('list').innerHTML=`<div class="card empty"><b>લિંક મળી નથી / No rider link</b><p>દુકાનેથી WhatsApp પર મળેલી લિંક ખોલો. / Open the link the shop sent you on WhatsApp.</p></div>`;$('onBtn').disabled=true;return}
+ try{D=await call('/api/rider/me')}catch(e){$('list').innerHTML=`<div class="card empty"><b>${esc(e.message)}</b></div>`;if(/not valid/i.test(e.message)){$('onBtn').disabled=true;stopLoc()}return}
+ $('hName').textContent=D.rider.name;$('av').textContent=ini(D.rider.name);$('hSub').textContent=(D.rider.vehicle?D.rider.vehicle+' · ':'')+'MYPRINTINGO';
+ setOnline(D.rider.online,true);
+ $('sEarn').textContent=rs(D.today.earned);$('sDone').textContent=D.today.delivered;$('sOpen').textContent=D.orders.length;
+ $('cashRow').hidden=!(D.cash&&D.cash.amount);$('sCash').textContent=rs(D.cash?D.cash.amount:0);
+ const s=JSON.stringify([D.orders,D.app.photo,D.app.upi]);if(s!==sig){sig=s;drawList()}else updMaps();
+ drawOffer();}
 
-document.addEventListener('click',async e=>{const p=e.target.closest('[data-pick]'),d=e.target.closest('[data-done]'),f=e.target.closest('[data-fail]');
- if(p){p.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(p.dataset.pick)}/picked`,{});say('ઓર્ડર લીધો. સાચવીને જજો! / Picked up. Have a safe ride.');if(!$('locOn').checked){$('locOn').checked=true;startLoc()}load()}catch(x){say(x.message,1);p.disabled=false}}
- if(d){const v=($('otp_'+d.dataset.done)||{}).value||'';if(!/^\d{4}$/.test(v)){say('ગ્રાહકનો 4 આંકડાનો કોડ લખો. / Type the 4-digit code from the customer.',1);return}d.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(d.dataset.done)}/delivered`,{otp:v});say('ડિલિવર થઈ ગયું ✓ આભાર! / Delivered ✓ Thank you!');load()}catch(x){say(x.message,1);d.disabled=false}}
- if(f){const id=f.dataset.fail,why=($('why_'+id)||{}).value;if(!why){say('કારણ પસંદ કરો. / Please choose a reason.',1);return}f.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(id)}/failed`,{why,note:($('note_'+id)||{}).value||''});say('દુકાનને જાણ થઈ ગઈ. પાર્સલ પાછું લાવો. / The shop knows. Please bring the parcel back.');load()}catch(x){say(x.message,1);f.disabled=false}}});
+function drawList(){
+ const L=D.orders;
+ if(!L.length){$('list').innerHTML=`<div class="card empty"><b>${D.rider.online?'ઓર્ડરની રાહ જુઓ છો… / Waiting for orders…':'કોઈ ઓર્ડર નથી / No orders right now'}</b><p>${D.rider.online?'નવો ઓર્ડર આવશે એટલે ફોન વાગશે. / The phone will ring when an order comes.':'ઉપરનું બટન દબાવી ઓનલાઇન થાઓ. / Go online with the button at the top.'}</p></div>`;return}
+ $('list').innerHTML=L.map(card).join('');updMaps()}
+function card(o){const i=esc(o.id),out=o.status==='out',st=D.app.studio;
+ const tag=out?(o.reached?'<span class="tag o">પહોંચી ગયા / Reached</span>':'<span class="tag o">રસ્તામાં / On the way</span>'):o.status==='ready'?'<span class="tag">તૈયાર, લઈ જાઓ / Ready to pick</span>':'<span class="tag">બની રહ્યું છે / Being made</span>';
+ const pay=o.collect?`<div class="paybox"><div class="sh"><span style="font-weight:700">${out?'રોકડ લો / Collect':'લેવાના થશે / To collect'}</span><b>${rs(o.collect)}</b></div>${out?`<div class="seg" role="group" aria-label="How the customer pays"><button type="button" data-pw="${i}" data-v="cash" aria-pressed="${payWay[o.id]==='cash'}">રોકડ લીધા / Cash taken</button><button type="button" data-pw="${i}" data-v="upi" aria-pressed="${payWay[o.id]==='upi'}"${D.app.upi?'':' hidden'}>UPI થી / Paid by UPI</button></div><div id="qr_${i}"></div>`:''}</div>`:`<div class="paid">ઓનલાઇન પેમેન્ટ થઈ ગયું. પૈસા લેવાના નથી. / Paid online, take no money.</div>`;
+ return `<div class="card ord"><div class="top"><span class="id">${i}${o.urgent?' <span class="tag u">URGENT</span>':''}</span>${tag}</div>
+  <div class="who"><div class="av">${esc(ini(o.name))}</div><div><b>${esc(o.name)}</b><span class="addr">${esc(o.address)}</span></div></div>
+  <div class="hint">${o.items} pcs${o.km!=null?` · about ${o.km} km from studio`:''} · તમારી કમાણી / you earn <b style="color:var(--ok)">${rs(o.earn)}</b></div>
+  <div class="map" data-map="${i}"></div>
+  <div class="acts"><a class="act" href="tel:${esc(o.mobile)}">${I.call}Call</a><a class="act" href="https://wa.me/91${esc(String(o.mobile).replace(/\D/g,'').slice(-10))}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a class="act" href="${out?gmaps(o.lat,o.lng,o.address):gmaps(st.lat,st.lng,st.address)}" target="_blank" rel="noopener">${I.nav}${out?'Google Maps':'To studio'}</a></div>
+  ${pay}
+  ${!out?`<button class="btn b-ink" data-pick="${i}">ઓર્ડર લીધો / Picked up</button><p class="hint">દુકાનેથી પાર્સલ લો પછી દબાવો. / Tap after you take the parcel from the studio.</p>`:`
+  ${o.reached?'':`<button class="btn b-line" data-reach="${i}">ગ્રાહક પાસે પહોંચી ગયો / Reached customer</button>`}
+  <label class="l" for="otp_${i}">ગ્રાહકનો 4 આંકડાનો કોડ / Customer's 4-digit code</label>
+  <input class="otp" id="otp_${i}" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••">
+  <p class="hint">ગ્રાહકને ઓર્ડર પેજ અને SMS પર આ કોડ મળે છે. / The customer has this code on their order page.</p>
+  ${D.app.photo!=='off'?`<label class="photo${photos[o.id]?' has':''}" id="ph_${i}">${I.cam}<span>${photos[o.id]?'ફોટો લીધો / Photo taken':'પાર્સલનો ફોટો લો / Photo of the parcel'}${D.app.photo==='required'?' *':' (optional)'}</span><input type="file" accept="image/*" capture="environment" data-photo="${i}" aria-label="Photo of the parcel at the door"></label>`:''}
+  <button class="btn b-ok" data-done="${i}">ડિલિવર થયું / Delivered</button>
+  <details class="fail"><summary>ડિલિવર ન થયું? / Could not deliver?</summary><select id="why_${i}" aria-label="Reason"><option value="">કારણ પસંદ કરો / Choose a reason</option><option value="away">ગ્રાહક ઘરે નથી / Customer not available</option><option value="phone">ફોન નથી ઉપાડતા / Not picking up the phone</option><option value="address">સરનામું મળતું નથી / Address not found</option><option value="refused">ગ્રાહકે ના પાડી / Customer refused</option><option value="later">બીજા સમયે આપવાનું / Asked for another time</option><option value="other">બીજું / Other</option></select><textarea id="note_${i}" rows="2" maxlength="200" placeholder="નોંધ (ઇચ્છા હોય તો) / Note (optional)"></textarea><button class="btn b-bad" data-fail="${i}">દુકાને પાછું લાવું છું / Bringing it back</button></details>`}
+ </div>`}
+function updMaps(){if(!D)return;const st=D.app.studio,me=ME||(D.rider.loc||null);
+ D.orders.forEach(o=>{const el=document.querySelector(`[data-map="${CSS.escape(o.id)}"]`);const out=o.status==='out';
+  const pts=out?[me&&{lat:me.lat,lng:me.lng,c:'#2563eb',t:'You'},{lat:o.lat,lng:o.lng,c:'#e6007e',t:o.name}]:[{lat:st.lat,lng:st.lng,c:'#121216',t:'Studio'},{lat:o.lat,lng:o.lng,c:'#e6007e',t:o.name}];
+  if(out&&!me)pts.unshift({lat:st.lat,lng:st.lng,c:'#121216',t:'Studio'});
+  drawMap(el,o.id,pts)});
+ D.orders.forEach(o=>{if(o.status==='out'&&payWay[o.id]==='upi')drawQR(o)})}
 
-/* new order: sound, vibration and a phone notification */
-function alertNew(){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
- try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.35].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.start(a.currentTime+t);o.stop(a.currentTime+t+.3)})}catch(e){}
- try{if(window.Notification&&Notification.permission==='granted')new Notification('MYPRINTINGO',{body:'નવો ઓર્ડર આવ્યો / New order for you',icon:'img/rider-192.png'})}catch(e){}
- say('નવો ઓર્ડર આવ્યો! / New order for you!')}
+/* ---------- UPI QR so the customer pays the shop directly ---------- */
+let QRL=null;const qrLib=()=>QRL||(QRL=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=()=>{QRL=null;no()};document.head.appendChild(s)}));
+async function drawQR(o){const box=$('qr_'+o.id);if(!box||!D.app.upi||box.dataset.qr)return;box.dataset.qr=1;const u=D.app.upi,link=`upi://pay?pa=${encodeURIComponent(u.id)}&pn=${encodeURIComponent(u.name)}&am=${Number(o.collect).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Order '+o.id)}`;
+ try{const q=(await qrLib())(0,'M');q.addData(link);q.make();box.innerHTML=`<div class="qr">${q.createSvgTag({cellSize:4,margin:2,scalable:true})}<span>ગ્રાહકને સ્કેન કરાવો / Customer scans and pays <b>${rs(o.collect)}</b></span><span>${esc(u.id)}</span></div><p class="hint">ગ્રાહકના ફોનમાં "Payment successful" જોઈને જ આગળ વધો. / Go ahead only after you see "Payment successful" on the customer's phone.</p>`}
+ catch(e){box.innerHTML=`<div class="qr"><b>${esc(u.id)}</b><span>આ UPI id પર ${rs(o.collect)} મોકલવા કહો / Ask the customer to pay this UPI id</span></div>`}}
 
-/* live location every 30 seconds while switched on; the screen stays on so the phone keeps sending it */
-let watch=null,last=0,lock=null;
+/* ---------- new order offer: rings until accepted, skipped or the time is over ---------- */
+let ringT=null,cdT=null,AC=null;
+function ring(on){clearInterval(ringT);ringT=null;if(!on)return;const beep=()=>{try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();[0,.3,.6].forEach((t,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=k===1?988:880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.3,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+.25);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+.26)})}catch(e){}};
+ beep();ringT=setInterval(beep,1800)}
+function drawOffer(){const f=D&&D.offer;
+ if(!f){if(seenOffer){$('ofr').innerHTML='';seenOffer=null;ring(false);clearInterval(cdT)}return}
+ if(seenOffer===f.id)return;seenOffer=f.id;const end=Date.now()+f.secs*1000,tot=f.total||30;
+ $('ofr').innerHTML=`<div class="ofr" role="dialog" aria-modal="true" aria-labelledby="ofT"><div class="sheet">
+  <div class="map" id="ofMap"></div>
+  <div class="sh" style="align-items:center"><div><div class="kick">NEW ORDER · નવો ઓર્ડર</div><div class="big" id="ofT">કમાણી / Earn ${rs(f.earn)}</div></div>
+   <div class="ring" aria-label="Seconds left"><svg width="66" height="66" viewBox="0 0 66 66"><circle cx="33" cy="33" r="29" fill="none" stroke="#f0d0e2" stroke-width="6"/><circle id="ofArc" cx="33" cy="33" r="29" fill="none" stroke="#e6007e" stroke-width="6" stroke-dasharray="182.2" stroke-linecap="round"/></svg><b id="ofS">${f.secs}s</b></div></div>
+  <div class="chips">${f.urgent?'<span class="chip u">URGENT · 30 min</span>':''}${f.collect?`<span class="chip c">રોકડ લેવાની / Collect ${rs(f.collect)}</span>`:'<span class="chip">Paid online</span>'}<span class="chip">${f.items} pcs</span>${f.status!=='ready'?'<span class="chip">Being made</span>':''}</div>
+  <div class="route"><div><i></i><span><b>Pickup · MYPRINTINGO studio</b><small>${esc(D.app.studio.address||'')}${f.toStudio!=null?` · ${f.toStudio} km from you`:''}</small></span></div><div><i class="d"></i><span><b>Drop · ${esc(f.area||'Customer')}</b><small>${f.km!=null?`about ${f.km} km`:''}</small></span></div></div>
+  <div class="two"><button class="btn b-line" id="ofNo">છોડો / Skip</button><button class="btn b-ok" id="ofYes">સ્વીકારો / Accept</button></div>
+  <p class="hint" style="text-align:center">સમયમાં ન સ્વીકારો તો ઓર્ડર બીજા રાઇડરને જશે. / If you do not accept in time, it goes to the next rider.</p></div></div>`;
+ drawMap($('ofMap'),'offer'+f.id,[{lat:D.app.studio.lat,lng:D.app.studio.lng,c:'#121216',t:'Studio'},{lat:f.lat,lng:f.lng,c:'#e6007e',t:'Drop'}]);
+ ring(true);try{if(document.visibilityState!=='visible'&&window.Notification&&Notification.permission==='granted')new Notification('MYPRINTINGO',{body:'નવો ઓર્ડર / New order · '+rs(f.earn),icon:'img/rider-192.png',tag:'offer'})}catch(e){}
+ clearInterval(cdT);const tick=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));const e=$('ofS');if(!e){clearInterval(cdT);return}e.textContent=s+'s';$('ofArc').setAttribute('stroke-dashoffset',String(182.2*(1-s/tot)));if(!s){clearInterval(cdT);ring(false);$('ofr').innerHTML='';say('સમય પૂરો. ઓર્ડર બીજા રાઇડરને ગયો. / Time over, the order went to another rider.',1)}};tick();cdT=setInterval(tick,250);
+ $('ofYes').onclick=async()=>{$('ofYes').disabled=$('ofNo').disabled=true;ring(false);try{await call(`/api/rider/offers/${f.id}/accept`,{});say('ઓર્ડર તમારો! દુકાને જાઓ. / The order is yours. Go to the studio.');}catch(x){say(x.message,1)}clearInterval(cdT);$('ofr').innerHTML='';load()};
+ $('ofNo').onclick=async()=>{ring(false);clearInterval(cdT);$('ofr').innerHTML='';try{await call(`/api/rider/offers/${f.id}/skip`,{})}catch(x){}load()};}
+
+/* ---------- buttons on the order cards ---------- */
+async function shrink(file){try{const b=await createImageBitmap(file),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',.82))}catch(e){return file}}
+document.addEventListener('change',async e=>{const p=e.target.closest('[data-photo]');if(!p||!p.files[0])return;const id=p.dataset.photo;photos[id]=await shrink(p.files[0]);const l=$('ph_'+id);if(l){l.classList.add('has');l.querySelector('span').textContent='ફોટો લીધો / Photo taken'}});
+document.addEventListener('click',async e=>{
+ const tb=e.target.closest('[data-tab]');if(tb){tab(tb.dataset.tab);return}
+ const pw=e.target.closest('[data-pw]');if(pw){payWay[pw.dataset.pw]=pw.dataset.v;document.querySelectorAll(`[data-pw="${CSS.escape(pw.dataset.pw)}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b===pw)));const box=$('qr_'+pw.dataset.pw);if(box){box.innerHTML='';delete box.dataset.qr}if(pw.dataset.v==='upi'){const o=D.orders.find(x=>x.id===pw.dataset.pw);if(o)drawQR(o)}return}
+ const p=e.target.closest('[data-pick]'),r=e.target.closest('[data-reach]'),d=e.target.closest('[data-done]'),f=e.target.closest('[data-fail]');
+ if(p){p.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(p.dataset.pick)}/picked`,{});say('ઓર્ડર લીધો. સાચવીને જજો! / Picked up. Have a safe ride.');if(!watch)startLoc();await load()}catch(x){say(x.message,1);p.disabled=false}}
+ if(r){r.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(r.dataset.reach)}/reached`,{});say('ગ્રાહકને જાણ થઈ. કોડ માગો. / The customer knows you are here. Ask for the code.');await load()}catch(x){say(x.message,1);r.disabled=false}}
+ if(d){const id=d.dataset.done,v=($('otp_'+id)||{}).value||'';if(!/^\d{4}$/.test(v)){say('ગ્રાહકનો 4 આંકડાનો કોડ લખો. / Type the 4-digit code from the customer.',1);return}
+  if(D.app.photo==='required'&&!photos[id]){say('પાર્સલનો ફોટો લો. / Please take a photo of the parcel.',1);return}
+  const o=D.orders.find(x=>x.id===id)||{},way=payWay[id]==='upi'?'upi':'cash';
+  if(o.collect&&!payWay[id]){say(`${rs(o.collect)} કેવી રીતે લીધા? રોકડ કે UPI દબાવો. / How did you get ${rs(o.collect)}? Tap Cash or UPI.`,1);return}
+  d.disabled=true;try{const fd=new FormData();fd.append('otp',v);fd.append('pay',way);if(photos[id])fd.append('photo',photos[id],'parcel.jpg');const j=await call(`/api/rider/orders/${encodeURIComponent(id)}/delivered`,{otp:v,pay:way},DEMO?null:fd);delete photos[id];say(`ડિલિવર થઈ ગયું. આભાર! / Delivered. You earned ${rs((j&&j.earned)||o.earn)}.`);await load()}catch(x){say(x.message,1);d.disabled=false}}
+ if(f){const id=f.dataset.fail,why=($('why_'+id)||{}).value;if(!why){say('કારણ પસંદ કરો. / Please choose a reason.',1);return}f.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(id)}/failed`,{why,note:($('note_'+id)||{}).value||''});say('દુકાનને જાણ થઈ ગઈ. પાર્સલ પાછું લાવો. / The shop knows. Please bring the parcel back.');await load()}catch(x){say(x.message,1);f.disabled=false}}});
+
+/* ---------- tabs ---------- */
+function tab(t){['orders','earn','help'].forEach(x=>{$('t'+{orders:'Orders',earn:'Earn',help:'Help'}[x]).hidden=x!==t});document.querySelectorAll('.nav [data-tab]').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(t==='earn')loadEarn();if(t==='orders')setTimeout(()=>Object.values(MAPS).forEach(m=>m.map.invalidateSize()),50);scrollTo({top:0})}
+async function loadEarn(){try{const E=await call('/api/rider/earnings');const box=(t,x)=>`<div><b>${rs(x.s)}</b><span>${t} · ${x.n} deliveries</span></div>`;
+ $('earn').innerHTML=`<div class="egrid">${box('આજે / Today',E.today)}${box('7 દિવસ / 7 days',E.week)}${box('આ મહિને / Month',E.month)}</div>
+ <div class="card" style="margin-top:14px"><div class="sh"><h2>દુકાન આપવાના બાકી / Still to be paid to you</h2><b style="color:var(--ok);font-size:20px">${rs(E.unpaid.amount)}</b></div><p class="hint">${E.unpaid.orders} deliveries. દુકાન ચૂકવે એટલે અહીં શૂન્ય થશે. / Becomes zero when the shop pays you.</p></div>
+ <div class="card"><h2 style="font-size:15px;margin:0 0 4px">છેલ્લી ડિલિવરી / Last deliveries</h2>${E.list.length?E.list.map(x=>`<div class="erow"><span><b>${esc(x.id)}${x.area?' · '+esc(x.area):''}</b><small>${tm(x.t)}${x.km!=null?` · ${x.km} km`:''}${x.cash?` · cash ${rs(x.cash)}`:''}${x.upi?` · UPI ${rs(x.upi)}`:''}${x.paid?' · paid':''}</small></span><span class="plus">+${rs(x.earn)}</span></div>`).join(''):'<p class="hint">હજુ કોઈ ડિલિવરી નથી. / No deliveries yet.</p>'}</div>`}
+ catch(e){$('earn').innerHTML=`<div class="card empty"><b>${esc(e.message)}</b></div>`}}
+
+/* ---------- online / offline, live location, keeping the screen on ---------- */
+let watch=null,last=0,lock=null,online=false;
 async function keepOn(on){try{if(on&&navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if($('locOn').checked)keepOn(true);load()}});
-function startLoc(){if(!navigator.geolocation){say('This phone cannot share location.',1);$('locOn').checked=false;return}$('locTxt').textContent='ચાલુ / On';keepOn(true);
- try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
- if(DEMO){$('locTxt').textContent='ચાલુ / On (sample)';return}
- watch=navigator.geolocation.watchPosition(p=>{if(Date.now()-last<30000)return;last=Date.now();call('/api/rider/location',{lat:p.coords.latitude,lng:p.coords.longitude}).then(()=>{$('locTxt').textContent='ચાલુ / On · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}).catch(()=>{})},()=>{say('આ પેજને લોકેશનની મંજૂરી આપો. / Please allow location for this page.',1);$('locOn').checked=false;$('locTxt').textContent='બંધ / Off';keepOn(false)},{enableHighAccuracy:true,maximumAge:20000})}
-$('locOn').addEventListener('change',e=>{if(e.target.checked)startLoc();else{if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;$('locTxt').textContent='બંધ / Off';keepOn(false)}});
+function setOnline(on,fromServer){online=!!on;const b=$('onBtn');b.classList.toggle('on',online);b.setAttribute('aria-pressed',String(online));
+ $('onT').textContent=online?'ઓનલાઇન / You are ONLINE':'ઓફલાઇન / You are OFFLINE';$('onS').textContent=online?'નવા ઓર્ડર આ ફોન પર વાગશે / New orders will ring on this phone':'ઓર્ડર લેવા માટે દબાવો / Tap to start getting orders';
+ if(online&&!watch)startLoc();if(!online&&watch&&!(D&&D.orders.some(o=>o.status==='out')))stopLoc();if(fromServer)return}
+$('onBtn').onclick=async()=>{const want=!online;$('onBtn').disabled=true;
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){} // the phone allows sound only after a tap
+ try{if(want&&window.Notification&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}
+ try{await call('/api/rider/online',{on:want});setOnline(want);say(want?'તમે ઓનલાઇન છો. આ પેજ ખુલ્લું રાખો. / You are online. Keep this app open.':'તમે ઓફલાઇન છો. / You are offline.');if(want)subscribe();await load()}catch(x){say(x.message,1)}$('onBtn').disabled=false};
+function startLoc(){if(!navigator.geolocation){say('This phone cannot share location.',1);return}keepOn(true);$('locDot').classList.add('on');$('locTxt').textContent='ચાલુ / On';
+ if(DEMO){ME={lat:22.7205,lng:71.6452};$('locTxt').textContent='ચાલુ / On (sample)';watch=1;return}
+ const every=()=>((D&&D.app.locSecs)||15)*1000;
+ watch=navigator.geolocation.watchPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};if(Date.now()-last<every())return;last=Date.now();call('/api/rider/location',{lat:ME.lat,lng:ME.lng}).then(()=>{$('locTxt').textContent='ચાલુ / On · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}).catch(()=>{})},()=>{say('આ એપને લોકેશનની મંજૂરી આપો. / Please allow location for this app.',1);$('locDot').classList.remove('on');$('locTxt').textContent='મંજૂરી નથી / Not allowed'},{enableHighAccuracy:true,maximumAge:10000})}
+function stopLoc(){if(watch!=null&&!DEMO&&watch!==1)navigator.geolocation.clearWatch(watch);watch=null;$('locDot').classList.remove('on');$('locTxt').textContent='બંધ / Off';keepOn(false)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(watch)keepOn(true);seenOffer=null;load()}});
+
+/* ---------- notifications when the app is in the background ---------- */
+let SWR=null;
+async function subscribe(){try{if(DEMO||!SWR||!D||!D.app.push||!('PushManager' in window)||Notification.permission!=='granted')return;
+ const k=D.app.push.replace(/-/g,'+').replace(/_/g,'/'),raw=atob(k+'='.repeat((4-k.length%4)%4)),key=Uint8Array.from(raw,c=>c.charCodeAt(0));
+ let s=await SWR.pushManager.getSubscription();if(!s)s=await SWR.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});await call('/api/rider/push',{sub:s.toJSON()})}catch(e){}}
+if('serviceWorker' in navigator&&!DEMO&&location.protocol!=='file:')navigator.serviceWorker.register('rider-sw.js').then(r=>{SWR=r;if(online)subscribe()}).catch(()=>{});
 
 /* "add to home screen" so the rider opens it like an app */
 let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('instBtn').hidden=false});
 $('instBtn').onclick=async()=>{if(!inst)return;inst.prompt();try{await inst.userChoice}catch(e){}inst=null;$('instBtn').hidden=true};
-if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$('instBtn').hidden=false,$('instBtn').onclick=()=>say('Safari માં Share ⬆️ દબાવી "Add to Home Screen" પસંદ કરો. / In Safari tap Share, then "Add to Home Screen".');
-if('serviceWorker' in navigator&&!DEMO&&location.protocol!=='file:')navigator.serviceWorker.register('rider-sw.js').catch(()=>{});
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone){$('instBtn').hidden=false;$('instBtn').onclick=()=>say('Safari માં Share દબાવી "Add to Home Screen" પસંદ કરો. / In Safari tap Share, then "Add to Home Screen".')}
 
-if(DEMO)$('demoNote').innerHTML='<div class="demo">નમૂનો: આ રાઇડરનું પેજ કેવું દેખાશે તે બતાવે છે. ડિલિવરી કોડ 1234 છે. / Sample view. Delivery code is 1234.</div>';
-load();setInterval(()=>{if(document.visibilityState==='visible')load()},DEMO?600000:30000);
+if(DEMO)$('demoNote').innerHTML='<div class="demo">નમૂનો: રાઇડરની એપ કેવી દેખાશે. ઓનલાઇન થાઓ એટલે થોડી વારમાં નવો ઓર્ડર આવશે. ડિલિવરી કોડ 1234. / Sample. Go online and an order arrives in a few seconds. Delivery code 1234.</div>';
+load();
+/* while online, check often so a new order rings at once; otherwise every 30 seconds */
+let lastLoad=Date.now();setInterval(()=>{if(document.visibilityState!=='visible')return;if(!online&&Date.now()-lastLoad<30000)return;lastLoad=Date.now();if($('tOrders').hidden===false)load();else if(D)call('/api/rider/me').then(x=>{D=x;drawOffer()}).catch(()=>{})},5000);
 </script>
 </body>
 </html>

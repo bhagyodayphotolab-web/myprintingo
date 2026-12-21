@@ -1260,7 +1260,7 @@ const drawAcc=msg=>{
   const load=()=>API.order(trackId).then(o=>{if(!o)throw new AppErr('We could not find this order in your account.');got=true;drawTrack(o)}).catch(e=>{const t=$('trk');if(!t)return;
    if(got){let n=t.querySelector('.trkwarn');if(!n){n=document.createElement('p');n.className='hint trkwarn';t.prepend(n)}n.textContent='Could not refresh the tracking right now. We will try again in a moment.';return}
    t.innerHTML=`<div class="errbox"><p class="err">${esc(e.message)}</p>${e.retry!==false?'<button class="btn ghost" data-retry="track">Try again</button>':''}</div>`});
-  load();trackT=setInterval(load,API.srv?20000:5000);return;
+  load();trackT=setInterval(load,API.srv?12000:5000);return;
  }
  A.innerHTML=`<div class="mh"><h3 id="accT">My orders</h3><button class="x" data-ax aria-label="Close">×</button></div>
  <p style="margin:0">${esc(user.name)} · <span class="nw">${esc(user.mobile)}</span></p><p class="msg">${esc(msg)}</p>
@@ -1282,17 +1282,28 @@ const drawTrack=o=>{
  const el=$('trk');if(!el||!o)return;const v=ov(o),cur=MPCAT.STEPS.findIndex(x=>x[0]===v.st);
  const pay=o.payMode==='cod'?(o.delivery==='pickup'?`Pay ${rs(o.total)} at the studio when you collect`:`Cash on delivery · pay ${rs(o.total)} to the delivery person`):o.payStatus==='paid'?`Paid online · ${rs(o.total)}`:`Payment pending · ${rs(o.total)}`;
  el.innerHTML=`<p class="hint" style="margin:0">Order ${esc(o.id)} · ${fmtD(o.created)}</p>
- ${o.delivery==='urgent'?'<span class="ubadge">Urgent delivery</span>':''}<h3 id="accT" class="eta">${esc(etaText(o,v))}</h3>
+ ${o.delivery==='urgent'?'<span class="ubadge">Urgent delivery</span>':''}<h3 id="accT" class="eta">${esc(o.rider&&v.st==='out'?(o.rarrived?'Your rider is at the door':o.reta?`Arriving in about ${o.reta} min`:'Out for delivery, on the way'):etaText(o,v))}</h3>
  ${v.st==='pending'?`<button class="btn" data-payid="${esc(o.id)}">Pay ${rs(o.total)} now</button>`:''}
  ${v.st==='cancelled'?'<p class="msg">This order was cancelled. Call us if you have a question.</p>':`<ol class="steps">${MPCAT.STEPS.map(([s],i)=>{const t=v.reached[s],on=t!=null,now=i===cur&&v.active;return `<li class="${on?'on':''}${now?' now':''}"><i aria-hidden="true"></i><span><b>${esc(stepName(s,o))}</b><small>${on?`${dayWord(t)}, ${tm(t)}`:now?'In progress':''}</small>${s==='out'&&on&&v.partner?`<small class="dp">${v.partner.awb?'':esc(v.partner.name||'')}${v.partner.phone&&!v.partner.awb?` · <a href="tel:${esc(String(v.partner.phone).replace(/\s/g,''))}">${esc(v.partner.phone)}</a>`:''}${v.partner.awb?`Tracking no. <b>${esc(v.partner.awb)}</b>${(()=>{const u=v.partner.track||((MPCAT.SHIP.courier||{}).track?MPCAT.SHIP.courier.track.replace('{no}',encodeURIComponent(v.partner.awb)):'');return /^https:\/\//.test(u)?` · <a target="_blank" rel="noopener" href="${esc(u)}">Track parcel</a>`:''})()}`:''}</small>`:''}</span></li>`}).join('')}</ol>`}
-${o.dcode?` <div class="tbox dcode"><b>Delivery code</b><span>Tell this code to the rider when you get your order: <b class="dc">${esc(o.dcode)}</b></span></div>`:''}${o.rloc?` <div class="tbox"><b>Rider location</b><span>${o.rkm!=null?`About ${esc(o.rkm)} km away · `:''}seen ${Math.max(1,Math.round((Date.now()-o.rloc.t)/60000))} min ago · <a href="https://www.google.com/maps/search/?api=1&query=${o.rloc.lat},${o.rloc.lng}" target="_blank" rel="noopener">see on map</a></span></div>`:''}
+${o.rider&&v.st==='out'?` <div class="rtrack"><div class="rt-h"><small>${o.rarrived?'YOUR RIDER IS HERE':'ARRIVING IN'}</small><b>${o.rarrived?'At your door':o.reta?`${esc(o.reta)} min`:'On the way'}</b><span>${esc(o.rider.name)} is bringing your order${o.rkm!=null?` · about ${esc(o.rkm)} km away`:''}${o.rloc?` · updated ${Math.max(1,Math.round((Date.now()-o.rloc.t)/60000))} min ago`:''}</span></div>${o.rloc?'<div class="rmap" id="rmap" aria-label="Map with your rider"></div>':''}<div class="rt-r"><span class="rt-av" aria-hidden="true">${esc(String(o.rider.name||'R').trim().slice(0,1).toUpperCase())}</span><span><b>${esc(o.rider.name)}</b><small>MYPRINTINGO rider${o.rider.vehicle?' · '+esc(o.rider.vehicle):''}</small></span>${o.partner&&o.partner.phone?`<a class="rt-call" href="tel:${esc(o.partner.phone)}" aria-label="Call the rider"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg></a>`:''}</div></div>`:o.rider&&v.active?` <div class="tbox"><b>Your rider</b><span>${esc(o.rider.name)} will bring your order.</span></div>`:''}${o.dcode?` <div class="tbox dcode"><b>Delivery code</b><span>Tell this code to the rider only when you have the parcel in your hand: <b class="dc">${esc(o.dcode)}</b></span></div>`:''}
  <div class="tbox"><b>${o.delivery==='pickup'?'Pick up from':'Delivering to'}${o.shipName&&o.delivery!=='pickup'?` · ${esc(o.shipName)}`:''}</b><span>${o.delivery==='pickup'?esc(MPCAT.STUDIO.address)+' · 10 am to 8 pm':esc(o.address&&o.address.label?o.address.label+': ':'')+esc(addrLine(o.address))}</span></div>
  <div class="tbox"><b>Payment</b><span>${esc(pay)}</span></div>
  <button class="btn ghost" data-inv="${esc(o.id)}">Download invoice</button>
  <ul class="oi">${(o.items||[]).map(i=>{const p=MPCAT.product(i.id);return `<li><span>${esc(p?p.n:i.name)} · ${p?optLabel(p,i.qi,i.fi):''} × ${i.n}</span><span class="nw">${rs(i.amount||0)}</span></li>`}).join('')}</ul>
  <p class="hint" style="margin:0">Need help? Call or WhatsApp <span class="nw">+91 96874 24555</span>${API.srv?'':' · Demo: this order moves forward by itself every minute or so.'}</p>`;
+ if(o.rloc&&v.st==='out')riderMap(o);
  if(!v.active)clearInterval(trackT);
 };
+/* live map of the rider (OpenStreetMap); the map is kept between refreshes so it does not flicker */
+let RLL=null,RMAP=null;
+const riderMap=async o=>{const el=$('rmap');if(!el)return;const a=o.address||{};
+ try{RLL=RLL||new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';s.onload=()=>ok(window.L);s.onerror=()=>{RLL=null;no()};document.head.appendChild(s)});const L=await RLL;
+  const pin=(c,t)=>L.divIcon({className:'',html:`<div class="rpin" style="background:${c}" title="${t}"></div>`,iconSize:[20,20],iconAnchor:[10,10]});
+  if(!RMAP||RMAP.id!==o.id){const map=L.map(el,{zoomControl:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);RMAP={id:o.id,map,box:el,g:L.layerGroup().addTo(map)}}
+  else{el.replaceWith(RMAP.box);setTimeout(()=>RMAP.map.invalidateSize(),0)}
+  RMAP.g.clearLayers();const P=[[o.rloc.lat,o.rloc.lng]];L.marker(P[0],{icon:pin('#e6007e','Rider')}).addTo(RMAP.g);
+  if(a.lat!=null){P.push([a.lat,a.lng]);L.marker(P[1],{icon:pin('#121216','Your home')}).addTo(RMAP.g);L.polyline(P,{color:'#e6007e',weight:4,dashArray:'2 9'}).addTo(RMAP.g)}
+  if(P.length>1)RMAP.map.fitBounds(P,{padding:[30,30],maxZoom:16});else RMAP.map.setView(P[0],15)}catch(e){el.hidden=true}};
 $('acc').addEventListener('click',async e=>{
  if(e.target.id==='acc'||e.target.closest('[data-ax]'))return closeAcc();
  if(e.target.closest('[data-back]')){accView='orders';drawAcc('');return}
@@ -2559,7 +2570,7 @@ footer{background:var(--soft)}
 .nhall{border:0;background:none;color:var(--bkg);font-weight:800;font-size:15px;padding:4px 0;cursor:pointer;white-space:nowrap}
 /* promo banners */
 .nhb{margin-top:16px}
-.tbox.dcode{border-color:var(--org,#F28C28)}.dc{display:inline-block;font-size:22px;letter-spacing:6px;margin-left:6px}
+.tbox.dcode{border-color:var(--org,#F28C28)}.rtrack{border:1px solid #e6e7ec;border-radius:16px;overflow:hidden;margin:10px 0;background:#fff}.rt-h{padding:14px 16px 10px;display:flex;flex-direction:column;gap:2px}.rt-h small{font-size:12px;font-weight:800;color:#12a150;letter-spacing:.04em}.rt-h b{font-size:28px;line-height:1.1}.rt-h span{font-size:14px;color:#5b5d68}.rmap{height:220px;background:#e8edf2;position:relative;z-index:0}.rt-r{display:flex;align-items:center;gap:12px;padding:12px 16px}.rt-r>span:nth-child(2){flex:1}.rt-r small{display:block;color:#5b5d68;font-size:13px}.rt-av{width:44px;height:44px;border-radius:50%;background:#fde8f3;color:#8a0049;display:flex;align-items:center;justify-content:center;font-weight:800}.rt-call{width:46px;height:46px;border-radius:50%;background:#12a150;color:#fff;display:flex;align-items:center;justify-content:center}.rpin{width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}.dc{display:inline-block;font-size:22px;letter-spacing:6px;margin-left:6px}
 .welp{margin:6px 0 10px;padding:8px 12px;border-radius:10px;background:rgba(242,140,40,.12);font-weight:700;text-align:center}
 .bsnlink{display:grid;gap:2px;margin:14px 0;padding:12px 14px;border:1.5px dashed var(--org,#F28C28);border-radius:12px;text-decoration:none;color:inherit;background:rgba(242,140,40,.08)}.bsnlink span{font-size:14px;opacity:.85}
 .nhbt{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px)/3);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}

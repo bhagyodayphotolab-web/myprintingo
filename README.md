@@ -236,24 +236,17 @@ The admin tests expect the server started with `ADMIN_PASSWORD=Admin1234` and so
 - Add branch staff in Admin users with the role “Branch manager” and their branch: they see only their branch's orders and dashboard.
 - The Branches page shows, per branch, today's orders, this month's orders and sales, open and delivered orders, and staff.
 
-## Delivery riders (own delivery, like quick-commerce apps)
-- Admin: Sales → Delivery riders: add riders, send each one their private link on WhatsApp (`/rider.html?k=...`), make a new link any time.
-- On an order page, “Give to rider” fills the delivery person and makes a 4-digit delivery code for the customer.
-- The rider's phone page lists their orders with call and map buttons, cash to collect, “Picked up” (order goes out for delivery), live location every 30 seconds (while the page is open), and “Delivered”, which needs the customer's code. Cash collected is noted on the order.
-- The customer's order page shows the rider, the delivery code and where the rider was last seen.
-
-## Card maker extras
-- More top headings (જય જિનેન્દ્ર, જય શ્રી રામ, …) or any typed text; sample photo until the customer adds theirs (a photo is needed to pay when “Photo” is on).
-- Photo light, contrast, colour and black-and-white; the admin can replace the photo and download the original from the card page or the card list.
-
-## Rider app (own delivery)
-- Admin → Sales → Delivery riders: add a rider, then "Send link" sends their private link on WhatsApp.
-- The rider opens the link and taps "📲 App બનાવો" (Android) or Share → Add to Home Screen (iPhone). The icon opens their orders directly.
-- Order page → "Give to rider". The box then shows the 4-digit delivery code and a "Send code to customer" WhatsApp button.
-- Rider: Picked up → (location on, screen stays on) → Delivered with the customer's code, or "Could not deliver" with a reason (the order goes back to "Ready" with a note).
-- New orders ring and vibrate on the rider's phone while the page is open.
-- Cash on delivery: the rider page shows cash to give the shop; Admin → Delivery riders shows "Cash with rider" and a "Cash received" button.
-- Location is sent only while the rider page is open and switched on (browsers do not send it from the background).
+## Delivery app (own riders, like Rapido / Blinkit)
+- Admin → Sales → Delivery riders has three tabs: **Riders**, **Live map**, **Delivery app settings**.
+- Riders: add a rider, "Send app link" sends their private link on WhatsApp (`/rider.html?k=...`). "New link" stops the old one. The list shows who is online, open orders, deliveries and pay today, cash with each rider ("Cash received") and pay owed to each rider ("Mark paid"). "Deliveries" shows every delivery with km, rider pay, cash or UPI and the parcel photo (kept 60 days).
+- Rider app: the rider adds it to the home screen, taps **Online** (location on, screen stays on, notifications allowed). When an order reaches the step set in settings (default: packed and ready; urgent orders as soon as confirmed), the nearest free online rider gets an offer that rings with a countdown: pay, cash to collect, pickup and drop area (no house number before accepting). Accept, or Skip / time over → next rider. Then: To studio → Picked up → map, Call, WhatsApp, Google Maps → Reached → customer's 4-digit code, Cash taken or UPI (QR with the amount, money goes to the shop's UPI id), parcel photo → Delivered. "Could not deliver" sends it back to Ready with a reason. Earnings tab: today, 7 days, month, still to be paid.
+- Notifications reach the phone even when the app is in the background (web push; keys are made automatically and stored in the database).
+- Settings: automatic offers on/off, offer step, seconds to accept, distance limit, orders at once, cash limit, rider pay (per delivery + per km after N km + urgent extra), live map for customers, speed for "arriving in N min", how often location is sent, parcel photo (off / optional / required), shop UPI id.
+- Rider pay uses the distance from the studio to the customer's map pin (straight line × 1.3). Addresses typed without a map pin get the base pay only.
+- Customer order page: while the order is on the way it shows "Arriving in about N min" or "Your rider is at the door", the rider on a live map, a call button and the delivery code.
+- The admin order page shows who has the offer, or lets you give the order by hand, and after delivery the rider pay, UPI amount and parcel photo.
+- Maps use OpenStreetMap (free, no key). Navigation opens Google Maps on the rider's phone.
+- Tests: `tests/delivery_app_test.js` (47 checks), `tests/delivery_app_ui_test.py` (22 checks in phone and desktop browsers).
 
 ## Brand name
 The brand is MYPRINTINGO (www.myprintingo.com). On first start after this update, old default text "MYPRINTING / MYPRINTING.IN / myprinting.in" in Website & brand, Contact, pages and the Brands list is changed once. Email sending settings (SMTP) are not touched.

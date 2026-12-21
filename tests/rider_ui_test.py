@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/home/claude/rider-app.png',full_page=True)
     pg.click('[data-pick]'); pg.wait_for_timeout(1200)
     ok('picked up → order out for delivery',api('GET',f"/orders/{o['id']}")['order']['status']=='out')
-    pg.fill('input.otp','0000'); pg.click('[data-done]'); pg.wait_for_timeout(1000); ok('wrong code refused','not correct' in pg.inner_text('body').lower() or api('GET',f"/orders/{o['id']}")['order']['status']=='out')
+    pg.fill('input.otp','0000'); pg.click('[data-done]'); pg.wait_for_timeout(500); ok('must say cash or UPI first','cash or upi' in pg.inner_text('body').lower()); pg.click('[data-pw][data-v=cash]'); pg.click('[data-done]'); pg.wait_for_timeout(1000); ok('wrong code refused','not correct' in pg.inner_text('body').lower() or api('GET',f"/orders/{o['id']}")['order']['status']=='out')
     pg.fill('input.otp',g['dcode']); pg.click('[data-done]'); pg.wait_for_timeout(1500)
     ok('delivered with the right code',api('GET',f"/orders/{o['id']}")['order']['status']=='delivered')
     r=[x for x in api('GET','/riders')['rows'] if x['name']=='Raju Rider'][0]; ok('admin sees delivered today and cash',r['today']>=1 and r['cash']>0,r)
