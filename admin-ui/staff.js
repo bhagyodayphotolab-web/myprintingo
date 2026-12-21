@@ -204,11 +204,23 @@
   /* ---------- order page: "Work & production" card, hidden money and photos ---------- */
   const R0 = ROUTES.find(r => r.re.test('/orders/MPX123'));
   if (R0) { const fn0 = R0.fn; R0.fn = async (v, q, id) => { await fn0(v, q, id); try { await orderExtras(v, id); } catch (x) { console.warn(x); } }; }
+  /* customer emails on the order page: which address, preview, send again */
+  async function mailCard(v, id) {
+    const d = await api('GET', '/orders/' + encodeURIComponent(id)), o = d.order, to = o.email || (d.customer && d.customer.email) || '', col = $$('.dlay > .cards', v)[1]; if (!col) return;
+    const K = [['placed', 'Order confirmed'], ['printing', 'Being printed'], ['ready', o.delivery === 'pickup' ? 'Ready for pickup' : 'Packed'], ['out', o.delivery === 'pickup' ? 'Ready for pickup' : o.shipBy === 'courier' ? 'Shipped' : 'Out for delivery'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['refund', 'Refund']];
+    const c = document.createElement('div'); c.className = 'card'; c.id = 'mailCard';
+    c.innerHTML = `<div class="hd"><h2>Customer emails</h2></div><div class="bd" style="display:grid;gap:10px">${to ? `<div class="small">Sent to <b>${esc(to)}</b> at every step. The sent emails are in the order history.</div>` : '<div class="small mut">This customer gave no email address, so no emails are sent. They can add one at checkout.</div>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="sel" id="mk" style="max-width:200px" aria-label="Email">${K.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><a class="b s" id="mprev" target="_blank" rel="noopener" href="/admin/email-preview/${encodeURIComponent(id)}?kind=placed">${ic('eye')} Preview</a>${to && can('orders', 'edit') ? `<button class="b s" id="msend">Send again</button>` : ''}</div></div>`;
+    const wc = $('#workCard', v); wc ? wc.after(c) : col.prepend(c);
+    $('#mk', c).onchange = e => { $('#mprev', c).href = `/admin/email-preview/${encodeURIComponent(id)}?kind=${e.target.value}`; const sb = $('#msend', c); if (sb) sb.disabled = e.target.value === 'refund'; };
+    const sb = $('#msend', c); if (sb) sb.onclick = async () => { const done = busy(sb, 'Sending…'); try { const r = await api('POST', `/orders/${encodeURIComponent(id)}/email`, { kind: $('#mk', c).value }); toast('Email sent to ' + r.to + '.', 'ok'); } catch (x) { toast(x.message, 'err'); } done(); };
+  }
   async function orderExtras(v, id) {
     /* hide what this role may not see (the server already removed the data) */
     const head = t => $$('.card', v).find(c => { const h = c.querySelector('.hd h2'); return h && h.textContent.trim() === t; });
     if (!can('finance')) { const pc = head('Payment'); if (pc) pc.remove(); $$('a[href*="/admin/invoice/"]', v).forEach(a => a.remove()); }
     if (!can('photos')) { const fc = head('Customer photos'); if (fc) fc.querySelector('.bd').innerHTML = '<p class="mut" style="margin:0">Your role cannot see customer photos.</p>'; }
+    if (can('finance')) await mailCard(v, id);
     if (!can('production')) return;
     const d = await api('GET', `/orders/${encodeURIComponent(id)}/work`), P = d.prod, col = $$('.dlay > .cards', v)[1] || $$('.dlay > .cards', v)[0]; if (!col) return;
     const open = d.tasks.filter(t => ['open', 'doing'].includes(t.status)), vs = Object.fromEntries(d.vstatus);

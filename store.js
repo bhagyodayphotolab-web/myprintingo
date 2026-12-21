@@ -197,7 +197,7 @@ module.exports = function makeStore(db, CAT) {
       payment: { online: true, cod: true, studio: true, rzpKey: process.env.RAZORPAY_KEY_ID || '', rzpSecret: process.env.RAZORPAY_KEY_SECRET || '', rzpWebhook: process.env.RAZORPAY_WEBHOOK_SECRET || '', pendingHours: 24 },
       tax: { gst: CAT.GST * 100, hsn: '4911', inclusive: false },
       invoice: { title: '', footer: 'Thank you for ordering from us.', signatory: 'Authorised signatory', thermal: '80', customerBill: 'thermal' },
-      notify: { email: '', onOrder: true, onQuote: true, smtpHost: '', smtpPort: 587, smtpUser: '', smtpPass: '', smtpFrom: '', sms: process.env.FAST2SMS_KEY || '' },
+      notify: { email: '', onOrder: true, onQuote: true, smtpHost: '', smtpPort: 587, smtpUser: '', smtpPass: '', smtpFrom: '', sms: process.env.FAST2SMS_KEY || '', custMail: true },
       general: { open: true, closedMsg: 'We are closed right now. You can still browse; orders open again soon.', keepDays: 7, topbar: '', heroPill: '', heroTitle: CONTENT_DEF.hero.title, heroLead: CONTENT_DEF.hero.lead }
     };
     for (const k in defaults) { const cur = getS(k, null); setS(k, Object.assign({}, defaults[k], cur || {})); }

@@ -321,7 +321,7 @@ module.exports = function mountAdmin(app, X) {
   });
   const getOrder = id => { const r = db.prepare('SELECT * FROM orders WHERE id=?').get(String(id)); if (!r) throw new UserError('This order was not found. It may have been removed.', null, 404, 'NOT_FOUND'); return r; };
   R.get('/orders/:id', need('orders', 'view'), H((req, res) => {
-    const r = getOrder(req.params.id), o = orderOut(r), u = db.prepare('SELECT mobile, name, created, blocked FROM users WHERE mobile=?').get(r.mobile);
+    const r = getOrder(req.params.id), o = orderOut(r), u = db.prepare('SELECT mobile, name, email, created, blocked FROM users WHERE mobile=?').get(r.mobile);
     const n = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(total),0) s FROM orders WHERE mobile=?').get(r.mobile);
     o.refunds = J(r.refunds, []); o.notes = J(r.notes, []); o.refunded = refunded(o); o.cos = { porter: coNames('porterCos'), courier: coNames('courierCos') };
     o.files = (o.saved || []).map(f => Object.assign({}, f, { exists: !r.files_deleted && fs.existsSync(path.join(UPLOADS, r.id, f.file)) }));
@@ -389,6 +389,7 @@ module.exports = function mountAdmin(app, X) {
     list.push({ t: now(), amount, reason, method, ref, status: method === 'razorpay' ? rst : 'done', by: req.admin.name });
     db.prepare('UPDATE orders SET refunds=?, pay_status=? WHERE id=?').run(JSON.stringify(list), done + amount >= r.total ? 'refunded' : r.pay_status, r.id);
     log(req, 'orders', 'refund', r.id, `Refunded ₹${amount} (${method === 'razorpay' ? 'Razorpay ' + ref : 'manual'}): ${reason}`);
+    if (X.OM) setImmediate(() => X.OM.send(r.id, 'refund', { amount, method, ref, n: list.length }));
     res.json({ refunds: list });
   }));
   /* exam photos and similar: the admin can upload an edited version of the customer's photo, or go back to the original */
@@ -930,7 +931,7 @@ module.exports = function mountAdmin(app, X) {
       if (!o.online && !o.cod && !o.studio) throw new UserError('Keep at least one way to pay switched on.', 'cod'); return o; },
     tax: b => { const g = num(b.gst, 0, 28, 'GST rate (%)', 'gst'); if (![0, 5, 12, 18, 28].includes(g)) throw new UserError('GST rate must be 0, 5, 12, 18 or 28 percent.', 'gst'); const hsn = String(b.hsn || '').trim(); if (hsn && !/^\d{4,8}$/.test(hsn)) throw new UserError('HSN code must be 4 to 8 digits.', 'hsn'); return { gst: g, hsn, inclusive: false }; },
     invoice: b => ({ title: str(b.title, 'invoice title', 0, 30, 'title', true), footer: str(b.footer, 'footer note', 0, 160, 'footer', true), signatory: str(b.signatory, 'signatory line', 0, 40, 'signatory', true), thermal: ['58', '80'].includes(String(b.thermal)) ? String(b.thermal) : '80', customerBill: ['thermal', 'a4', 'both'].includes(b.customerBill) ? b.customerBill : 'thermal' }),
-    notify: (b, old) => { const o = { email: String(b.email || '').trim(), onOrder: bool(b.onOrder), onQuote: bool(b.onQuote), smtpHost: String(b.smtpHost || '').trim(), smtpPort: int(b.smtpPort || 587, 1, 65535, 'SMTP port', 'smtpPort'), smtpUser: String(b.smtpUser || '').trim(), smtpPass: keepSecret(b.smtpPass, old.smtpPass), smtpFrom: String(b.smtpFrom || '').trim(), sms: keepSecret(b.sms, old.sms) };
+    notify: (b, old) => { const o = { email: String(b.email || '').trim(), onOrder: bool(b.onOrder), onQuote: bool(b.onQuote), smtpHost: String(b.smtpHost || '').trim(), smtpPort: int(b.smtpPort || 587, 1, 65535, 'SMTP port', 'smtpPort'), smtpUser: String(b.smtpUser || '').trim(), smtpPass: keepSecret(b.smtpPass, old.smtpPass), smtpFrom: String(b.smtpFrom || '').trim(), sms: keepSecret(b.sms, old.sms), custMail: b.custMail === undefined ? old.custMail !== false : bool(b.custMail) };
       if (o.email) check(V.email(o.email), 'email'); if (o.smtpFrom) check(V.email(o.smtpFrom), 'smtpFrom'); if (o.smtpHost && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(o.smtpHost)) throw new UserError('SMTP server looks like smtp.gmail.com.', 'smtpHost');
       if ((o.onOrder || o.onQuote) && o.email && !o.smtpHost) throw new UserError('To send emails, add the SMTP server details (from your email provider).', 'smtpHost'); return o; },
     student: b => { const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(id => CAT.product(id)), cats = (Array.isArray(b.cats) ? b.cats : []).map(String).filter(c => CAT.P.some(p => p.cat === c));
@@ -966,6 +967,23 @@ module.exports = function mountAdmin(app, X) {
     store.setS(g, next); changed();
     const diff = Object.keys(next).filter(k => JSON.stringify(old[k]) !== JSON.stringify(next[k])).map(k => (SECRET_KEYS[g] || []).includes(k) ? `${k} (changed)` : k);
     log(req, 'settings', 'edit', g, `Settings › ${g}: ${diff.join(', ') || 'no change'}`); res.json({ ok: true });
+  }));
+  /* customer order emails: preview any order's email, and send one again */
+  const MAIL_KINDS = ['placed', 'printing', 'ready', 'out', 'delivered', 'cancelled', 'refund'];
+  app.get('/admin/email-preview/:id', (req, res, next) => adminAuth(req, { status: c => ({ json: j => res.status(c).send(j.error) }) }, next), (req, res) => {
+    if (!can(req.admin, 'orders', 'view') || !finOK(req)) return res.status(403).send('Your role cannot see order emails.');
+    const k = MAIL_KINDS.includes(req.query.kind) ? req.query.kind : 'placed', h = X.OM && X.OM.preview(String(req.params.id), k);
+    if (!h) return res.status(404).send('Order not found'); res.set('Cache-Control', 'no-store').type('html').send(h);
+  });
+  R.post('/orders/:id/email', need('orders', 'edit'), H(async (req, res) => {
+    const r = getOrder(req.params.id), k = String(B(req).kind || ''); if (!MAIL_KINDS.includes(k) || k === 'refund') throw new UserError('Please choose which email to send.', 'kind');
+    const o = orderOut(r), to = o.email || (db.prepare('SELECT email FROM users WHERE mobile=?').get(r.mobile) || {}).email;
+    if (!to) throw new UserError('This customer has no email address.', 'kind');
+    const n = store.getS('notify', {}); if (!n.smtpHost) throw new UserError('Email is not set up. Add the SMTP details in Settings › Notifications.', 'kind');
+    if (n.custMail === false) throw new UserError('Customer emails are switched off in Settings › Notifications.', 'kind');
+    db.prepare("DELETE FROM mail_log WHERE order_id=? AND kind IN (?, 'pickup')").run(r.id, k);
+    const ok = await X.OM.send(r.id, k); if (!ok) throw new UserError('The email could not be sent. See the activity history on this order for the reason.', 'kind', 502, 'MAIL');
+    log(req, 'orders', 'email', r.id, `Sent the “${k}” email again to ${to}`); res.json({ ok: true, to });
   }));
   R.post('/settings/test-email', need('settings', 'edit'), H(async (req, res) => {
     const n = store.getS('notify', {}); if (!n.email || !n.smtpHost) throw new UserError('Please save the notification email and SMTP server first.');

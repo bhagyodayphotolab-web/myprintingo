@@ -120,7 +120,7 @@ function auth(req, res, next) {
   const s = t && db.prepare('SELECT * FROM sessions WHERE token=?').get(t);
   if (!t) return bad(res, 401, 'Please sign in to continue.', null, 'SESSION');
   if (!s || Date.now() - s.created > SESSION_DAYS * 864e5) return bad(res, 401, 'Your sign-in has expired. Please sign in again.', null, 'SESSION');
-  const u = db.prepare('SELECT mobile, name FROM users WHERE mobile=?').get(s.mobile);
+  const u = db.prepare('SELECT mobile, name, email FROM users WHERE mobile=?').get(s.mobile); if (u && !u.email) delete u.email;
   if (!u) return bad(res, 401, 'Your account was not found. Please sign in again.', null, 'SESSION');
   if (db.prepare('SELECT blocked FROM users WHERE mobile=?').get(s.mobile).blocked) { db.prepare('DELETE FROM sessions WHERE mobile=?').run(s.mobile); return bad(res, 401, `Your account is on hold. Please call us on ${cfg('contact').phone || 'our shop number'}.`, null, 'SESSION'); }
   req.user = u; req.token = t; next();
@@ -172,12 +172,14 @@ function custOut(r) {
 }
 function setStatus(id, status, extra) {
   const r = db.prepare('SELECT * FROM orders WHERE id=?').get(id); if (!r) return;
+  if (r.status !== status) setImmediate(() => { try { OM.onStatus(id, status); } catch (e) { } });
   const h = J(r.history, []);
   if (!h.some(x => x.s === status) || status === 'cancelled') h.push({ s: status, t: Date.now() });
   db.prepare('UPDATE orders SET status=?, history=? WHERE id=?').run(status, JSON.stringify(h), id);
   if (extra) for (const k in extra) db.prepare(`UPDATE orders SET ${k}=? WHERE id=?`).run(extra[k], id);
 }
 const PAY = require('./payments')({ db, J, RZP });
+const OM = require('./ordermail')({ db, J, store, CAT, orderOut }); // order emails to customers
 let BES = null, RID = null; // set below, once the card maker and riders are mounted
 function markPaid(id, paymentId) {
   const r = db.prepare('SELECT * FROM orders WHERE id=?').get(id);
@@ -549,7 +551,9 @@ app.post('/api/orders', auth, (req, res) => {
         return { item: x.item, file: name, size: x.f.size };
       });
       if (student && card) { const cn = `student_idcard.${card.mimetype === 'image/png' ? 'png' : card.mimetype === 'image/webp' ? 'webp' : 'jpg'}`; fs.renameSync(card.path, path.join(dir, cn)); student.card = cn; }
-      const data = { name: req.user.name, mobile: req.user.mobile, address, delivery, shipBy: shipId, shipName: SM ? SM.name : '', shipDays: SM && SM.days || 0, items, sub: t.sub, disc: t.disc, offer: t.offer, cdisc: t.cdisc, sdisc: t.sdisc || 0, wdisc: t.wdisc || 0, welcome: !!t.wdisc, student: student || undefined, biz: BZ && BZ.status === 'active' ? { org: BZ.org, gstin: BZ.gstin || '', po, group: BR ? BR.name : '' } : (po ? { po } : undefined), couponCode: coupon ? coupon.code : '', gst: t.gst, ship: t.ship, saved };
+      const email = String(o.email || '').trim().toLowerCase().slice(0, 80);
+      if (email) { check(V.email(email), 'email'); db.prepare("UPDATE users SET email=? WHERE mobile=? AND (email IS NULL OR email='' OR email<>?)").run(email, req.user.mobile, email); }
+      const data = { name: req.user.name, mobile: req.user.mobile, email: email || undefined, address, delivery, shipBy: shipId, shipName: SM ? SM.name : '', shipDays: SM && SM.days || 0, items, sub: t.sub, disc: t.disc, offer: t.offer, cdisc: t.cdisc, sdisc: t.sdisc || 0, wdisc: t.wdisc || 0, welcome: !!t.wdisc, student: student || undefined, biz: BZ && BZ.status === 'active' ? { org: BZ.org, gstin: BZ.gstin || '', po, group: BR ? BR.name : '' } : (po ? { po } : undefined), couponCode: coupon ? coupon.code : '', gst: t.gst, ship: t.ship, saved };
       const history = payMode !== 'online' ? [{ s: 'placed', t: now }, { s: 'confirmed', t: now }] : [{ s: 'placed', t: now }];
       db.prepare(`INSERT INTO orders (id, mobile, created, status, data, total, pay_mode, pay_status, history, eta, ikey) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
         .run(id, req.user.mobile, now, payMode !== 'online' ? 'confirmed' : 'pending', JSON.stringify(data), t.total, payMode, payMode === 'cod' ? 'cod' : payMode === 'credit' ? 'credit' : 'pending', JSON.stringify(history), CAT.eta(items, now, delivery === 'urgent', SM && SM.days), ikey);
@@ -557,6 +561,7 @@ app.post('/api/orders', auth, (req, res) => {
       if (coupon) { db.prepare('INSERT INTO coupon_uses (code, mobile, order_id, t) VALUES (?,?,?,?)').run(coupon.code, req.user.mobile, id, now); db.prepare('UPDATE coupons SET used=used+1 WHERE code=?').run(coupon.code); }
       { const br = branchFor(address, delivery); if (br) db.prepare('UPDATE orders SET branch=? WHERE id=?').run(br.id, id); }
       if (global.mpNotify) global.mpNotify('order', orderOut(db.prepare('SELECT * FROM orders WHERE id=?').get(id)));
+      if (payMode !== 'online') setImmediate(() => OM.send(id, 'placed'));
       res.json({ order: custOut(db.prepare('SELECT * FROM orders WHERE id=?').get(id)) });
     } catch (e) { cleanup(); send(res, e); }
   });
@@ -649,7 +654,7 @@ setInterval(housekeeping, 60 * 60 * 1000);
 // ---------- admin panel (/admin): separate app with its own login, roles and permissions ----------
 RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V });
 BES = require('./besnu')(app, { db, store, auth, bad, body, clean, J, RZP, safeEq, DATA, cfg, PAY });
-require('./admin')(app, { PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });
+require('./admin')(app, { OM, PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });
 
 // ---------- website ----------
 if (PHOTOS) app.use('/img/p', express.static(PHOTOS, { maxAge: '1h' }));

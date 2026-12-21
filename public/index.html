@@ -805,7 +805,7 @@ footer{border-top:8px solid var(--m);margin-top:20px}
   <p class="fine" id="ftSocial" hidden></p>
   <p class="fine" id="ftBrand"><b>MYPRINTINGO</b> · Online Printing &amp; E-commerce Brand</p>
   <p class="fine byline" id="ftBy">A Brand operated by ADRITI ENTERPRISE</p>
-  <p class="fine" id="ftCopy">© 2026 ADRITI ENTERPRISE · Address, phone, email and offers are sample content: replace with your own.</p>
+  <p class="fine" id="ftCopy">© 2026 ADRITI ENTERPRISE</p>
  </div>
 </footer>
 
@@ -1865,6 +1865,7 @@ const renderCheckout=async()=>{
     <label>Class / course<input id="stClass" maxlength="40" value="${esc(STU.cls)}" placeholder="e.g. 12th Science, B.Com 2nd year"></label><label>City<input id="stCity" maxlength="40" value="${esc(STU.city)}"></label>
     ${MPCAT.STUDENT.idCard?`<div class="full"><span class="stul">Student ID card photo</span><label class="btn ghost sm" for="stCard">${STU.card?'Change photo':'Add ID card photo'}</label><input id="stCard" class="sr" type="file" accept="image/jpeg,image/png,image/webp">${STU.card?` <small>${esc(STU.card.name)} · ${mb(STU.card.size)}</small>`:''}<p class="hint" style="margin:4px 0 0">We check the ID card before printing. If it is not valid, we will call you.</p></div>`:''}</div>`:''}</section>`:''}
   ${bizR()?`<section class="blk"><b>🏫 Business order</b><p class="hint" style="margin:4px 0 8px">Bill to <b>${esc(BIZ.biz.org)}</b>${BIZ.biz.gstin?' · GSTIN '+esc(BIZ.biz.gstin):''}. Your business prices are used.</p><label class="poin">PO / order number (optional)<input id="bizPo" maxlength="40" value="${esc(BZPO)}" placeholder="Your purchase order number"></label></section>`:''}
+  <section class="blk"><label style="display:grid;gap:6px"><b>Email for bill and order updates <small style="font-weight:500;opacity:.7">(optional)</small></b><input id="coEmail" type="email" maxlength="80" autocomplete="email" inputmode="email" placeholder="name@gmail.com" value="${esc(coEmail())}" style="height:46px;border:1.5px solid #d8dbe2;border-radius:12px;padding:0 14px;font:inherit;background:#fff;color:inherit"><small style="opacity:.75">We email the confirmation, invoice link and every update: printing, packed, shipped, delivered.</small></label></section>
   <section class="blk"><b>Payment</b><div class="pays">${bizR()&&BIZ.biz.credit&&(!BIZ.biz.limit||BIZ.biz.limit-BIZ.biz.used>=t.total)?`<label class="pcx"><input type="radio" name="pay" value="credit" ${payMode==='credit'?'checked':''}><span><b>Pay later (monthly bill)</b><small>${BIZ.biz.limit?`${rs(BIZ.biz.limit-BIZ.biz.used)} left on your account`:'Pay on your monthly bill'}</small></span></label>`:''}${API.payOK()?`<label class="pcx"><input type="radio" name="pay" value="online" ${payMode==='online'?'checked':''}><span><b>Pay online</b><small>UPI, cards, netbanking, wallets · secure Razorpay</small></span></label>`:''}${codOK?`<label class="pcx"><input type="radio" name="pay" value="cod" ${payMode==='cod'?'checked':''}><span><b>${pk?'Pay at the studio':'Cash on delivery'}</b><small>${pk?'Pay cash or UPI when you collect':'Pay cash or UPI to the delivery person'}</small></span></label>`:''}</div>${!codOK&&!API.payOK()?'<p class="err">No way to pay is available right now. Please call us to order.</p>':''}</section>
   ${nf?`<p class="safe" style="margin-top:12px">${nf} photo${nf>1?'s':''} (${mb(sz)}) will upload with this order and be deleted after 7 days.</p>`:''}
  </div>
@@ -1910,8 +1911,11 @@ $('v-checkout').addEventListener('click',async e=>{
   try{const ord=await API.order(o.id);const r=await runPay(ord);if(r.ok){toast('Payment received. Thank you!','ok');coDone=null;go('home');openTrack(o.id)}else{free();coDone.reason=r.reason;rerender()}}catch(x){free();coDone.reason=x.message;rerender()}}
  if(id==='placeOrder'&&!busy)placeOrder();
 });
+let CO_EMAIL=null;const coEmail=()=>CO_EMAIL!=null?CO_EMAIL:((user&&user.email)||'');
+document.addEventListener('input',e=>{if(e.target.id==='coEmail')CO_EMAIL=e.target.value});
 const placeOrder=async()=>{
  const pk=how==='pickup',a=pk?null:curAddr(),err=$('coErr'),btn=$('placeOrder');err.textContent='';
+ {const em=$('coEmail');if(em){CO_EMAIL=em.value.trim();if(CO_EMAIL&&!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(CO_EMAIL)){err.textContent='Please check the email address, or leave it empty.';em.focus();return}}}
  /* checks before anything is sent */
  if(!user){afterLogin=()=>route();openAcc('login','Please sign in to place your order. Your cart is saved.');return}
  if(!cart.length){go('cart');return}
@@ -1927,7 +1931,7 @@ const placeOrder=async()=>{
  const t=MPCAT.totals(cart,Object.assign({pickup:pk,pin:pk?null:(curAddr()||{}).pin,method:pk?null:how},cpOpts()));busy=true;const free=busyOn(btn,'Placing order…');
  const urgNow=!pk&&how==='local'&&speed==='urgent'&&!MPCAT.urgentWhy(cart,a,Date.now());
  if(!ckey){ckey=lid()+lid();store.set('mp_ckey',ckey)}
- const order={key:ckey,name:user.name,mobile:user.mobile,address:a,payMode:payMode==='credit'&&!(bizR()&&BIZ.biz.credit)?'cod':payMode,po:V.squash(BZPO),delivery:pk?'pickup':urgNow?'urgent':'standard',ship:pk?'':how,
+ const order={key:ckey,name:user.name,mobile:user.mobile,email:CO_EMAIL||'',address:a,payMode:payMode==='credit'&&!(bizR()&&BIZ.biz.credit)?'cod':payMode,po:V.squash(BZPO),delivery:pk?'pickup':urgNow?'urgent':'standard',ship:pk?'':how,
   items:cart.map(l=>({id:l.id,name:MPCAT.product(l.id).n,qi:l.qi,fi:l.fi||0,txt:l.txt,n:l.n,sz:l.sz,amount:lineP(l),files:l.files.map(x=>x.name)})),total:t.total,coupon:t.cdisc?coupon.code:'',welcome:!!t.wdisc,student:t.student?{name:V.squash(STU.name||user.name),school:V.squash(STU.school),cls:V.squash(STU.cls),city:V.squash(STU.city)}:null};
  try{const res=await API.place(order,cart,pc=>{if(btn.isConnected)btn.textContent=pc<100?`Uploading photos… ${pc}%`:'Saving your order…'});
   cart.forEach(l=>delete FB[l.uid]);cart=[];save();busy=false;coupon=null;WEL={ok:false};STU.on=false;STU.card=null;store.set('mp_coupon',null);
@@ -2282,7 +2286,7 @@ const applySite=()=>{const S=SITE,C=MPCAT.CONTENT||{},tel=S.phone||'+91 96874 24
  const SRVP=!!(C.pages&&C.pages.length),PG=(SRVP?C.pages:(window.MP_LEGAL||[])).filter(p=>p.footer),PO=['about-us','contact-us','terms','privacy','refund-policy','shipping-policy','grievance','copyright','disclaimer'],PGs=PG.slice().sort((a,b)=>(PO.indexOf(a.slug)+99)%99-(PO.indexOf(b.slug)+99)%99);set('ftPages',el=>el.innerHTML=PG.length?'<br>'+(SRVP?'<a href="/pricing">Price list</a> · ':'')+PGs.map(p=>`<a href="${SRVP?'/':'#page-'}${esc(p.slug)}">${esc(p.title)}</a>`).join(' · '):'');
  const SO=Object.entries(S.social||{}).filter(([k,v])=>/^https:\/\//.test(v||''));set('ftSocial',el=>{el.hidden=!SO.length;el.innerHTML=SO.map(([k,v])=>`<a href="${esc(v)}" target="_blank" rel="noopener">${{facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',x:'X',linkedin:'LinkedIn'}[k]||k}</a>`).join(' · ')});
  const B2=MPCAT.BRAND;set('ftBrand',el=>el.innerHTML=`<b>${esc(B2.name)}</b>${B2.tag?' · '+esc(B2.tag):''}`);set('ftBy',el=>{el.textContent=B2.by||'';el.hidden=!B2.by});
- if(API.srv)set('ftCopy',el=>el.textContent=`© ${new Date().getFullYear()} ${B2.legal||B2.name}`);
+ set('ftCopy',el=>el.textContent=`© ${new Date().getFullYear()} ${B2.legal||B2.name}`);
  const H=C.hero||{};if(H.title)set('heroTitle',el=>el.textContent=H.title);if(H.lead)set('heroLead',el=>el.textContent=H.lead);
  set('heroPill',el=>el.lastChild.textContent=H.pill||`Printing in ${MPCAT.ZONE.name} · open ${MPCAT.hr?MPCAT.hr(MPCAT.HOURS.open)+' to '+MPCAT.hr(MPCAT.HOURS.close):'10 am to 8 pm'}`);
 };
@@ -2340,6 +2344,8 @@ addEventListener('hashchange',()=>setTimeout(bkBarShow,0));
 /* search box hint changes every few seconds, like grocery apps */
 {const H=['"passport photo"','"photo mug"','"shraddhanjali"','"t-shirt print"','"photo frame"','"flex banner"','"4×6 print"'];let hi=0;const q=$('q');if(q){q.placeholder='Search '+H[0];setInterval(()=>{if(document.activeElement===q||q.value)return;hi=(hi+1)%H.length;q.placeholder='Search '+H[hi]},2600)}}
 window.addEventListener('hashchange',route);
+/* links from order emails: ?order=ID opens tracking, ?invoice=ID opens the bill (after sign-in) */
+const deepLink=()=>{const q=new URLSearchParams(location.search),oid=q.get('order')||q.get('invoice'),inv=!!q.get('invoice');if(!oid||!/^[\w-]{4,30}$/.test(oid))return;history.replaceState(null,'',location.pathname+location.hash);const open=()=>inv?openInv(oid):openTrack(oid);if(user)open();else{afterLogin=open;openAcc('login',inv?'Sign in to download the invoice of order '+oid+'.':'Sign in to see order '+oid+'.')}};
 {const q=new URLSearchParams(location.search);if(q.get('login')==='besnu'){let back='/besnu.html?go=dl';try{const a=localStorage.getItem('mp_after');if(a&&/^\/besnu\.html/.test(a))back=a;localStorage.removeItem('mp_after')}catch(e){}history.replaceState(null,'',location.pathname+location.hash);setTimeout(async()=>{if(user||await API.me()){location.href=back;return}afterLogin=()=>{location.href=back};openAcc('login','Sign in to pay for and download your Besnu card.')},300)}}
 $('cartBtn').addEventListener('click',()=>go('cart'));
 
@@ -2375,7 +2381,7 @@ $('bulkForm').addEventListener('submit',async e=>{
 });
 route();netState();
 if(cartGone)setTimeout(()=>toast(`${cartGone} item${cartGone>1?'s were':' was'} removed from your cart because ${cartGone>1?'they are':'it is'} no longer sold in that size.`,'warn'),600);
-(async()=>{try{await API.init();user=await API.me()}catch(e){user=null}drawUser();await bizLoad();rerender();drawBar()})();
+(async()=>{try{await API.init();user=await API.me()}catch(e){user=null}drawUser();await bizLoad();rerender();drawBar();try{deepLink()}catch(e){}})();
 }
 </script>
 <style id="bk-theme">

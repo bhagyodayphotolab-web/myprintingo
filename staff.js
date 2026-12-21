@@ -39,6 +39,7 @@ module.exports = function mountStaff(R, X) {
 
   /* ---------- small helpers ---------- */
   const fin = req => can(req.admin, 'finance', 'view');
+  const istMid = d => Date.parse(String(d) + 'T00:00:00+05:30');
   const istDay = t => new Date((t == null ? now() : t) + 5.5 * 3600e3).toISOString().slice(0, 10);
   const okDay = (s, label, field, optional) => { const v = String(s || '').trim(); if (!v && optional) return ''; if (!/^\d{4}-\d\d-\d\d$/.test(v) || dayStart(v) == null) throw new UserError(`${label} is not a correct date.`, field); return v; };
   const okMonth = (s, field) => { const v = String(s || '').trim(); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) throw new UserError('Please choose a month.', field || 'month'); return v; };
@@ -114,7 +115,7 @@ module.exports = function mountStaff(R, X) {
     if (req.admin.branch) { w.push('o.branch=?'); a.push(req.admin.branch); }
     const W = w.length ? 'AND ' + w.join(' AND ') : '', base = `FROM order_tasks t JOIN orders o ON o.id=t.order_id WHERE 1=1 ${W}`;
     const open = db.prepare(`SELECT t.* ${base} AND t.status IN ('open','doing') ORDER BY CASE WHEN json_extract(o.data,'$.delivery')='urgent' THEN 0 ELSE 1 END, t.created LIMIT 300`).all(...a).map(t => taskOut(t, true));
-    const today = dayStart(istDay()) - 5.5 * 3600e3 + 0, from7 = now() - 7 * 864e5;
+    const today = istMid(istDay()), from7 = now() - 7 * 864e5;
     const done = db.prepare(`SELECT t.* ${base} AND t.status='done' ORDER BY t.done_at DESC LIMIT 40`).all(...a).map(t => taskOut(t, true));
     const st = db.prepare(`SELECT COUNT(*) n, SUM(CASE WHEN t.done_at >= ? THEN 1 ELSE 0 END) today, AVG(CASE WHEN t.done_at IS NOT NULL THEN t.done_at - COALESCE(t.started_at, t.assigned_at, t.created) END) avgms ${base} AND t.status='done' AND t.done_at >= ?`).get(today, ...a, from7);
     const perf = db.prepare(`SELECT t.user_id, COUNT(*) n, AVG(t.done_at - COALESCE(t.started_at, t.assigned_at, t.created)) avgms ${base} AND t.status='done' AND t.done_at >= ? GROUP BY t.user_id ORDER BY n DESC`).all(...a, from7).map(x => ({ user_id: x.user_id, name: nameOf(x.user_id) || 'Not assigned', done: x.n, avgMin: Math.round((x.avgms || 0) / 60e3) }));
@@ -243,7 +244,7 @@ module.exports = function mountStaff(R, X) {
     const p = profOf(u), role = db.prepare('SELECT name, system FROM roles WHERE id=?').get(u.role_id) || {};
     const o = { id: u.id, username: u.username, name: u.name, email: u.email || '', mobile: u.mobile || '', active: !!u.active, role_id: u.role_id, role: role.name || '?', system: !!role.system, last_login: u.last_login, created: u.created,
       dept: p.dept || '', deptName: DEPT_NAME[p.dept] || '', designation: p.designation || '', manager_id: p.manager_id || null, managerName: nameOf(p.manager_id), address: p.address || '', joined: p.joined || '', emergency: p.emergency || '', salary: salaryOK(req) ? (p.salary || 0) : null,
-      open: openCount(u.id), doneMonth: db.prepare("SELECT COUNT(*) n FROM order_tasks WHERE user_id=? AND status='done' AND done_at >= ?").get(u.id, dayStart(istDay().slice(0, 8) + '01') - 5.5 * 3600e3).n };
+      open: openCount(u.id), doneMonth: db.prepare("SELECT COUNT(*) n FROM order_tasks WHERE user_id=? AND status='done' AND done_at >= ?").get(u.id, istMid(istDay().slice(0, 8) + '01')).n };
     return o;
   };
   const profClean = (b, req, old, uid) => {
@@ -352,7 +353,7 @@ module.exports = function mountStaff(R, X) {
     if (l.user_id === req.admin.id && !req.admin.perms['*']) throw new UserError('You cannot approve your own leave. Ask your manager.', null, 403, 'FORBIDDEN');
     const reply = str(b.reply, 'reply', 0, 200, 'reply', true);
     db.prepare('UPDATE leaves SET status=?, decided_by=?, decided_at=?, reply=? WHERE id=?').run(st, req.admin.name, now(), reply, l.id);
-    if (st === 'approved') { const ins = db.prepare("INSERT INTO attendance (user_id, day, status, note, by, t) VALUES (?,?,'leave',?,?,?) ON CONFLICT(user_id, day) DO UPDATE SET status='leave', note=excluded.note, by=excluded.by, t=excluded.t"); for (let d = dayStart(l.from_day); d <= dayStart(l.to_day); d += 864e5) ins.run(l.user_id, istDay(d - 5.5 * 3600e3 + 12 * 3600e3), l.type, req.admin.name, now()); }
+    if (st === 'approved') { const ins = db.prepare("INSERT INTO attendance (user_id, day, status, note, by, t) VALUES (?,?,'leave',?,?,?) ON CONFLICT(user_id, day) DO UPDATE SET status='leave', note=excluded.note, by=excluded.by, t=excluded.t"); for (let d = istMid(l.from_day); d <= istMid(l.to_day); d += 864e5) ins.run(l.user_id, istDay(d + 12 * 3600e3), l.type, req.admin.name, now()); }
     log(req, 'staff', 'approve', 'leave ' + l.id, `Leave ${st} for ${nameOf(l.user_id)} (${l.from_day} to ${l.to_day})`); res.json({ ok: true });
   }));
   R.post('/leaves/:id/cancel', H((req, res) => {
@@ -398,11 +399,11 @@ module.exports = function mountStaff(R, X) {
   /* ---------- the signed-in person's own work and leave ---------- */
   R.get('/me/work', H((req, res) => {
     const L = db.prepare("SELECT * FROM order_tasks WHERE user_id=? AND status IN ('open','doing') ORDER BY created").all(req.admin.id).map(t => taskOut(t, true));
-    res.json({ open: L, doneToday: db.prepare("SELECT COUNT(*) n FROM order_tasks WHERE user_id=? AND status='done' AND done_at >= ?").get(req.admin.id, dayStart(istDay()) - 5.5 * 3600e3).n, dept: deptOf(userRow(req.admin.id)) });
+    res.json({ open: L, doneToday: db.prepare("SELECT COUNT(*) n FROM order_tasks WHERE user_id=? AND status='done' AND done_at >= ?").get(req.admin.id, istMid(istDay())).n, dept: deptOf(userRow(req.admin.id)) });
   }));
 
   /* ===================== reports ===================== */
-  const range = q => { const f = q.from ? okDay(q.from, 'From date', 'from') : istDay(now() - 29 * 864e5), t = q.to ? okDay(q.to, 'To date', 'to') : istDay(); if (t < f) throw new UserError('“To” must be on or after “from”.', 'to'); return { f, t, a: dayStart(f) - 5.5 * 3600e3, b: dayStart(t) - 5.5 * 3600e3 + 864e5 }; };
+  const range = q => { const f = q.from ? okDay(q.from, 'From date', 'from') : istDay(now() - 29 * 864e5), t = q.to ? okDay(q.to, 'To date', 'to') : istDay(); if (t < f) throw new UserError('“To” must be on or after “from”.', 'to'); return { f, t, a: istMid(f), b: istMid(t) + 864e5 }; };
   const reports = {
     staff: (q, req) => { const r = range(q), rows = db.prepare("SELECT user_id, dept, COUNT(*) n, AVG(done_at - COALESCE(started_at, assigned_at, created)) ms FROM order_tasks WHERE status='done' AND done_at >= ? AND done_at < ? AND user_id IS NOT NULL GROUP BY user_id, dept").all(r.a, r.b);
       const rej = {}; db.prepare("SELECT qc FROM order_prod WHERE updated >= ?").all(r.a).forEach(p => J(p.qc, []).forEach(x => { if (x.result === 'reject' && x.t >= r.a && x.t < r.b) rej[x.user_id] = (rej[x.user_id] || 0) + 1; }));
