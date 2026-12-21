@@ -97,7 +97,7 @@ let HOURS = { open: 10, close: 20 };           // shop hours, 10 am to 8 pm
 /* Studio location: SET THIS to your shop's exact map point (Google Maps: long-press the shop, copy the numbers). */
 let STUDIO = { lat: 22.7270, lng: 71.6480, address: '12, Print Market, Surendranagar 363001' };
 /* Urgent delivery: only passport photos, only to a map-pinned address within 3 km of the studio, only in shop hours */
-let URGENT = { km: 3, mins: 30, ids: ['pp', 'shr', 'exam'] };
+let URGENT = { km: 3, mins: 30, ids: ['pp', 'shr'] };
 /* set by the admin panel (through /conf.js); these defaults are used when the site runs without the server */
 let SITE = { phone: '+91 96874 24555', whatsapp: '919687424555', email: 'hello@myprintingo.com', hoursText: 'Mon to Sat, 10 am to 8 pm', areas: ['Surendranagar city', 'Ratanpar', 'Joravarnagar'], areaTitle: '', social: {}, open: true, closedMsg: '' };
 let CONTENT = {};               // top bar, hero, marquee, slides, category tiles, pages list
@@ -161,6 +161,10 @@ function studentWhy(items, now) { const S = STUDENT, today = ymd(now || Date.now
   const es = L.reduce((s, i) => s + lineAmt(product(i.id), i), 0);
   if (S.min && es < S.min) return `The student offer is for orders of ₹${S.min} or more on the offer products.`;
   return ''; }
+/* automatic offers: flat ₹ off ({off}) or a percentage ({pct}, optional most ₹ {max}) above an order amount ({min}) */
+const offAmt = (o, sub) => o.pct ? Math.min(Math.round(sub * o.pct / 100), +o.max || Infinity) : +o.off || 0;
+const offTxt = o => o.pct ? `${o.pct}% off` : `₹${o.off} off`;
+const offMax = () => { const pc = OFFERS.filter(o => o.pct); return pc.length ? Math.max(...pc.map(o => o.pct)) + '%' : '₹' + Math.max(0, ...OFFERS.map(o => +o.off || 0)); };
 function totals(items, opts) {
   let sub = 0;
   for (const i of items) {
@@ -169,8 +173,8 @@ function totals(items, opts) {
     sub += lineAmt(p, i, opts && opts.biz);
   }
   const stu = !!(opts && opts.student) && !studentWhy(items, opts.now);
-  const offer = stu && !STUDENT.withOffer ? null : OFFERS.filter(o => sub >= o.min).sort((a, b) => b.off - a.off)[0] || null;
-  const disc = offer ? Math.min(offer.off, sub) : 0;
+  const offer = stu && !STUDENT.withOffer ? null : OFFERS.filter(o => sub >= o.min).sort((a, b) => offAmt(b, sub) - offAmt(a, sub))[0] || null;
+  const disc = offer ? Math.min(offAmt(offer, sub), sub) : 0;
   /* student discount on the offer products only, up to the most set by the admin */
   let sdisc = 0;
   if (stu) { const es = items.filter(studentItem).reduce((s, i) => s + lineAmt(product(i.id), i, opts && opts.biz), 0); sdisc = Math.round(es * (+STUDENT.pct || 0) / 100); if (+STUDENT.max) sdisc = Math.min(sdisc, +STUDENT.max); sdisc = Math.max(0, Math.min(sdisc, sub - disc)); }
@@ -470,7 +474,7 @@ const V = {
   }
 };
 
-const CAT = { bizRate, sqPrice, sqCheck, sqText, sqSize, sqOf, lineAmt, STATES, CITIES, stateOfPin, cityOf, homeMethods, shipFee, isGuj, AREAS, areaOfPin, areaFee, areaNames, FRAMES, SITE, CONTENT, SHIP, PAY, BILL, STUDENT, WELCOME, studentWhy, studentItem, CATS, hr, V, LIM, FILE_EXT, BRAND, INV_CSS, THERM_CSS, thermal, invoice, words, PR, FIN, P, DELIVERY, GST, OFFERS, ZONE, HOURS, STUDIO, URGENT, unit, product, totals, inZone, studioKm, urgentWhy, eta, STEPS };
+const CAT = { offAmt, offTxt, offMax, bizRate, sqPrice, sqCheck, sqText, sqSize, sqOf, lineAmt, STATES, CITIES, stateOfPin, cityOf, homeMethods, shipFee, isGuj, AREAS, areaOfPin, areaFee, areaNames, FRAMES, SITE, CONTENT, SHIP, PAY, BILL, STUDENT, WELCOME, studentWhy, studentItem, CATS, hr, V, LIM, FILE_EXT, BRAND, INV_CSS, THERM_CSS, thermal, invoice, words, PR, FIN, P, DELIVERY, GST, OFFERS, ZONE, HOURS, STUDIO, URGENT, unit, product, totals, inZone, studioKm, urgentWhy, eta, STEPS };
 /* live settings from the admin panel: the server calls this, and the website gets them from /conf.js */
 CAT.configure = c => {
   if (!c || typeof c !== 'object') return;

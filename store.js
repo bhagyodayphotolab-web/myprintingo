@@ -200,6 +200,35 @@ module.exports = function makeStore(db, CAT) {
       general: { open: true, closedMsg: 'We are closed right now. You can still browse; orders open again soon.', keepDays: 7, topbar: '', heroPill: '', heroTitle: CONTENT_DEF.hero.title, heroLead: CONTENT_DEF.hero.lead }
     };
     for (const k in defaults) { const cur = getS(k, null); setS(k, Object.assign({}, defaults[k], cur || {})); }
+    /* one time: the shop's own details (sent by the owner on 21 Dec 2026) replace the sample values */
+    if (!getS('seed_details1', null)) {
+      const up = (k, v) => setS(k, Object.assign({}, getS(k, {}), v));
+      const ADDR = "Brahmand Chambers, below Sanjivani Hospital, opp. M.P. Shah Arts & Science College, Main Road, Surendranagar 363001";
+      up('site', { owner: 'Devaiya Mahadevbhai B', legal: 'ADRITI ENTERPRISE', by: 'A Brand operated by ADRITI ENTERPRISE', gstin: '24AXNPD5485C2ZI', grievanceName: 'Mohit Patel', grievanceEmail: 'myprintingo229@gmail.com' });
+      up('contact', { phone: '+91 96874 24555', whatsapp: '919687424555', email: 'myprintingo229@gmail.com', address: ADDR + ', Gujarat', hoursText: 'Mon to Sat, 9:30 am to 8 pm · Sunday closed' });
+      up('social', { instagram: 'https://www.instagram.com/my_printingo/', facebook: 'https://www.facebook.com/profile.php?id=61597904576931' });
+      up('shipping', { fee: 20, pickup: true, urgent: true, urgentKm: 3, urgentMins: 30, studioAddress: ADDR, open: 10, close: 19 });
+      const m = getS('methods', {});
+      up('methods', { free: 399, courierOn: true, feeGuj: 79, feeOther: 199, courierFree: 999, dGuj: 5, dOther: 8, courierCos: ['Anjali Courier'].concat((m.courierCos || []).filter(x => !/^anjali/i.test(x))) });
+      up('invoice', { signatory: 'Adriti Enterprise', footer: 'Thank you for ordering from us.', customerBill: 'thermal' });
+      up('payment', { cod: true, studio: true });
+      up('welcome', { on: true, pct: 5, max: 299 });
+      up('student', { on: true, pct: 10 });
+      /* delivery area: Surendranagar 363001 and 363002, ₹20 */
+      const ar = db.prepare("SELECT id, data FROM masters WHERE type='area' ORDER BY sort, id").get();
+      if (ar) { const d = J(ar.data, {}); db.prepare('UPDATE masters SET data=?, active=1 WHERE id=?').run(JSON.stringify(Object.assign(d, { name: 'Surendranagar', pins: ['363001', '363002'], fee: 20, urgent: true })), ar.id); }
+      /* automatic offers: 10% above ₹1,499, 15% above ₹1,999, 20% above ₹2,999 */
+      db.prepare("DELETE FROM masters WHERE type='offer'").run();
+      [[1499, 10], [1999, 15], [2999, 20]].forEach(([min, pct], i) => db.prepare('INSERT INTO masters (type, data, sort, active) VALUES (?,?,?,1)').run('offer', JSON.stringify({ min, off: 0, pct, max: 0 }), i));
+      /* 30-minute delivery: passport and Shraddhanjali photos only */
+      for (const r of db.prepare("SELECT id, data FROM products WHERE id IN ('pp','shr','exam','visa')").all()) { const d = J(r.data, {}); d.urgent = r.id === 'pp' || r.id === 'shr'; db.prepare('UPDATE products SET data=? WHERE id=?').run(JSON.stringify(d), r.id); }
+      /* coupon FPRINTGO10: 10% off (no end date yet) */
+      if (!db.prepare("SELECT 1 FROM coupons WHERE code='FPRINTGO10'").get()) db.prepare('INSERT INTO coupons (code, data, active, used, created) VALUES (?,?,1,0,?)').run('FPRINTGO10', JSON.stringify({ desc: '10% off', type: 'pct', value: 10, max: 0, min: 0, start: '', end: '', limit: 0, perUser: 1 }), Date.now());
+      /* contact page: real hours */
+      const cp = db.prepare("SELECT data FROM pages WHERE slug='contact-us'").get();
+      if (cp) { const d = J(cp.data, {}); if (/Monday to Saturday, 10 am to 8 pm\./.test(d.body || '')) { d.body = d.body.replace('Monday to Saturday, 10 am to 8 pm.', 'Monday to Saturday, 9:30 am to 8 pm.'); db.prepare("UPDATE pages SET data=? WHERE slug='contact-us'").run(JSON.stringify(d)); } }
+      setS('seed_details1', 1);
+    }
     /* one time: delivery company names are for admin only; give the public ways neutral names */
     if (!getS('seed_methods2', null)) { const m = getS('methods', {}); if (/porter|rapido/i.test(m.porterName || '')) m.porterName = 'Same-day express'; if (/porter|rapido/i.test(m.porterNote || '')) m.porterNote = 'Same day by a bike rider, booked after your order is printed.'; if (/dtdc|delhivery|india post|blue ?dart/i.test(m.courierNote || '')) m.courierNote = 'Packed safely and sent with a trusted courier. Tracking number on your order page.'; setS('methods', m); setS('seed_methods2', 1); }
     /* one time: replace the old sample phone number with the shop's help number */
@@ -241,7 +270,7 @@ module.exports = function makeStore(db, CAT) {
     const hours = { open: +ship.open, close: +ship.close };
     cache = {
       PR, FIN: fin && fin.values && fin.values.length === 3 ? fin.values : CAT.FIN, P,
-      DELIVERY: +ship.fee, GST: (+tax.gst) / 100, OFFERS: masters('offer').map(o => ({ min: +o.min, off: +o.off })),
+      DELIVERY: +ship.fee, GST: (+tax.gst) / 100, OFFERS: masters('offer').map(o => ({ min: +o.min, off: +o.off || 0, pct: +o.pct || 0, max: +o.max || 0 })),
       AREAS: masters('area', true).map(a => ({ name: a.name, pins: a.pins || [], on: !!a.active, fee: a.fee == null || a.fee === '' ? null : +a.fee, urgent: a.urgent !== false, lat: a.lat == null || a.lat === '' ? null : +a.lat, lng: a.lng == null || a.lng === '' ? null : +a.lng, km: a.km == null || a.km === '' ? null : +a.km })),
       ZONE: { name: ship.zoneName, lat: +ship.zoneLat, lng: +ship.zoneLng, km: +ship.zoneKm, pin: String(ship.pin || '') },
       HOURS: hours, STUDIO: { lat: +ship.studioLat, lng: +ship.studioLng, address: ship.studioAddress },

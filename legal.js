@@ -243,7 +243,7 @@ const contact = `## Phone and WhatsApp
 [complete business address], Surendranagar, Gujarat, India – [PIN code]
 
 ## Support hours
-Monday to Saturday, 10 am to 8 pm. Sunday closed. WhatsApp messages sent after hours are answered the next working day.
+Monday to Saturday, 9:30 am to 8 pm. Sunday closed. WhatsApp messages sent after hours are answered the next working day.
 
 ## Business details
 MYPRINTINGO is a brand operated by ADRITI ENTERPRISE (proprietorship). Proprietor: [full legal name]. GSTIN: [GSTIN, if registered].
