@@ -90,7 +90,7 @@ const C = require('/tmp/mpt3/public/catalog.js');
   await wait(5000); r = await call('GET', '/admin/api/riders/live'); ok('nobody online: order waits', r.j.orders.filter(o => [oid2, oid3].includes(o.id)).every(o => !o.offer && !o.rider), r.j.orders);
   await call('PUT', '/admin/api/riders/settings', { auto: false });
   r = await call('POST', `/admin/api/orders/${oid3}/rider`, { rider: A.id }); ok('admin can still give by hand', r.s === 200 && /^\d{4}$/.test(r.j.dcode), r.j);
-  r = await call('PUT', '/admin/api/riders/settings', { auto: true, acceptSecs: 30, payBase: 25, payFreeKm: 3, payKm: 5, payUrgent: 10, photo: 'optional', upi: '', cashLimit: 3000, maxOpen: 2 }); ok('settings back', r.s === 200);
+  r = await call('PUT', '/admin/api/riders/settings', { auto: true, acceptSecs: 30, payBase: 25, payFreeKm: 5, payKm: 5, payUrgent: 10, photo: 'optional', upi: '', cashLimit: 3000, maxOpen: 2 }); ok('settings back', r.s === 200);
   r = await call('GET', '/rider.html'); ok('rider app page served', r.s === 200 && /Live location/.test(r.j) && /data-pick/.test(r.j));
   console.log(`delivery_app_test: ${pass}/${pass + fail} PASS`); bad.forEach(x => console.log('  ✗', x));
 })();

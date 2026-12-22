@@ -20,7 +20,7 @@ const DEF = {
   maxOpen: 2,            // orders a rider can carry at the same time
   cashLimit: 3000,       // no new cash orders when the rider holds more cash than this (0 = no limit)
   payBase: 25,           // ₹ per delivery
-  payFreeKm: 3,          // km included in the base pay
+  payFreeKm: 5,          // km included in the base pay
   payKm: 5,              // ₹ for every km after that
   payUrgent: 10,         // extra ₹ for an urgent delivery
   track: true,           // customer sees the rider on a map
