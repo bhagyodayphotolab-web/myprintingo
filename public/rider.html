@@ -204,7 +204,7 @@ function applyLang(){document.documentElement.lang=LANG||'gu';document.querySele
 const Q=new URLSearchParams(location.search);
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return ''}};
 let K=Q.get('k')||'';if(K)ls('mp_rider_k',K);else K=ls('mp_rider_k');
-const DEMO=window.RIDER_DEMO||Q.has('demo'),DEMOJOIN=Q.get('demo')==='join';
+const DEMO=window.RIDER_DEMO||Q.has('demo'),DEMOJOIN=window.RIDER_DEMO_JOIN||Q.get('demo')==='join';
 if(DEMO)K='';
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
