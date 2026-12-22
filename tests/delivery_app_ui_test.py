@@ -45,7 +45,7 @@ with sync_playwright() as p:
     oid=json.load(op.open(rq))['order']['id']
     api('POST',f'/orders/{oid}/status',{'status':'printing'}); api('POST',f'/orders/{oid}/status',{'status':'ready'})
 
-    c=b.new_context(viewport={'width':390,'height':844},geolocation={'latitude':22.7224,'longitude':71.6443},permissions=['geolocation','notifications'])
+    c=b.new_context(viewport={'width':390,'height':844},geolocation={'latitude':22.7224,'longitude':71.6443},permissions=['geolocation','notifications']); c.add_init_script("localStorage.setItem('mp_rider_lang','en')")
     c.route('https://**/*',cdn); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(B+link); pg.wait_for_timeout(1500)
     ok('rider app opens offline with name','Raju Rider' in pg.inner_text('body') and 'OFFLINE' in pg.inner_text('#onBtn'),pg.inner_text('body')[:200])

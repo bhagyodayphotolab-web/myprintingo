@@ -28,16 +28,20 @@ const DEF = {
   locSecs: 15,           // how often the rider's phone sends its location
   photo: 'optional',     // photo of the parcel at the door: 'off', 'optional', 'required'
   upi: '',               // shop UPI id; the rider shows a QR code so the customer can pay by UPI
-  upiName: 'MYPRINTINGO'
+  upiName: 'MYPRINTINGO',
+  signup: true           // people can apply to become riders from the rider app
 };
 const OFFER_AT = { ready: ['ready'], printing: ['printing', 'ready'], confirmed: ['confirmed', 'printing', 'ready'] };
 
 module.exports = function riders(app, X) {
   const { db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA } = X;
+  const limit = X.limit || (() => (q, r, n) => n()), checkOtp = X.checkOtp || (() => 'Codes are not available.'), otpOn = X.otpOn || (() => false);
   db.exec('CREATE TABLE IF NOT EXISTS riders (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, mobile TEXT NOT NULL, data TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, token TEXT NOT NULL, created INTEGER NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS rider_offers (id INTEGER PRIMARY KEY AUTOINCREMENT, oid TEXT NOT NULL, rider INTEGER NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, status TEXT NOT NULL)');
   db.exec('CREATE INDEX IF NOT EXISTS rider_offers_oid ON rider_offers(oid)');
   for (const c of ['rider INTEGER', 'dotp TEXT', 'rloc TEXT', 'rcash INTEGER', 'rsettled INTEGER', 'rpay INTEGER', 'rpaid INTEGER', 'rdone INTEGER', 'rreach INTEGER', 'rupi INTEGER', 'rkm REAL', 'rproof TEXT']) { try { db.exec('ALTER TABLE orders ADD COLUMN ' + c); } catch (e) { } }
+  db.exec('CREATE TABLE IF NOT EXISTS rider_apps (id INTEGER PRIMARY KEY AUTOINCREMENT, mobile TEXT NOT NULL, name TEXT NOT NULL, data TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, token TEXT NOT NULL, rider INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL)');
+  const DOCS = path.join(DATA || path.join(__dirname, 'data'), 'rider-docs'); fs.mkdirSync(DOCS, { recursive: true });
   const PROOF = path.join(DATA || path.join(__dirname, 'data'), 'rider-proof'); fs.mkdirSync(PROOF, { recursive: true });
 
   const cfg = () => { const v = Object.assign({}, DEF, store.getS('riderApp', {})); if (!OFFER_AT[v.offerAt]) v.offerAt = 'ready'; return v; };
@@ -135,7 +139,7 @@ module.exports = function riders(app, X) {
     const cash = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(rcash),0) s FROM orders WHERE rider=? AND rcash>0 AND rsettled IS NULL").get(r.id);
     let offer = null; const of = db.prepare("SELECT * FROM rider_offers WHERE rider=? AND status='offered' AND expires>? ORDER BY id DESC").get(r.id, now);
     if (of) { const row = db.prepare('SELECT * FROM orders WHERE id=?').get(of.oid); if (row) { const o = orderOut(row), a = o.address || {}; offer = { id: of.id, order: o.id, secs: Math.ceil((of.expires - now) / 1000), total: c.acceptSecs, earn: payFor(o, c), km: tripKm(o), toStudio: d.loc ? roadKm(d.loc, STUDIO()) : null, area: areaOf(a), lat: a.lat, lng: a.lng, collect: o.payStatus === 'paid' ? 0 : Math.round(+o.total || 0), urgent: o.delivery === 'urgent', items: (o.items || []).reduce((s, i) => s + (+i.n || 0), 0), status: o.status }; } }
-    res.json({ rider: { name: r.name, vehicle: d.vehicle || '', online: !!d.online }, orders: L, offer, today: { delivered: done.n, earned: done.s }, cash: { orders: cash.n, amount: cash.s },
+    res.json({ rider: { name: r.name, mobile: r.mobile, vehicle: d.vehicle || '', online: !!d.online, lang: d.lang || '', photo: !!d.appId, area: d.area || '', upi: d.upi || '', shift: d.shift || '' }, orders: L, offer, today: { delivered: done.n, earned: done.s }, cash: { orders: cash.n, amount: cash.s },
       app: { studio: STUDIO(), photo: c.photo, upi: c.upi ? { id: c.upi, name: c.upiName || 'MYPRINTINGO' } : null, locSecs: Math.max(5, Math.min(120, +c.locSecs || 15)), auto: !!c.auto, push: pushReady() ? vapid.publicKey : null } });
   });
   app.post('/api/rider/online', (req, res) => {
@@ -221,6 +225,71 @@ module.exports = function riders(app, X) {
     res.json({ today: earnRows(r.id, dayStart()), week: earnRows(r.id, dayStart(6)), month: earnRows(r.id, monthStart()), unpaid: { orders: unpaid.n, amount: unpaid.s }, list: L });
   });
 
+
+  /* ---------- joining as a rider (like the sign-up in quick-commerce rider apps) ---------- */
+  const VEH = { bike: 'Motorcycle', scooter: 'Scooter', ev: 'Electric scooter', cycle: 'Cycle' };
+  const SHIFT = { full: 'Full day', morning: 'Morning', evening: 'Evening', weekend: 'Weekends' };
+  const LANGS = ['gu', 'hi', 'en'];
+  const isRider = m => !!db.prepare('SELECT 1 FROM riders WHERE mobile=? AND active=1').get(String(m || ''));
+  const mob = m => String(m || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+  const docExt = t => t === 'image/png' ? '.png' : t === 'image/webp' ? '.webp' : '.jpg';
+  const upDocs = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1048576, files: 3 } }).fields([{ name: 'selfie', maxCount: 1 }, { name: 'dl', maxCount: 1 }, { name: 'idproof', maxCount: 1 }]);
+  app.get('/api/rider/join-info', (req, res) => { const c = cfg(); res.json({ signup: !!c.signup, otp: otpOn(), pay: { base: c.payBase, freeKm: c.payFreeKm, perKm: c.payKm, urgent: c.payUrgent } }); });
+  app.post('/api/rider/apply', limit('riderapply', 20, 60), (req, res, next) => upDocs(req, res, err => err ? bad(res, 400, err.code === 'LIMIT_FILE_SIZE' ? 'A photo is too big (12 MB at most).' : 'The photos could not be uploaded.', null, 'PHOTO') : next()), (req, res) => {
+    const c = cfg(), b = body(req), F = req.files || {}, e = (msg, field) => bad(res, 400, msg, field, 'CHECK');
+    if (!c.signup) return bad(res, 403, 'The shop is not taking new riders right now.', null, 'CLOSED');
+    const m = mob(b.mobile); if (!/^[6-9]\d{9}$/.test(m)) return e('Please type a 10 digit mobile number.', 'mobile');
+    if (isRider(m)) return bad(res, 409, 'This number is already a MYPRINTINGO rider. Please use “I am already a rider”.', 'mobile', 'EXISTS');
+    const name = V.squash(b.name); if (name.length < 3 || name.length > 60 || !/^[\p{L} .'-]+$/u.test(name)) return e('Please type your full name.', 'name');
+    const area = V.squash(b.area).slice(0, 80); if (area.length < 2) return e('Please type your area or city.', 'area');
+    const vt = VEH[b.vehicleType] ? b.vehicleType : null; if (!vt) return e('Please choose your vehicle.', 'vehicleType');
+    const vno = String(b.vehicleNo || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), dl = String(b.dlNo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (vt !== 'cycle' && !/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{3,4}$/.test(vno)) return e('Please type the vehicle number, like GJ13AB1234.', 'vehicleNo');
+    if (vt !== 'cycle' && !/^[A-Z]{2}\d{2}[A-Z0-9]{9,13}$/.test(dl)) return e('Please type the driving licence number, like GJ1320190012345.', 'dlNo');
+    const upi = String(b.upi || '').trim(); if (upi && !/^[\w.\-]{2,60}@[a-zA-Z][\w.\-]{1,40}$/.test(upi)) return e('Please type a correct UPI id, like name@okaxis, or leave it empty.', 'upi');
+    const em = mob(b.emergency); if (b.emergency && !/^[6-9]\d{9}$/.test(em)) return e('Please type a 10 digit number for the emergency contact.', 'emergency');
+    if (em && em === m) return e('The emergency contact should be another person’s number.', 'emergency');
+    const shift = SHIFT[b.shift] ? b.shift : 'full', lang = LANGS.includes(b.lang) ? b.lang : 'gu';
+    if (!(b.agree === true || b.agree === 'true' || b.agree === '1' || b.agree === 'on')) return e('Please tick that you agree to the rider rules.', 'agree');
+    const img = f => f && /^image\/(jpeg|png|webp)$/.test(f.mimetype);
+    const sf = (F.selfie || [])[0], df = (F.dl || [])[0], idf = (F.idproof || [])[0];
+    if (!img(sf)) return e('Please take your photo (selfie).', 'selfie');
+    if (!img(idf)) return e('Please add a photo of your Aadhaar or another ID card.', 'idproof');
+    if (vt !== 'cycle' && !img(df)) return e('Please add a photo of your driving licence.', 'dl');
+    /* the SMS code is checked last, so a mistake in the form does not use it up */
+    let verified = false;
+    if (otpOn()) { const err = checkOtp(m, 'rider', b.code); if (err) return e(err, 'code'); verified = true; }
+    const now = Date.now();
+    /* one open application per number: a new one replaces the old */
+    for (const old of db.prepare("SELECT id FROM rider_apps WHERE mobile=? AND status='pending'").all(m)) { db.prepare("UPDATE rider_apps SET status='replaced', updated=? WHERE id=?").run(now, old.id); }
+    const data = { area, vehicleType: vt, vehicleNo: vno, dlNo: dl, upi, emergency: em || '', shift, lang, verified, docs: {} };
+    const t = tok(), r = db.prepare("INSERT INTO rider_apps (mobile, name, data, status, token, created, updated) VALUES (?,?,?, 'pending', ?,?,?)").run(m, name, JSON.stringify(data), t, now, now), id = r.lastInsertRowid;
+    for (const [k, f] of [['selfie', sf], ['dl', df], ['idproof', idf]]) if (f) { const n = `app${id}-${k}${docExt(f.mimetype)}`; fs.writeFileSync(path.join(DOCS, n), f.buffer); data.docs[k] = n; }
+    db.prepare('UPDATE rider_apps SET data=? WHERE id=?').run(JSON.stringify(data), id);
+    res.json({ ok: true, app: t });
+  });
+  app.get('/api/rider/apply/status', (req, res) => {
+    const t = String(req.query.t || ''); const a = t.length >= 20 ? db.prepare('SELECT * FROM rider_apps WHERE token=?').get(t) : null;
+    if (!a) return bad(res, 404, 'Application not found.', null, 'NOT_FOUND');
+    const out = { status: a.status, name: a.name, reason: a.reason || '', created: a.created };
+    if (a.status === 'approved' && a.rider) { const r = db.prepare('SELECT token, active FROM riders WHERE id=?').get(a.rider); if (r && r.active) out.key = r.token; }
+    res.json(out);
+  });
+  /* a rider on a new phone: mobile number + SMS code gives the rider's key */
+  app.post('/api/rider/login', limit('riderlogin', 20, 15), (req, res) => {
+    if (!otpOn()) return bad(res, 400, 'Login by SMS code is not available yet. Please ask the shop to send your app link on WhatsApp.', null, 'NO_OTP');
+    const b = body(req), m = mob(b.mobile); if (!/^[6-9]\d{9}$/.test(m)) return bad(res, 400, 'Please type a 10 digit mobile number.', 'mobile', 'CHECK');
+    const r = db.prepare('SELECT * FROM riders WHERE mobile=? AND active=1').get(m); if (!r) return bad(res, 404, 'No working rider with this number.', 'mobile', 'NO_RIDER');
+    const err = checkOtp(m, 'riderlogin', b.code); if (err) return bad(res, 400, err, 'code', 'CODE');
+    res.json({ key: r.token });
+  });
+  app.post('/api/rider/lang', (req, res) => { const r = rider(req, res); if (!r) return; const l = body(req).lang; if (!LANGS.includes(l)) return bad(res, 400, 'Language not found.', null, 'LANG'); setData(r, d => { d.lang = l; }); res.json({ ok: true }); });
+  app.get('/api/rider/photo', (req, res) => {
+    const r = byKey(req.query.k); if (!r) return res.status(404).end(); const a = J(r.data, {}).appId ? db.prepare('SELECT data FROM rider_apps WHERE id=?').get(J(r.data, {}).appId) : null;
+    const n = a && J(a.data, {}).docs && J(a.data, {}).docs.selfie; if (!n || !fs.existsSync(path.join(DOCS, n))) return res.status(404).end();
+    res.set('Cache-Control', 'private, max-age=86400'); res.sendFile(path.join(DOCS, n));
+  });
+
   /* what the customer sees on the order page */
   const forCustomer = (r, o) => {
     if (!r.rider || !['out', 'ready', 'printing', 'confirmed', 'delivered'].includes(r.status)) return o;
@@ -246,7 +315,7 @@ module.exports = function riders(app, X) {
       const br = b.branch ? +b.branch : null; if (br && !db.prepare('SELECT 1 FROM branches WHERE id=?').get(br)) throw new UserError('Please choose a branch from the list.', 'branch');
       return { name, mobile: m, data: { vehicle: V.squash(b.vehicle).slice(0, 40), area: V.squash(b.area).slice(0, 80), branch: br, note: V.squash(b.note).slice(0, 200) }, active: b.active === undefined ? true : !!b.active && b.active !== 'false' };
     };
-    const keep = (old, x) => { const d = J(old.data, {}); for (const k of ['loc', 'online', 'seen', 'since', 'push']) if (d[k] !== undefined) x.data[k] = d[k]; };
+    const keep = (old, x) => { const d = J(old.data, {}); for (const k of ['loc', 'online', 'seen', 'since', 'push', 'appId', 'vehicleType', 'vehicleNo', 'dlNo', 'upi', 'emergency', 'shift', 'lang']) if (d[k] !== undefined) x.data[k] = d[k]; };
     const live = (r, t0) => {
       const o = out(r); delete o.push;
       const st = db.prepare(`SELECT SUM(CASE WHEN status IN ${OPEN} THEN 1 ELSE 0 END) open, SUM(CASE WHEN status='delivered' AND ${DONE}>=? THEN 1 ELSE 0 END) today, COALESCE(SUM(CASE WHEN status='delivered' AND ${DONE}>=? THEN rpay ELSE 0 END),0) earnedToday, COALESCE(SUM(CASE WHEN rcash>0 AND rsettled IS NULL THEN rcash ELSE 0 END),0) cash, COALESCE(SUM(CASE WHEN status='delivered' AND rpay>0 AND rpaid IS NULL THEN rpay ELSE 0 END),0) unpaid FROM orders WHERE rider=?`).get(t0, t0, r.id);
@@ -269,9 +338,39 @@ module.exports = function riders(app, X) {
         cashLimit: n('cashLimit', 0, 100000, 'Cash limit can be 0 to ₹1,00,000.'),
         payBase: n('payBase', 0, 5000, 'Pay per delivery can be ₹0 to ₹5,000.'), payFreeKm: n('payFreeKm', 0, 100, 'Kilometres can be 0 to 100.'), payKm: n('payKm', 0, 500, 'Pay per km can be ₹0 to ₹500.'), payUrgent: n('payUrgent', 0, 5000, 'Urgent extra can be ₹0 to ₹5,000.'),
         track: yes('track'), speedKmh: n('speedKmh', 5, 80, 'Speed can be 5 to 80 km per hour.'), locSecs: n('locSecs', 5, 120, 'Location can be sent every 5 to 120 seconds.'),
-        photo: ['off', 'optional', 'required'].includes(b.photo) ? b.photo : c.photo, upi, upiName: V.squash(b.upiName === undefined ? c.upiName : b.upiName).slice(0, 40) || 'MYPRINTINGO'
+        photo: ['off', 'optional', 'required'].includes(b.photo) ? b.photo : c.photo, upi, signup: yes('signup'), upiName: V.squash(b.upiName === undefined ? c.upiName : b.upiName).slice(0, 40) || 'MYPRINTINGO'
       };
       store.setS('riderApp', v); log(req, 'orders', 'edit', 'rider-settings', 'Changed delivery app settings'); res.json({ ok: true, settings: v });
+    }));
+
+    /* people who applied in the rider app */
+    const appOut = a => { const d = J(a.data, {}); return { id: a.id, mobile: a.mobile, name: a.name, status: a.status, reason: a.reason || '', created: a.created, updated: a.updated, rider: a.rider, area: d.area, vehicleType: d.vehicleType, vehicle: VEH[d.vehicleType] || '', vehicleNo: d.vehicleNo, dlNo: d.dlNo, upi: d.upi, emergency: d.emergency, shift: SHIFT[d.shift] || '', lang: d.lang, verified: !!d.verified, docs: Object.keys(d.docs || {}), already: isRider(a.mobile) }; };
+    R.get('/riders/applications', need('orders', 'view'), (req, res) => {
+      const st = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+      res.json({ rows: db.prepare('SELECT * FROM rider_apps WHERE status=? ORDER BY created DESC LIMIT 200').all(st).map(appOut), pending: db.prepare("SELECT COUNT(*) n FROM rider_apps WHERE status='pending'").get().n });
+    });
+    R.get('/riders/applications/:id/doc/:kind', need('orders', 'manage'), (req, res) => {
+      const a = db.prepare('SELECT * FROM rider_apps WHERE id=?').get(+req.params.id), n = a && (J(a.data, {}).docs || {})[req.params.kind];
+      if (!n || !fs.existsSync(path.join(DOCS, path.basename(n)))) return bad(res, 404, 'This photo was not found.', null, 'NOT_FOUND');
+      res.set('Cache-Control', 'private, no-store'); res.sendFile(path.join(DOCS, path.basename(n)));
+    });
+    R.post('/riders/applications/:id/approve', need('orders', 'manage'), H((req, res) => {
+      const a = db.prepare('SELECT * FROM rider_apps WHERE id=?').get(+req.params.id); if (!a) throw new UserError('This application was not found.', null, 404, 'NOT_FOUND');
+      if (a.status !== 'pending') throw new UserError('This application is already ' + a.status + '.', null, 400, 'DONE');
+      if (isRider(a.mobile)) throw new UserError('A working rider already has this mobile number.', null, 409, 'EXISTS');
+      const d = J(a.data, {}), rd = { vehicle: [VEH[d.vehicleType], d.vehicleNo].filter(Boolean).join(' · '), vehicleType: d.vehicleType, vehicleNo: d.vehicleNo, dlNo: d.dlNo, area: d.area, upi: d.upi, emergency: d.emergency, shift: d.shift, lang: d.lang, appId: a.id, branch: req.admin.branch || null, note: '' };
+      const old = db.prepare('SELECT * FROM riders WHERE mobile=?').get(a.mobile); let id;
+      if (old) { id = old.id; db.prepare('UPDATE riders SET name=?, data=?, active=1, token=? WHERE id=?').run(a.name, JSON.stringify(Object.assign(J(old.data, {}), rd, { push: [], online: false })), tok(), id); }
+      else id = db.prepare('INSERT INTO riders (name, mobile, data, active, token, created) VALUES (?,?,?,1,?,?)').run(a.name, a.mobile, JSON.stringify(rd), tok(), now()).lastInsertRowid;
+      db.prepare("UPDATE rider_apps SET status='approved', rider=?, updated=? WHERE id=?").run(id, now(), a.id);
+      log(req, 'orders', 'approve', 'rider-' + id, `Approved rider application of ${a.name}`); res.json({ ok: true, rider: id });
+    }));
+    R.post('/riders/applications/:id/reject', need('orders', 'manage'), H((req, res) => {
+      const a = db.prepare('SELECT * FROM rider_apps WHERE id=?').get(+req.params.id); if (!a) throw new UserError('This application was not found.', null, 404, 'NOT_FOUND');
+      if (a.status !== 'pending') throw new UserError('This application is already ' + a.status + '.', null, 400, 'DONE');
+      const why = V.squash(body(req).reason).slice(0, 200); if (why.length < 3) throw new UserError('Please write the reason. The applicant will see it.', 'reason');
+      db.prepare("UPDATE rider_apps SET status='rejected', reason=?, updated=? WHERE id=?").run(why, now(), a.id);
+      log(req, 'orders', 'edit', 'rider-app-' + a.id, `Rejected rider application of ${a.name}`); res.json({ ok: true });
     }));
     /* live map: riders and orders that are with riders or waiting for one */
     R.get('/riders/live', need('orders', 'view'), (req, res) => {
@@ -334,5 +433,6 @@ module.exports = function riders(app, X) {
       log(req, 'orders', 'edit', o.id, `Gave order ${o.id} to rider ${r.name}`); res.json({ ok: true, dcode: db.prepare('SELECT dotp FROM orders WHERE id=?').get(o.id).dotp });
     }));
   }
-  return { admin, forCustomer, sweep, cfg };
+  const pendingApps = () => db.prepare("SELECT COUNT(*) n, MAX(created) t FROM rider_apps WHERE status='pending'").get();
+  return { admin, forCustomer, sweep, cfg, isRider, pendingApps };
 };

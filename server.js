@@ -259,10 +259,12 @@ async function sendSms(mobile, code) {
 }
 app.post('/api/otp/send', limit('otp', 40, 60), async (req, res) => {
   try {
-    const b = body(req), mobile = V.mobileOf(b.mobile), purpose = ['reset', 'signup'].includes(b.purpose) ? b.purpose : 'login';
+    const b = body(req), mobile = V.mobileOf(b.mobile), purpose = ['reset', 'signup', 'rider', 'riderlogin'].includes(b.purpose) ? b.purpose : 'login';
     if (!(SMS_KEY() || OTP_DEV)) throw new UserError('Sign in by SMS code is not available right now. Please use your password.', null, 400, 'NO_OTP');
     check(V.mobile(b.mobile), 'mobile');
     if (purpose === 'signup' && db.prepare('SELECT 1 FROM users WHERE mobile=?').get(mobile)) throw new UserError('This mobile number already has an account. Please sign in, or use “Forgot password?”.', 'mobile', 409, 'EXISTS');
+    if (purpose === 'rider' && RID && RID.isRider(mobile)) throw new UserError('This number is already a MYPRINTINGO rider. Please use “I am already a rider”.', 'mobile', 409, 'EXISTS');
+    if (purpose === 'riderlogin' && !(RID && RID.isRider(mobile))) throw new UserError('No working rider with this number. Please check the number, or join as a new rider.', 'mobile', 404, 'NO_RIDER');
     if (purpose === 'reset' && !db.prepare('SELECT 1 FROM users WHERE mobile=?').get(mobile)) throw new UserError('There is no account with this mobile number. Please check the number, or create a new account.', 'mobile', 404);
     const now = Date.now();
     db.prepare('DELETE FROM otp_log WHERE t < ?').run(now - 3600e3);
@@ -652,7 +654,7 @@ housekeeping();
 setInterval(housekeeping, 60 * 60 * 1000);
 
 // ---------- admin panel (/admin): separate app with its own login, roles and permissions ----------
-RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA });
+RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA, limit, checkOtp, otpOn: () => !!(SMS_KEY() || OTP_DEV) });
 const SMP = require('./samples')(app, { db, J, bad, body, V, UPLOADS, orderOut, store }); // samples to customers on WhatsApp
 BES = require('./besnu')(app, { db, store, auth, bad, body, clean, J, RZP, safeEq, DATA, cfg, PAY });
 require('./admin')(app, { SMP, OM, PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });

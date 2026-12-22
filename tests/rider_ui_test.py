@@ -18,7 +18,7 @@ rows=api('GET','/riders')['rows']; link=[r for r in rows if r['name']=='Raju Rid
 o=[x for x in api('GET','/orders?status=confirmed&per=50')['rows'] if x['delivery']!='pickup' and not x.get('shipBy') in ('courier',)][0]
 g=api('POST',f"/orders/{o['id']}/rider",{'rider':rid['id']}); ok('order given to rider, code made',g.get('ok') and len(g.get('dcode',''))==4,g)
 with sync_playwright() as p:
-    b=p.chromium.launch(); c=b.new_context(viewport={'width':390,'height':844},geolocation={'latitude':22.72,'longitude':71.64},permissions=['geolocation']); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    b=p.chromium.launch(); c=b.new_context(viewport={'width':390,'height':844},geolocation={'latitude':22.72,'longitude':71.64},permissions=['geolocation']); c.add_init_script("localStorage.setItem('mp_rider_lang','en')"); pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(B+link); pg.wait_for_timeout(1800); t=pg.inner_text('body')
     ok('rider app opens with name and order','Raju Rider' in t and o['id'] in t,t[:300])
     pg.screenshot(path='/home/claude/rider-app.png',full_page=True)

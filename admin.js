@@ -200,6 +200,7 @@ module.exports = function mountAdmin(app, X) {
     const act = db.prepare("SELECT * FROM orders WHERE status NOT IN ('delivered','cancelled') ORDER BY created DESC LIMIT 500").all().map(orderOut);
     const urg = act.filter(o => o.delivery === 'urgent' && o.status !== 'pending');
     if (urg.length) L.push({ key: 'urgent', level: 'high', title: `${urg.length} urgent order${urg.length > 1 ? 's' : ''} to deliver`, text: urg.slice(0, 3).map(o => `${o.id} (${o.name})`).join(', '), link: '#/orders?delivery=urgent&status=active', t: urg[0].created });
+    if (X.RID) { const ra = X.RID.pendingApps(); if (ra.n) L.push({ key: 'riderapp', level: 'high', title: `${ra.n} new rider application${ra.n > 1 ? 's' : ''}`, text: 'Check the photos and call them, then approve or reject.', link: '#/riders/applications', t: ra.t || now() }); }
     if (X.SMP) { const sp = X.SMP.pending(); const ch = sp.filter(x => x.status === 'changes'), ap = sp.filter(x => x.status === 'approved');
       if (ch.length) L.push({ key: 'samplech', level: 'high', title: `${ch.length} customer${ch.length > 1 ? 's' : ''} asked for changes in the sample`, text: ch.slice(0, 3).map(x => x.order_id).join(', '), link: '#/orders/' + ch[0].order_id, t: now() });
       if (ap.length) L.push({ key: 'sampleok', level: 'info', title: `${ap.length} sample${ap.length > 1 ? 's' : ''} approved by the customer`, text: ap.slice(0, 3).map(x => x.order_id).join(', ') + ' · ready to print', link: '#/orders/' + ap[0].order_id, t: now() }); }

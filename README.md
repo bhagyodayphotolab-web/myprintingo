@@ -246,7 +246,12 @@ The admin tests expect the server started with `ADMIN_PASSWORD=Admin1234` and so
 - Customer order page: while the order is on the way it shows "Arriving in about N min" or "Your rider is at the door", the rider on a live map, a call button and the delivery code.
 - The admin order page shows who has the offer, or lets you give the order by hand, and after delivery the rider pay, UPI amount and parcel photo.
 - Maps use OpenStreetMap (free, no key). Navigation opens Google Maps on the rider's phone.
-- Tests: `tests/delivery_app_test.js` (47 checks), `tests/delivery_app_ui_test.py` (22 checks in phone and desktop browsers).
+- Rider app language: Gujarati, Hindi or English, chosen on the first screen and changed any time in Profile (saved on the phone and for the rider).
+- Joining (like quick-commerce rider apps): `/rider.html` → language → welcome (pay per delivery) → "Join as a rider": 1) mobile + SMS code, 2) full name, selfie, area, emergency contact, 3) vehicle (bike, scooter, electric scooter, cycle), vehicle number, driving licence number and photo (not for cycle), Aadhaar or other ID photo, 4) UPI id for pay, work time, rider rules. Then a waiting screen; when the shop approves, the app opens by itself.
+- Admin → Delivery riders → Applications: photos, details, whether the number was checked by SMS, Call / WhatsApp, Approve or Reject with a reason (the applicant sees it). The bell shows new applications. Settings has "People can apply to become riders". Document photos are only for signed-in admins.
+- "I am already a rider": mobile + SMS code logs in on a new phone. Without an SMS key (Fast2SMS) applications still work without the code (call the person before approving) and riders use the link from the shop.
+- Sample of the joining screens: `/rider.html?demo=join` (nothing is sent; code 123456).
+- Tests: `tests/delivery_app_test.js` (47), `tests/delivery_app_ui_test.py` (22), `tests/rider_join_test.js` (34), `tests/rider_join_ui_test.py` (25).
 
 ## Brand name
 The brand is MYPRINTINGO (www.myprintingo.com). On first start after this update, old default text "MYPRINTING / MYPRINTING.IN / myprinting.in" in Website & brand, Contact, pages and the Brands list is changed once. Email sending settings (SMTP) are not touched.

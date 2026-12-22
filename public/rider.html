@@ -12,11 +12,12 @@
 <title>MYPRINTINGO · Rider</title>
 <style>
 :root{--ink:#121216;--mag:#e6007e;--mag2:#fde8f3;--line:#e6e7ec;--mut:#5b5d68;--ok:#12a150;--bad:#b42318;--cash:#6a3b00;--cashbg:#fff4e5;--bg:#f4f5f8}
-*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.45 Inter,system-ui,'Noto Sans Gujarati',sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.45 Inter,system-ui,'Noto Sans Gujarati','Noto Sans Devanagari',sans-serif;background:var(--bg);color:var(--ink)}
+body.app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit}a{color:var(--mag)}
 .hd{background:var(--ink);color:#fff;padding:14px 16px 16px;position:sticky;top:0;z-index:20}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:560px;margin:0 auto}
-.me{display:flex;align-items:center;gap:12px;min-width:0}.av{width:44px;height:44px;border-radius:50%;background:#2a2a33;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.me{display:flex;align-items:center;gap:12px;min-width:0}.av{width:44px;height:44px;border-radius:50%;background:#2a2a33;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
 .me b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.me small{color:#b9bac4;font-size:13px}
 .ib{min-width:44px;height:44px;border-radius:12px;border:1px solid #34343e;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;cursor:pointer;font-weight:600;font-size:13px}
 .onb{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:560px;margin:14px auto 0;min-height:62px;border:0;border-radius:16px;padding:10px 10px 10px 18px;color:#fff;cursor:pointer;text-align:left;background:#3a3b45}
@@ -26,27 +27,30 @@ main{max-width:560px;margin:0 auto;padding:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.stats b{display:block;font-size:24px;font-weight:800}.stats span{font-size:12px;color:var(--mut)}
 .cashrow{display:flex;justify-content:space-between;align-items:center;background:var(--cashbg);color:var(--cash);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}.cashrow b{font-size:16px}
-.sh{display:flex;justify-content:space-between;align-items:baseline}.sh h2{font-size:15px;margin:0}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sh h2{font-size:15px;margin:0}
 .loc{font-size:13px;color:var(--mut);margin-top:8px;display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:50%;background:#b8b9c2;display:inline-block}.dot.on{background:var(--ok)}
 .ord .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.id{font-weight:800}
 .tag{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#eef0f4;color:#3a3c46}.tag.u{background:var(--mag2);color:#8a0049}.tag.o{background:#e7f6ec;color:#0d6e36}
 .who{display:flex;gap:12px;align-items:center;margin-top:12px}.who .av{background:var(--mag2);color:#8a0049;width:46px;height:46px}.who b{display:block}.addr{font-size:14px;color:var(--mut)}
 .map{height:190px;border-radius:14px;overflow:hidden;margin-top:12px;background:#e8edf2;position:relative;z-index:0}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
-.act{min-height:54px;border-radius:14px;background:#eef0f4;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:700;border:0;cursor:pointer}
+.act{min-height:54px;border-radius:14px;background:#eef0f4;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:700;border:0;cursor:pointer;text-align:center}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:17px;cursor:pointer;text-decoration:none;text-align:center;margin-top:12px}
 .btn:disabled{opacity:.55}.b-ok{background:var(--ok);color:#fff}.b-mag{background:var(--mag);color:#fff}.b-ink{background:var(--ink);color:#fff}.b-line{background:#fff;border:1.5px solid #c9cbd3;color:var(--ink);font-weight:700;font-size:15px;min-height:48px}.b-bad{background:#fff;border:1.5px solid #f1b3b3;color:var(--bad);font-weight:700;font-size:15px;min-height:48px}
 .paybox{background:var(--cashbg);border:1px solid #f5d6a8;border-radius:14px;padding:14px;margin-top:12px;color:var(--cash)}.paybox .sh b{font-size:28px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.seg button{min-height:48px;border-radius:12px;border:1.5px solid #e0c08f;background:#fff;color:var(--cash);font-weight:700;cursor:pointer}.seg button[aria-pressed=true]{border:2.5px solid var(--cash);background:#fff8ee}
-.qr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px;background:#fff;border-radius:12px;padding:12px;color:var(--ink);font-size:13px}.qr svg{width:200px;height:200px}
+.qr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px;background:#fff;border-radius:12px;padding:12px;color:var(--ink);font-size:13px;text-align:center}.qr svg{width:200px;height:200px}
 .paid{background:#e7f6ec;color:#0d6e36;border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:700;font-size:14px}
 label.l{display:block;font-weight:700;font-size:15px;margin-top:14px}
 input.otp{width:100%;height:62px;border:2px solid var(--mag);border-radius:14px;margin-top:8px;text-align:center;font-weight:800;font-size:28px;letter-spacing:14px;padding-left:14px}
-.photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1.5px dashed #c9cbd3;background:#fff;font-weight:700;font-size:14px;color:#3a3c46;margin-top:12px;cursor:pointer;position:relative}
-.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}.photo.has{border-style:solid;border-color:var(--ok);color:#0d6e36}
+.photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1.5px dashed #c9cbd3;background:#fff;font-weight:700;font-size:14px;color:#3a3c46;margin-top:12px;cursor:pointer;position:relative;text-align:center;padding:8px}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.photo.has{border-style:solid;border-color:var(--ok);color:#0d6e36}
 .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
 .fail{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.fail summary{color:var(--mut);font-size:14px;cursor:pointer}
-select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:15px;margin-top:8px;background:#fff}
+select,textarea,input.f{width:100%;border:1.5px solid #d4d6dd;border-radius:12px;padding:12px;font-size:16px;margin-top:8px;background:#fff;color:var(--ink)}
+input.f:focus,select:focus,textarea:focus{outline:2px solid var(--mag);border-color:var(--mag)}
+input.f[aria-invalid=true]{border-color:var(--bad)}
+.ferr{color:var(--bad);font-size:13px;font-weight:600;margin:6px 0 0}
 .msg{position:fixed;left:12px;right:12px;top:12px;z-index:60;max-width:540px;margin:0 auto;padding:12px 14px;border-radius:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.18)}.msg.ok{background:#e7f6ec;color:#0d6e36}.msg.bad{background:#fdecec;color:var(--bad)}
 .empty{text-align:center;padding:26px 16px}.empty b{display:block;font-size:17px}.empty p{color:var(--mut);margin:6px 0 0}
 .nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:30}
@@ -59,68 +63,243 @@ select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;pad
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chip{font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;background:#eef0f4;color:#3a3c46}.chip.u{background:var(--mag2);color:#8a0049}.chip.c{background:var(--cashbg);color:var(--cash)}
 .route{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}.route div{display:flex;gap:10px}.route i{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:none;background:var(--ink)}.route i.d{background:var(--mag)}.route small{display:block;color:var(--mut);font-size:13px}
 .two{display:grid;grid-template-columns:1fr 2fr;gap:10px}.two .btn{margin-top:14px}
-.erow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line);gap:10px}.erow:first-child{border-top:0}.erow small{display:block;color:var(--mut);font-size:12px}.plus{color:var(--ok);font-weight:800;white-space:nowrap}
+.erow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line);gap:10px}.erow:first-of-type{border-top:0}.erow small{display:block;color:var(--mut);font-size:12px}.plus{color:var(--ok);font-weight:800;white-space:nowrap}
 .egrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.egrid div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}.egrid b{display:block;font-size:20px}.egrid span{font-size:12px;color:var(--mut)}
 .help ol{margin:8px 0 0;padding-left:20px}.help li{margin-bottom:8px}
 .demo{background:#fff4e5;color:#9a3412;border:1px solid #f6c48f;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:600;font-size:14px}
 .pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.kv:first-of-type{border-top:0}.kv span{color:var(--mut)}.kv b{text-align:right;overflow-wrap:anywhere}
+/* first screens: language, welcome, joining, login */
+.ob{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#fff;max-width:560px;margin:0 auto}
+.obh{background:var(--ink);color:#fff;padding:18px 18px 22px;display:flex;align-items:center;gap:12px}
+.obh .lg{width:44px;height:44px;border-radius:12px;background:var(--mag);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.obh b{display:block;font-size:17px}.obh small{color:#b9bac4;font-size:13px}
+.obb{padding:22px 18px;flex:1;display:flex;flex-direction:column}
+.obb h1{font-size:26px;line-height:1.2;margin:0 0 6px}.obb .sub{color:var(--mut);margin:0 0 18px}
+.lang{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:72px;border:2px solid var(--line);border-radius:16px;background:#fff;padding:12px 18px;margin-bottom:12px;cursor:pointer;text-align:left}
+.lang b{display:block;font-size:22px}.lang span{color:var(--mut);font-size:14px}.lang[aria-pressed=true]{border-color:var(--mag);background:#fff5fa}
+.lang i{width:24px;height:24px;border-radius:50%;border:2px solid #c9cbd3;flex:none}.lang[aria-pressed=true] i{border:7px solid var(--mag)}
+.hero{background:linear-gradient(160deg,#121216 0%,#2a0a1d 100%);color:#fff;border-radius:20px;padding:22px 18px;margin-bottom:18px}
+.hero h1{font-size:28px;margin:0 0 8px}.hero p{margin:0;color:#d9d9e0}
+.ben{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.ben:first-of-type{border-top:0}.ben i{width:42px;height:42px;border-radius:12px;background:var(--mag2);color:#8a0049;display:flex;align-items:center;justify-content:center;flex:none}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 6px}.bar span{height:6px;border-radius:3px;background:#e6e7ec}.bar span.on{background:var(--mag)}
+.stepl{font-size:13px;font-weight:700;color:var(--mag);margin:0 0 14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.opt{min-height:56px;border:2px solid var(--line);border-radius:14px;background:#fff;font-weight:700;cursor:pointer;padding:8px}.opt[aria-pressed=true]{border-color:var(--mag);background:#fff5fa;color:#8a0049}
+.pv{display:flex;align-items:center;gap:12px;margin-top:10px}.pv img{width:72px;height:72px;border-radius:12px;object-fit:cover;border:1px solid var(--line)}.pv.round img{border-radius:50%}
+.rules{background:#f7f7fa;border-radius:14px;padding:12px 14px 12px 32px;margin:12px 0}.rules li{margin-bottom:6px;font-size:14px}
+.chk{display:flex;gap:12px;align-items:flex-start;font-weight:600;cursor:pointer;margin-top:6px}.chk input{width:24px;height:24px;flex:none;accent-color:var(--mag);margin-top:1px}
+.obf{padding:12px 18px calc(18px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);position:sticky;bottom:0;display:flex;gap:10px}.obf .btn{margin:0}.obf .b-line{flex:0 0 32%}
+.bigic{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:10px auto 16px}
+.center{text-align:center}
+.linkb{border:0;background:none;color:var(--mag);font-weight:700;font-size:15px;cursor:pointer;padding:12px;margin-top:6px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<div id="ob" hidden></div>
+<div id="appv" hidden>
 <div class="hd">
- <div class="hrow"><div class="me"><div class="av" id="av">MP</div><div><b id="hName">MYPRINTINGO · Rider</b><small id="hSub">ડિલિવરી / Delivery</small></div></div>
-  <button class="ib" id="instBtn" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>App</button></div>
- <button class="onb" id="onBtn" aria-pressed="false"><span class="t"><span id="onT">ઓફલાઇન / You are OFFLINE</span><small id="onS">ઓર્ડર લેવા માટે દબાવો / Tap to start getting orders</small></span><span class="knob" aria-hidden="true"><i></i></span></button>
+ <div class="hrow"><div class="me"><div class="av" id="av">MP</div><div><b id="hName">MYPRINTINGO · Rider</b><small id="hSub">MYPRINTINGO</small></div></div>
+  <button class="ib" id="instBtn" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg><span data-t="install"></span></button></div>
+ <button class="onb" id="onBtn" aria-pressed="false"><span class="t"><span id="onT"></span><small id="onS"></small></span><span class="knob" aria-hidden="true"><i></i></span></button>
 </div>
-<div id="msg" role="status" aria-live="polite"></div>
 <main>
  <div id="demoNote"></div>
  <section id="tOrders">
-  <div class="card"><div class="sh"><h2>આજે / Today</h2><button class="linkb" data-tab="earn" style="border:0;background:none;color:var(--mag);font-weight:700;font-size:13px;cursor:pointer">Earnings</button></div>
-   <div class="stats"><div><b id="sEarn">₹0</b><span>કમાણી / Earned</span></div><div><b id="sDone">0</b><span>ડિલિવર / Delivered</span></div><div><b id="sOpen">0</b><span>ચાલુ / Open</span></div></div>
-   <div class="cashrow" id="cashRow" hidden><span>દુકાને આપવાની રોકડ / Cash to give the shop</span><b id="sCash">₹0</b></div>
-   <div class="loc"><span class="dot" id="locDot"></span><span>Live location · <span id="locTxt">બંધ / Off</span></span></div>
+  <div class="card"><div class="sh"><h2 data-t="today"></h2><button data-tab="earn" style="border:0;background:none;color:var(--mag);font-weight:700;font-size:13px;cursor:pointer" data-t="nav_earn"></button></div>
+   <div class="stats"><div><b id="sEarn">₹0</b><span data-t="earned"></span></div><div><b id="sDone">0</b><span data-t="delivered"></span></div><div><b id="sOpen">0</b><span data-t="open"></span></div></div>
+   <div class="cashrow" id="cashRow" hidden><span data-t="cashShop"></span><b id="sCash">₹0</b></div>
+   <div class="loc"><span class="dot" id="locDot"></span><span><span data-t="liveLoc"></span> · <span id="locTxt"></span></span></div>
   </div>
-  <div id="list"><p class="hint">Loading…</p></div>
+  <div id="list"><p class="hint">…</p></div>
  </section>
- <section id="tEarn" hidden><div id="earn"><p class="hint">Loading…</p></div></section>
- <section id="tHelp" hidden>
-  <div class="card help"><h2 style="font-size:16px;margin:0">કેવી રીતે વાપરવું? / How to use</h2><ol>
-   <li>કામ શરૂ કરો ત્યારે ઉપરનું <b>ઓનલાઇન</b> બટન દબાવો. લોકેશન અને નોટિફિકેશનની મંજૂરી આપો. / Tap the button at the top to go <b>online</b> and allow location and notifications.</li>
-   <li>નવો ઓર્ડર આવે એટલે ફોન વાગશે. સમય પૂરો થાય એ પહેલાં <b>સ્વીકારો</b>. / A new order rings the phone. Tap <b>Accept</b> before the time runs out.</li>
-   <li>દુકાનેથી પાર્સલ લો એટલે <b>ઓર્ડર લીધો</b> દબાવો. / Tap <b>Picked up</b> when you take the parcel.</li>
-   <li>Call, WhatsApp અને Google Maps થી ગ્રાહક સુધી પહોંચો, પછી <b>પહોંચી ગયો</b>. / Use Call, WhatsApp and Google Maps, then tap <b>Reached</b>.</li>
-   <li>ગ્રાહક પાસેથી 4 આંકડાનો કોડ લો, રોકડ કે UPI પસંદ કરો, ફોટો લો અને <b>ડિલિવર થયું</b>. / Take the 4-digit code, choose cash or UPI, take a photo, tap <b>Delivered</b>.</li>
-   <li>ગ્રાહક ન મળે તો <b>ડિલિવર ન થયું</b> દબાવી કારણ પસંદ કરો અને પાર્સલ દુકાને પાછું લાવો. / If you cannot deliver, choose a reason and bring the parcel back.</li>
-   <li>સાંજે બધી રોકડ દુકાને આપો. કામ પૂરું થાય એટલે <b>ઓફલાઇન</b> થાઓ. / Hand over the cash in the evening and go <b>offline</b> when you finish.</li>
-  </ol><p class="hint">આ લિંક કોઈને આપશો નહીં. / Do not share this link. Location is sent only while you are online.</p></div>
- </section>
+ <section id="tEarn" hidden><div id="earn"><p class="hint">…</p></div></section>
+ <section id="tAcc" hidden><div id="acc"></div></section>
 </main>
 <nav class="nav" aria-label="Rider app">
- <button data-tab="orders" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>ઓર્ડર / Orders</button>
- <button data-tab="earn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg>કમાણી / Earnings</button>
- <button data-tab="help"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>મદદ / Help</button>
+ <button data-tab="orders" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg><span data-t="nav_orders"></span></button>
+ <button data-tab="earn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg><span data-t="nav_earn"></span></button>
+ <button data-tab="acc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-t="nav_acc"></span></button>
 </nav>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
 <div id="ofr"></div>
 <script>
-/* The rider's own app. The secret link (?k=...) is the rider's key; the shop can make a new one any time.
-   The key is remembered on this phone, so the home-screen icon opens straight into the rider's orders. */
+/* ===== words in three languages: Gujarati, Hindi, English ===== */
+const T={
+ chooseLang:['તમારી ભાષા પસંદ કરો','अपनी भाषा चुनें','Choose your language'],langNote:['પછી પ્રોફાઇલમાંથી ગમે ત્યારે બદલી શકો.','बाद में प्रोफ़ाइल से कभी भी बदल सकते हैं।','You can change it any time from Profile.'],cont:['આગળ વધો','आगे बढ़ें','Continue'],
+ riderApp:['રાઇડર એપ','राइडर ऐप','Rider app'],
+ welT:['MYPRINTINGO સાથે ડિલિવરી કરો','MYPRINTINGO के साथ डिलीवरी करें','Deliver with MYPRINTINGO'],welS:['તમારા સમયે કામ કરો અને દરેક ડિલિવરીના પૈસા કમાઓ.','अपने समय पर काम करें और हर डिलीवरी पर कमाएं।','Work when you want and earn for every delivery.'],
+ ben1:['દરેક ડિલિવરીના ₹{0} થી શરૂ','हर डिलीवरी पर ₹{0} से शुरू','From ₹{0} for every delivery'],ben1s:['{0} km પછી દર km ના ₹{1} વધારે','{0} km के बाद हर km पर ₹{1} ज़्यादा','₹{1} more for every km after {0} km'],
+ ben2:['તમારા સમયે કામ','अपने समय पर काम','Work in your own time'],ben2s:['ઓનલાઇન થાઓ ત્યારે જ ઓર્ડર આવે','ऑनलाइन होने पर ही ऑर्डर आते हैं','Orders come only when you are online'],
+ ben3:['કમાણીનો પૂરો હિસાબ','कमाई का पूरा हिसाब','Every rupee in the app'],ben3s:['આજની, અઠવાડિયાની અને મહિનાની કમાણી','आज, हफ्ते और महीने की कमाई','Today, this week and this month'],
+ join:['રાઇડર તરીકે જોડાઓ','राइडर के रूप में जुड़ें','Join as a rider'],haveAcc:['હું રાઇડર છું, લૉગિન કરો','मैं पहले से राइडर हूँ, लॉगिन करें','I am already a rider, log in'],
+ closed:['હાલ નવા રાઇડર લેતા નથી. દુકાનનો સંપર્ક કરો.','अभी नए राइडर नहीं ले रहे। दुकान से संपर्क करें।','The shop is not taking new riders right now.'],
+ step:['પગલું {0} / 4','चरण {0} / 4','Step {0} of 4'],
+ s1T:['તમારો મોબાઇલ નંબર','आपका मोबाइल नंबर','Your mobile number'],s1S:['આ નંબર પર SMS કોડ આવશે.','इस नंबर पर SMS कोड आएगा।','We will send an SMS code to this number.'],s1Sn:['દુકાન આ નંબર પર તમને ફોન કરશે.','दुकान इस नंबर पर आपको फोन करेगी।','The shop will call you on this number.'],
+ mobile:['મોબાઇલ નંબર','मोबाइल नंबर','Mobile number'],sendCode:['કોડ મોકલો','कोड भेजें','Send code'],code6:['SMS માં આવેલો 6 આંકડાનો કોડ','SMS में आया 6 अंकों का कोड','6-digit code from the SMS'],resend:['કોડ ફરી મોકલો','कोड फिर से भेजें','Send the code again'],codeSent:['{0} પર કોડ મોકલ્યો','{0} पर कोड भेजा','Code sent to {0}'],
+ next:['આગળ','आगे','Next'],back:['પાછળ','पीछे','Back'],
+ s2T:['તમારી માહિતી','आपकी जानकारी','About you'],fullName:['પૂરું નામ (આધાર કાર્ડ પ્રમાણે)','पूरा नाम (आधार कार्ड के अनुसार)','Full name (as on Aadhaar)'],selfie:['તમારો ફોટો (સેલ્ફી)','आपकी फोटो (सेल्फी)','Your photo (selfie)'],selfieH:['ચહેરો સાફ દેખાય, ટોપી કે ચશ્મા વગર.','चेहरा साफ़ दिखे, टोपी या चश्मे के बिना।','Face clearly visible, no cap or dark glasses.'],
+ takePhoto:['ફોટો લો','फोटो लें','Take photo'],retake:['ફરી લો','फिर से लें','Retake'],area:['તમારો વિસ્તાર / શહેર','आपका इलाका / शहर','Your area / city'],emergency:['ઇમરજન્સી માટે ઘરના સભ્યનો નંબર (ઇચ્છા હોય તો)','इमरजेंसी के लिए घर के सदस्य का नंबर (वैकल्पिक)','Family member’s number for emergency (optional)'],
+ s3T:['વાહન અને દસ્તાવેજ','वाहन और दस्तावेज़','Vehicle and documents'],vehicle:['તમારું વાહન','आपका वाहन','Your vehicle'],v_bike:['બાઇક','बाइक','Motorcycle'],v_scooter:['સ્કૂટર','स्कूटर','Scooter'],v_ev:['ઇલેક્ટ્રિક સ્કૂટર','इलेक्ट्रिक स्कूटर','Electric scooter'],v_cycle:['સાયકલ','साइकिल','Cycle'],
+ vno:['વાહન નંબર','वाहन नंबर','Vehicle number'],dlno:['ડ્રાઇવિંગ લાઇસન્સ નંબર','ड्राइविंग लाइसेंस नंबर','Driving licence number'],dlph:['ડ્રાઇવિંગ લાઇસન્સનો ફોટો','ड्राइविंग लाइसेंस की फोटो','Photo of the driving licence'],idph:['આધાર કાર્ડ કે બીજા ઓળખપત્રનો ફોટો','आधार कार्ड या किसी पहचान पत्र की फोटो','Photo of Aadhaar or another ID card'],
+ idNote:['આ ફોટા ફક્ત દુકાન જોઈ શકે છે. આધારના પહેલા 8 આંકડા ઢાંકી શકો.','ये फोटो सिर्फ दुकान देख सकती है। आधार के पहले 8 अंक ढक सकते हैं।','Only the shop can see these photos. You may cover the first 8 digits of the Aadhaar.'],addPhoto:['ફોટો ઉમેરો','फोटो जोड़ें','Add photo'],
+ s4T:['પેમેન્ટ અને સમય','पेमेंट और समय','Payment and time'],upi:['તમારી કમાણી માટે UPI id (ઇચ્છા હોય તો)','कमाई के लिए आपका UPI id (वैकल्पिक)','Your UPI id for your pay (optional)'],shift:['ક્યારે કામ કરશો?','कब काम करेंगे?','When will you work?'],
+ sh_full:['આખો દિવસ','पूरा दिन','Full day'],sh_morning:['સવારે','सुबह','Mornings'],sh_evening:['સાંજે','शाम को','Evenings'],sh_weekend:['શનિ-રવિ','शनिवार-रविवार','Weekends'],
+ rulesT:['રાઇડરના નિયમો','राइडर के नियम','Rider rules'],
+ rules:[['ગ્રાહકનો 4 આંકડાનો કોડ લીધા પછી જ "ડિલિવર થયું" દબાવો.','લીધેલી રોકડ એ જ દિવસે દુકાને આપો.','હેલ્મેટ પહેરો અને ટ્રાફિકના નિયમો પાળો.','ગ્રાહક સાથે નમ્રતાથી વાત કરો. ગ્રાહકની માહિતી કોઈને આપશો નહીં.'],['ग्राहक का 4 अंकों का कोड लेने के बाद ही "डिलीवर हो गया" दबाएं।','ली हुई नकद उसी दिन दुकान को दें।','हेलमेट पहनें और ट्रैफिक नियमों का पालन करें।','ग्राहक से विनम्रता से बात करें। ग्राहक की जानकारी किसी को न दें।'],['Tap "Delivered" only after you take the customer’s 4-digit code.','Hand over the cash you collect to the shop the same day.','Wear a helmet and follow traffic rules.','Be polite to customers and never share their details.']],
+ agree:['હું આ નિયમો સાથે સહમત છું','मैं इन नियमों से सहमत हूँ','I agree to these rules'],submit:['અરજી મોકલો','आवेदन भेजें','Send application'],sending:['મોકલી રહ્યા છીએ…','भेज रहे हैं…','Sending…'],
+ waitT:['તમારી અરજી મળી ગઈ','आपका आवेदन मिल गया','Application received'],waitS:['દુકાન તમારા દસ્તાવેજ જોઈને ફોન કરશે. મંજૂરી મળશે એટલે આ એપ જાતે ખુલી જશે.','दुकान आपके दस्तावेज़ देखकर फोन करेगी। मंजूरी मिलते ही यह ऐप अपने आप खुल जाएगा।','The shop will check your documents and call you. This app opens by itself when you are approved.'],checkNow:['હમણાં તપાસો','अभी देखें','Check now'],
+ okT:['અભિનંદન! તમે MYPRINTINGO રાઇડર છો','बधाई हो! आप MYPRINTINGO राइडर हैं','Congratulations! You are a MYPRINTINGO rider'],okS:['ઓનલાઇન થાઓ અને પહેલો ઓર્ડર લો.','ऑनलाइन हों और पहला ऑर्डर लें।','Go online and take your first order.'],start:['શરૂ કરો','शुरू करें','Start'],
+ rejT:['અરજી મંજૂર ન થઈ','आवेदन मंजूर नहीं हुआ','Application not approved'],reason:['કારણ','कारण','Reason'],again:['ફરી અરજી કરો','फिर से आवेदन करें','Apply again'],
+ loginT:['રાઇડર લૉગિન','राइडर लॉगिन','Rider login'],loginS:['તમારો રાઇડર નંબર લખો. SMS માં કોડ આવશે.','अपना राइडर नंबर लिखें। SMS में कोड आएगा।','Type your rider number. You will get an SMS code.'],login:['લૉગિન','लॉगिन','Log in'],
+ noOtpLogin:['SMS થી લૉગિન હજુ ચાલુ નથી. દુકાનને WhatsApp પર તમારી એપ લિંક મોકલવા કહો.','SMS से लॉगिन अभी चालू नहीं है। दुकान से WhatsApp पर अपना ऐप लिंक भेजने को कहें।','Login by SMS is not on yet. Ask the shop to send your app link on WhatsApp.'],
+ eMobile:['10 આંકડાનો મોબાઇલ નંબર લખો.','10 अंकों का मोबाइल नंबर लिखें।','Type a 10-digit mobile number.'],eCode:['SMS નો 6 આંકડાનો કોડ લખો.','SMS का 6 अंकों का कोड लिखें।','Type the 6-digit code from the SMS.'],eName:['પૂરું નામ લખો.','पूरा नाम लिखें।','Type your full name.'],eSelfie:['તમારો ફોટો લો.','अपनी फोटो लें।','Take your photo.'],eArea:['તમારો વિસ્તાર લખો.','अपना इलाका लिखें।','Type your area.'],
+ eEm:['બીજા વ્યક્તિનો 10 આંકડાનો નંબર લખો.','किसी दूसरे व्यक्ति का 10 अंकों का नंबर लिखें।','Type another person’s 10-digit number.'],eVeh:['તમારું વાહન પસંદ કરો.','अपना वाहन चुनें।','Choose your vehicle.'],eVno:['વાહન નંબર લખો, જેમ કે GJ13AB1234.','वाहन नंबर लिखें, जैसे GJ13AB1234।','Type the vehicle number, like GJ13AB1234.'],eDl:['લાઇસન્સ નંબર લખો, જેમ કે GJ1320190012345.','लाइसेंस नंबर लिखें, जैसे GJ1320190012345।','Type the licence number, like GJ1320190012345.'],
+ eDlph:['લાઇસન્સનો ફોટો ઉમેરો.','लाइसेंस की फोटो जोड़ें।','Add the licence photo.'],eId:['ઓળખપત્રનો ફોટો ઉમેરો.','पहचान पत्र की फोटो जोड़ें।','Add the ID card photo.'],eUpi:['સાચો UPI id લખો (જેમ કે name@okaxis), અથવા ખાલી રાખો.','सही UPI id लिखें (जैसे name@okaxis), या खाली छोड़ें।','Type a correct UPI id (like name@okaxis), or leave it empty.'],eAgree:['નિયમો સાથે સહમત હો તો ટિક કરો.','नियमों से सहमत हों तो टिक करें।','Tick the box to agree to the rules.'],
+ offT:['તમે ઓફલાઇન છો','आप ऑफलाइन हैं','You are OFFLINE'],onT:['તમે ઓનલાઇન છો','आप ऑनलाइन हैं','You are ONLINE'],offS:['ઓર્ડર લેવા માટે દબાવો','ऑर्डर लेने के लिए दबाएं','Tap to start getting orders'],onS:['નવા ઓર્ડર આ ફોન પર વાગશે','नए ऑर्डर इस फोन पर बजेंगे','New orders will ring on this phone'],
+ today:['આજે','आज','Today'],earned:['કમાણી','कमाई','Earned'],delivered:['ડિલિવર','डिलीवर','Delivered'],open:['ચાલુ','चालू','Open'],cashShop:['દુકાને આપવાની રોકડ','दुकान को देनी वाली नकद','Cash to give the shop'],
+ liveLoc:['લાઇવ લોકેશન','लाइव लोकेशन','Live location'],locOn:['ચાલુ','चालू','On'],locOff:['બંધ','बंद','Off'],locNo:['મંજૂરી નથી','अनुमति नहीं','Not allowed'],
+ waitO:['ઓર્ડરની રાહ જુઓ છો…','ऑर्डर का इंतज़ार…','Waiting for orders…'],waitOs:['નવો ઓર્ડર આવશે એટલે ફોન વાગશે.','नया ऑर्डर आते ही फोन बजेगा।','The phone will ring when an order comes.'],noO:['હાલ કોઈ ઓર્ડર નથી','अभी कोई ऑर्डर नहीं','No orders right now'],goOn:['ઉપરનું બટન દબાવી ઓનલાઇન થાઓ.','ऊपर का बटन दबाकर ऑनलाइन हों।','Go online with the button at the top.'],
+ st_reached:['પહોંચી ગયા','पहुँच गए','Reached'],st_way:['રસ્તામાં','रास्ते में','On the way'],st_ready:['તૈયાર, લઈ જાઓ','तैयार, ले जाएं','Ready to pick'],st_making:['બની રહ્યું છે','बन रहा है','Being made'],
+ collect:['રોકડ લો','नकद लें','Collect'],toCollect:['લેવાના થશે','लेने होंगे','To collect'],cashTaken:['રોકડ લીધા','नकद लिए','Cash taken'],paidUpi:['UPI થી ચૂકવ્યા','UPI से दिए','Paid by UPI'],paidOnline:['ઓનલાઇન પેમેન્ટ થઈ ગયું. પૈસા લેવાના નથી.','ऑनलाइन पेमेंट हो गया। पैसे नहीं लेने हैं।','Paid online, take no money.'],
+ pcs:['{0} નંગ','{0} पीस','{0} pcs'],kmFrom:['સ્ટુડિયોથી આશરે {0} km','स्टूडियो से लगभग {0} km','about {0} km from studio'],youEarn:['તમારી કમાણી','आपकी कमाई','you earn'],
+ call:['કૉલ','कॉल','Call'],toStudio:['સ્ટુડિયો','स्टूडियो','To studio'],gmaps:['Google Maps','Google Maps','Google Maps'],
+ pickedUp:['ઓર્ડર લીધો','ऑर्डर लिया','Picked up'],pickH:['સ્ટુડિયોમાંથી પાર્સલ લો પછી દબાવો.','स्टूडियो से पार्सल लेने के बाद दबाएं।','Tap after you take the parcel from the studio.'],reachedB:['ગ્રાહક પાસે પહોંચી ગયો','ग्राहक के पास पहुँच गया','Reached customer'],
+ codeL:['ગ્રાહકનો 4 આંકડાનો કોડ','ग्राहक का 4 अंकों का कोड','Customer’s 4-digit code'],codeH:['ગ્રાહકને ઓર્ડર પેજ પર આ કોડ મળે છે.','ग्राहक को ऑर्डर पेज पर यह कोड मिलता है।','The customer has this code on their order page.'],
+ parcelPh:['પાર્સલનો ફોટો લો','पार्सल की फोटो लें','Photo of the parcel'],photoTaken:['ફોટો લીધો','फोटो ली','Photo taken'],optional:['(ઇચ્છા હોય તો)','(वैकल्पिक)','(optional)'],
+ deliveredB:['ડિલિવર થયું','डिलीवर हो गया','Delivered'],couldNot:['ડિલિવર ન થયું?','डिलीवर नहीं हुआ?','Could not deliver?'],chooseR:['કારણ પસંદ કરો','कारण चुनें','Choose a reason'],
+ r_away:['ગ્રાહક ઘરે નથી','ग्राहक घर पर नहीं','Customer not available'],r_phone:['ફોન નથી ઉપાડતા','फोन नहीं उठा रहे','Not picking up the phone'],r_address:['સરનામું મળતું નથી','पता नहीं मिल रहा','Address not found'],r_refused:['ગ્રાહકે ના પાડી','ग्राहक ने मना किया','Customer refused'],r_later:['બીજા સમયે આપવાનું','दूसरे समय देना है','Asked for another time'],r_other:['બીજું','अन्य','Other'],
+ noteOpt:['નોંધ (ઇચ્છા હોય તો)','नोट (वैकल्पिक)','Note (optional)'],bringBack:['દુકાને પાછું લાવું છું','दुकान पर वापस ला रहा हूँ','Bringing it back'],
+ scanPay:['ગ્રાહકને સ્કેન કરાવો અને {0} ચૂકવવા કહો','ग्राहक से स्कैन कराएं और {0} देने को कहें','Customer scans and pays {0}'],upiCheck:['ગ્રાહકના ફોનમાં "Payment successful" જોઈને જ આગળ વધો.','ग्राहक के फोन में "Payment successful" देखकर ही आगे बढ़ें।','Go ahead only after you see "Payment successful" on the customer’s phone.'],upiAsk:['આ UPI id પર {0} મોકલવા કહો','इस UPI id पर {0} भेजने को कहें','Ask the customer to pay {0} to this UPI id'],
+ newO:['નવો ઓર્ડર · NEW ORDER','नया ऑर्डर · NEW ORDER','NEW ORDER'],earnX:['કમાણી {0}','कमाई {0}','Earn {0}'],urgent30:['URGENT · 30 મિનિટ','URGENT · 30 मिनट','URGENT · 30 min'],collectX:['રોકડ લેવાની {0}','नकद लेना {0}','Collect {0}'],paidOn:['ઓનલાઇન ચૂકવેલ','ऑनलाइन भुगतान','Paid online'],
+ pickup:['પિકઅપ · MYPRINTINGO સ્ટુડિયો','पिकअप · MYPRINTINGO स्टूडियो','Pickup · MYPRINTINGO studio'],fromYou:['તમારાથી {0} km','आपसे {0} km','{0} km from you'],drop:['ડ્રોપ','ड्रॉप','Drop'],customer:['ગ્રાહક','ग्राहक','Customer'],aboutKm:['આશરે {0} km','लगभग {0} km','about {0} km'],
+ skip:['છોડો','छोड़ें','Skip'],accept:['સ્વીકારો','स्वीकार करें','Accept'],nextRider:['સમયમાં ન સ્વીકારો તો ઓર્ડર બીજા રાઇડરને જશે.','समय पर स्वीकार न करें तो ऑर्डर दूसरे राइडर को जाएगा।','If you do not accept in time, it goes to the next rider.'],
+ timeOver:['સમય પૂરો. ઓર્ડર બીજા રાઇડરને ગયો.','समय खत्म। ऑर्डर दूसरे राइडर को गया।','Time over, the order went to another rider.'],yours:['ઓર્ડર તમારો! સ્ટુડિયો જાઓ.','ऑर्डर आपका! स्टूडियो जाएं।','The order is yours. Go to the studio.'],
+ safe:['ઓર્ડર લીધો. સાચવીને જજો!','ऑर्डर लिया। सावधानी से जाएं!','Picked up. Have a safe ride.'],custKnows:['ગ્રાહકને જાણ થઈ. કોડ માગો.','ग्राहक को पता चल गया। कोड मांगें।','The customer knows you are here. Ask for the code.'],
+ typeCode:['ગ્રાહકનો 4 આંકડાનો કોડ લખો.','ग्राहक का 4 अंकों का कोड लिखें।','Type the 4-digit code from the customer.'],needPhoto:['પાર્સલનો ફોટો લો.','पार्सल की फोटो लें।','Please take a photo of the parcel.'],
+ howPaid:['{0} કેવી રીતે લીધા? રોકડ કે UPI દબાવો.','{0} कैसे लिए? नकद या UPI दबाएं।','How did you get {0}? Tap cash or UPI.'],doneMsg:['ડિલિવર થઈ ગયું. તમારી કમાણી {0}.','डिलीवर हो गया। आपकी कमाई {0}।','Delivered. You earned {0}.'],
+ shopKnows:['દુકાનને જાણ થઈ ગઈ. પાર્સલ પાછું લાવો.','दुकान को बता दिया। पार्सल वापस लाएं।','The shop knows. Please bring the parcel back.'],onMsg:['તમે ઓનલાઇન છો. આ એપ ખુલ્લી રાખો.','आप ऑनलाइन हैं। यह ऐप खुला रखें।','You are online. Keep this app open.'],offMsg:['તમે ઓફલાઇન છો.','आप ऑफलाइन हैं।','You are offline.'],
+ allowLoc:['આ એપને લોકેશનની મંજૂરી આપો.','इस ऐप को लोकेशन की अनुमति दें।','Please allow location for this app.'],noLocPhone:['આ ફોન લોકેશન આપી શકતો નથી.','यह फोन लोकेशन नहीं दे सकता।','This phone cannot share location.'],
+ nav_orders:['ઓર્ડર','ऑर्डर','Orders'],nav_earn:['કમાણી','कमाई','Earnings'],nav_acc:['પ્રોફાઇલ','प्रोफ़ाइल','Profile'],install:['એપ','ऐप','App'],
+ e_week:['7 દિવસ','7 दिन','7 days'],e_month:['આ મહિને','इस महीने','This month'],deliveries:['{0} ડિલિવરી','{0} डिलीवरी','{0} deliveries'],toPay:['દુકાન પાસેથી લેવાના બાકી','दुकान से मिलने बाकी','Still to be paid to you'],toPayS:['દુકાન ચૂકવે એટલે અહીં શૂન્ય થશે.','दुकान भुगतान करेगी तो यहाँ शून्य होगा।','Becomes zero when the shop pays you.'],
+ lastD:['છેલ્લી ડિલિવરી','पिछली डिलीवरी','Last deliveries'],noD:['હજુ કોઈ ડિલિવરી નથી.','अभी कोई डिलीवरी नहीं।','No deliveries yet.'],cashW:['રોકડ','नकद','cash'],paidW:['ચૂકવેલ','भुगतान हुआ','paid'],
+ lang:['ભાષા','भाषा','Language'],myD:['મારી માહિતી','मेरी जानकारी','My details'],payTo:['કમાણી આ UPI પર','कमाई इस UPI पर','Pay goes to UPI'],workT:['કામનો સમય','काम का समय','Work time'],
+ howTo:['કેવી રીતે વાપરવું?','कैसे इस्तेमाल करें?','How to use'],
+ help:[['કામ શરૂ કરો ત્યારે ઉપરનું ઓનલાઇન બટન દબાવો. લોકેશન અને નોટિફિકેશનની મંજૂરી આપો.','નવો ઓર્ડર આવે એટલે ફોન વાગશે. સમય પૂરો થાય એ પહેલાં "સ્વીકારો" દબાવો.','સ્ટુડિયોમાંથી પાર્સલ લો એટલે "ઓર્ડર લીધો" દબાવો.','કૉલ, WhatsApp અને Google Maps થી ગ્રાહક સુધી પહોંચો, પછી "પહોંચી ગયો".','ગ્રાહક પાસેથી 4 આંકડાનો કોડ લો, રોકડ કે UPI પસંદ કરો, ફોટો લો અને "ડિલિવર થયું".','ગ્રાહક ન મળે તો "ડિલિવર ન થયું?" માં કારણ પસંદ કરો અને પાર્સલ પાછું લાવો.','સાંજે બધી રોકડ દુકાને આપો. કામ પૂરું થાય એટલે ઓફલાઇન થાઓ.'],['काम शुरू करते समय ऊपर का ऑनलाइन बटन दबाएं। लोकेशन और नोटिफिकेशन की अनुमति दें।','नया ऑर्डर आते ही फोन बजेगा। समय खत्म होने से पहले "स्वीकार करें" दबाएं।','स्टूडियो से पार्सल लेने पर "ऑर्डर लिया" दबाएं।','कॉल, WhatsApp और Google Maps से ग्राहक तक पहुँचें, फिर "पहुँच गया"।','ग्राहक से 4 अंकों का कोड लें, नकद या UPI चुनें, फोटो लें और "डिलीवर हो गया"।','ग्राहक न मिले तो "डिलीवर नहीं हुआ?" में कारण चुनें और पार्सल वापस लाएं।','शाम को सारी नकद दुकान को दें। काम खत्म होने पर ऑफलाइन हों।'],['When you start work, tap the online button at the top. Allow location and notifications.','A new order rings the phone. Tap "Accept" before the time runs out.','Tap "Picked up" when you take the parcel from the studio.','Use Call, WhatsApp and Google Maps to reach the customer, then tap "Reached".','Take the 4-digit code from the customer, choose cash or UPI, take a photo and tap "Delivered".','If you cannot deliver, choose a reason under "Could not deliver?" and bring the parcel back.','Hand over all cash in the evening. Go offline when you finish.']],
+ dontShare:['આ એપ બીજાને આપશો નહીં. ઓનલાઇન હો ત્યારે જ લોકેશન જાય છે.','यह ऐप किसी और को न दें। ऑनलाइन होने पर ही लोकेशन जाती है।','Do not share this app. Location is sent only while you are online.'],
+ logout:['આ ફોન પરથી લૉગઆઉટ','इस फोन से लॉगआउट','Log out from this phone'],logout2:['લૉગઆઉટ માટે ફરી દબાવો','लॉगआउट के लिए फिर दबाएं','Tap again to log out'],relogin:['ફરી લૉગિન કરો','फिर से लॉगिन करें','Log in again'],
+ ios:['Safari માં Share દબાવી "Add to Home Screen" પસંદ કરો.','Safari में Share दबाकर "Add to Home Screen" चुनें।','In Safari tap Share, then "Add to Home Screen".'],
+ net:['દુકાન સુધી પહોંચી શક્યા નહીં. ઇન્ટરનેટ તપાસો.','दुकान तक नहीं पहुँच पाए। इंटरनेट देखें।','Could not reach the shop. Check the internet.'],
+ demo:['નમૂનો: રાઇડરની એપ કેવી દેખાશે. ઓનલાઇન થાઓ એટલે થોડી વારમાં નવો ઓર્ડર આવશે. ડિલિવરી કોડ 1234.','नमूना: राइडर का ऐप कैसा दिखेगा। ऑनलाइन होने पर थोड़ी देर में नया ऑर्डर आएगा। डिलीवरी कोड 1234।','Sample of the rider app. Go online and an order arrives in a few seconds. Delivery code 1234.'],
+ demoJoin:['નમૂનો: અરજી ક્યાંય મોકલાતી નથી. કોડ 123456.','नमूना: आवेदन कहीं नहीं भेजा जाता। कोड 123456।','Sample: nothing is sent. Code 123456.']
+};
+const LN=['gu','hi','en'];let LANG='';try{LANG=localStorage.getItem('mp_rider_lang')||''}catch(e){}
+const t=(k,...a)=>{const v=T[k];let s=v?(v[Math.max(0,LN.indexOf(LANG))]||v[2]):k;if(typeof s==='string')a.forEach((x,i)=>{s=s.split('{'+i+'}').join(x)});return s};
+function applyLang(){document.documentElement.lang=LANG||'gu';document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=t(e.dataset.t)})}
+
+/* ===== basics ===== */
 const Q=new URLSearchParams(location.search);
-let K=Q.get('k')||'';try{if(K)localStorage.setItem('mp_rider_k',K);else K=localStorage.getItem('mp_rider_k')||''}catch(e){}
-const DEMO=window.RIDER_DEMO||Q.has('demo');
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return ''}};
+let K=Q.get('k')||'';if(K)ls('mp_rider_k',K);else K=ls('mp_rider_k');
+const DEMO=window.RIDER_DEMO||Q.has('demo'),DEMOJOIN=Q.get('demo')==='join';
+if(DEMO)K='';
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const ini=n=>String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'MP';
-const tm=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-let msgT=null;const say=(t,bad)=>{clearTimeout(msgT);$('msg').innerHTML=t?`<div class="msg ${bad?'bad':'ok'}">${esc(t)}</div>`:'';if(t)msgT=setTimeout(()=>{$('msg').innerHTML=''},bad?7000:4000)};
+const tm=x=>new Date(x).toLocaleString(LANG==='en'?'en-IN':LANG==='hi'?'hi-IN':'gu-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let msgT=null;const say=(x,bad)=>{clearTimeout(msgT);$('msg').innerHTML=x?`<div class="msg ${bad?'bad':'ok'}">${esc(x)}</div>`:'';if(x)msgT=setTimeout(()=>{$('msg').innerHTML=''},bad?7000:4000)};
 const I={call:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg>',
  wa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 01-9 8.4 8.5 8.5 0 01-4-1L3 20l1.1-4.6A8.4 8.4 0 1121 11.5z"/></svg>',
  nav:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>',
- cam:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>'};
+ cam:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+ rupee:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 4h12M6 9h12M14 20L7 13h3a4 4 0 000-9"/></svg>',
+ clock:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ chart:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ ok:'<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+ wait:'<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ x:'<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+async function shrink(file,max){try{const b=await createImageBitmap(file),k=Math.min(1,(max||1600)/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',.85))}catch(e){return file}}
+async function post(path,body,form){const r=await fetch(path,form?{method:'POST',body:form}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const e=new Error((j&&j.error)||t('net'));e.field=j&&j.field;e.code=j&&j.code;throw e}return j}
+async function getj(path){const r=await fetch(path);let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const e=new Error((j&&j.error)||t('net'));e.code=j&&j.code;throw e}return j}
 
-/* ---- sample data, only for the preview (no shop server) ---- */
-const S={rider:{name:'Raju (sample)',vehicle:'Activa',online:false},today:{delivered:3,earned:90},cash:{orders:1,amount:240},code:'1234',
+/* ===== first screens: language → welcome → join (4 steps) or login ===== */
+let JI=null;const J={step:1,mobile:'',code:'',sent:false,name:'',area:'',emergency:'',vehicleType:'',vehicleNo:'',dlNo:'',upi:'',shift:'full',agree:false,files:{}};
+const head=()=>`<div class="obh"><div class="lg">MP</div><div><b>MYPRINTINGO</b><small>${esc(t('riderApp'))}</small></div></div>`;
+function ob(html){document.body.classList.remove('app');$('appv').hidden=true;$('ob').hidden=false;$('ob').innerHTML=`<div class="ob">${head()}${html}</div>`;scrollTo({top:0})}
+function showLang(after){let pick=LANG||'gu';
+ const draw=()=>ob(`<div class="obb"><h1>${esc(T.chooseLang[0])}<br><span style="font-size:20px;color:var(--mut)">${esc(T.chooseLang[1])} · ${esc(T.chooseLang[2])}</span></h1><p class="sub">${esc(t('langNote'))}</p>
+  ${[['gu','ગુજરાતી','Gujarati'],['hi','हिंदी','Hindi'],['en','English','English']].map(([c,n,e])=>`<button class="lang" data-lang="${c}" aria-pressed="${pick===c}"><span><b>${n}</b><span>${e}</span></span><i></i></button>`).join('')}</div>
+  <div class="obf"><button class="btn b-mag" id="lgGo">${esc(T.cont[LN.indexOf(pick)])}</button></div>`);
+ draw();$('ob').onclick=e=>{const b=e.target.closest('[data-lang]');if(b){pick=b.dataset.lang;draw();return}if(e.target.closest('#lgGo')){LANG=pick;ls('mp_rider_lang',LANG);applyLang();if(K&&!DEMO)post('/api/rider/lang',{k:K,lang:LANG}).catch(()=>{});(after||boot)()}}}
+async function showWelcome(){
+ if(!JI){try{JI=DEMO?{signup:true,otp:true,pay:{base:25,freeKm:3,perKm:5}}:await getj('/api/rider/join-info')}catch(e){JI={signup:true,otp:false,pay:{base:25,freeKm:3,perKm:5}}}}
+ const p=JI.pay||{};
+ ob(`<div class="obb"><div class="hero"><h1>${esc(t('welT'))}</h1><p>${esc(t('welS'))}</p></div>
+  <div class="ben"><i>${I.rupee}</i><span><b>${esc(t('ben1',p.base))}</b><br><small class="hint" style="font-size:13px">${esc(p.perKm?t('ben1s',p.freeKm,p.perKm):'')}</small></span></div>
+  <div class="ben"><i>${I.clock}</i><span><b>${esc(t('ben2'))}</b><br><small class="hint" style="font-size:13px">${esc(t('ben2s'))}</small></span></div>
+  <div class="ben"><i>${I.chart}</i><span><b>${esc(t('ben3'))}</b><br><small class="hint" style="font-size:13px">${esc(t('ben3s'))}</small></span></div>
+  ${JI.signup?'':`<p class="ferr">${esc(t('closed'))}</p>`}
+  <button class="btn b-mag" id="wJoin"${JI.signup?'':' disabled'}>${esc(t('join'))}</button>
+  <button class="btn b-line" id="wLogin">${esc(t('haveAcc'))}</button>
+  <button class="linkb" id="wLang">${esc(t('lang'))}: ${LANG==='hi'?'हिंदी':LANG==='en'?'English':'ગુજરાતી'}</button></div>`);
+ $('wJoin').onclick=()=>{J.step=1;showJoin()};$('wLogin').onclick=showLogin;$('wLang').onclick=()=>showLang(showWelcome)}
+const bar=n=>`<div class="bar">${[1,2,3,4].map(i=>`<span class="${i<=n?'on':''}"></span>`).join('')}</div><p class="stepl">${esc(t('step',n))}</p>`;
+const fld=(id,label,val,o={})=>`<label class="l" for="${id}">${esc(label)}</label><input class="f" id="${id}" value="${esc(val)}"${o.type?` type="${o.type}"`:''}${o.im?` inputmode="${o.im}"`:''}${o.max?` maxlength="${o.max}"`:''}${o.ac?` autocomplete="${o.ac}"`:''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.up?' style="text-transform:uppercase"':''}><p class="ferr" id="${id}_e" hidden></p>`;
+const photoF=(k,label,cap,o={})=>{const f=J.files[k];return `<label class="l">${esc(label)}</label><div class="pv${o.round?' round':''}">${f?`<img src="${URL.createObjectURL(f)}" alt="">`:''}<label class="photo${f?' has':''}" style="flex:1;margin:0">${I.cam}<span>${esc(f?t('retake'):o.selfie?t('takePhoto'):t('addPhoto'))}</span><input type="file" accept="image/*" capture="${cap}" data-jf="${k}" aria-label="${esc(label)}"></label></div>${o.hint?`<p class="hint">${esc(o.hint)}</p>`:''}<p class="ferr" id="f_${k}_e" hidden></p>`};
+document.addEventListener('input',e=>{const i=e.target;if(i.classList&&i.classList.contains('f')){i.removeAttribute('aria-invalid');const x=$(i.id+'_e');if(x)x.hidden=true}});
+function ferr(id,msg){const e=$(id+'_e');if(e){e.textContent=msg;e.hidden=false}const i=$(id);if(i){i.setAttribute('aria-invalid','true');i.focus()}return false}
+function save(){['mobile','code','name','area','emergency','vehicleNo','dlNo','upi'].forEach(k=>{const e=$('j_'+k);if(e)J[k]=e.value.trim()})}
+const MOB=/^[6-9]\d{9}$/;const clean=m=>String(m||'').replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');
+function showJoin(){const n=J.step,otp=JI&&JI.otp;let body='';
+ if(n===1)body=`<h1>${esc(t('s1T'))}</h1><p class="sub">${esc(otp?t('s1S'):t('s1Sn'))}</p>${fld('j_mobile',t('mobile'),J.mobile,{type:'tel',im:'numeric',max:14,ac:'tel'})}
+  ${otp&&J.sent?`${fld('j_code',t('code6'),J.code,{im:'numeric',max:6,ac:'one-time-code'})}<p class="hint">${esc(t('codeSent',J.mobile))}</p><button class="linkb" id="jRe" style="padding-left:0">${esc(t('resend'))}</button>`:''}`;
+ if(n===2)body=`<h1>${esc(t('s2T'))}</h1>${fld('j_name',t('fullName'),J.name,{max:60,ac:'name'})}${photoF('selfie',t('selfie'),'user',{round:1,selfie:1,hint:t('selfieH')})}${fld('j_area',t('area'),J.area,{max:80,ph:'Surendranagar'})}${fld('j_emergency',t('emergency'),J.emergency,{type:'tel',im:'numeric',max:14})}`;
+ if(n===3){const cy=J.vehicleType==='cycle';body=`<h1>${esc(t('s3T'))}</h1><label class="l">${esc(t('vehicle'))}</label><div class="opts" role="group">${['bike','scooter','ev','cycle'].map(v=>`<button type="button" class="opt" data-veh="${v}" aria-pressed="${J.vehicleType===v}">${esc(t('v_'+v))}</button>`).join('')}</div><p class="ferr" id="j_veh_e" hidden></p>
+  ${cy?'':fld('j_vehicleNo',t('vno'),J.vehicleNo,{max:14,ph:'GJ13AB1234',up:1})+fld('j_dlNo',t('dlno'),J.dlNo,{max:20,ph:'GJ1320190012345',up:1})+photoF('dl',t('dlph'),'environment')}
+  ${photoF('idproof',t('idph'),'environment',{hint:t('idNote')})}`}
+ if(n===4)body=`<h1>${esc(t('s4T'))}</h1>${fld('j_upi',t('upi'),J.upi,{max:100,ph:'name@okaxis',ac:'off'})}<label class="l">${esc(t('shift'))}</label><div class="opts" role="group">${['full','morning','evening','weekend'].map(v=>`<button type="button" class="opt" data-shift="${v}" aria-pressed="${J.shift===v}">${esc(t('sh_'+v))}</button>`).join('')}</div>
+  <label class="l">${esc(t('rulesT'))}</label><ol class="rules">${t('rules').map(x=>`<li>${esc(x)}</li>`).join('')}</ol><label class="chk"><input type="checkbox" id="j_agree"${J.agree?' checked':''}><span>${esc(t('agree'))}</span></label><p class="ferr" id="j_agree_e" hidden></p>`;
+ ob(`<div class="obb">${bar(n)}${DEMOJOIN?`<div class="demo">${esc(t('demoJoin'))}</div>`:''}${body}</div><div class="obf"><button class="btn b-line" id="jBack">${esc(t('back'))}</button><button class="btn b-mag" id="jNext">${esc(n===1&&otp&&!J.sent?t('sendCode'):n===4?t('submit'):t('next'))}</button></div>`);
+ $('jBack').onclick=()=>{save();if(n===1)showWelcome();else{J.step--;showJoin()}};
+ $('jNext').onclick=()=>joinNext();
+ const re=$('jRe');if(re)re.onclick=async()=>{try{await sendCode('rider');say(t('codeSent',J.mobile))}catch(e){say(e.message,1)}};
+ $('ob').onclick=e=>{const v=e.target.closest('[data-veh]');if(v){save();J.vehicleType=v.dataset.veh;showJoin();return}const s=e.target.closest('[data-shift]');if(s){save();J.shift=s.dataset.shift;document.querySelectorAll('[data-shift]').forEach(b=>b.setAttribute('aria-pressed',String(b===s)))}};
+ $('ob').onchange=async e=>{const f=e.target.closest('[data-jf]');if(f&&f.files[0]){save();J.files[f.dataset.jf]=await shrink(f.files[0],f.dataset.jf==='selfie'?900:1800);showJoin()}const a=e.target.closest('#j_agree');if(a){J.agree=a.checked;if(a.checked)$('j_agree_e').hidden=true}};
+ const first=document.querySelector('.obb input.f');if(first&&!first.value)first.focus()}
+async function sendCode(purpose){if(DEMO){J.sent=true;return}await post('/api/otp/send',{mobile:J.mobile,purpose})}
+async function joinNext(){save();const n=J.step,otp=JI&&JI.otp,go=$('jNext');
+ if(n===1){J.mobile=clean(J.mobile);if(!MOB.test(J.mobile))return ferr('j_mobile',t('eMobile'));
+  if(otp&&!J.sent){go.disabled=true;try{await sendCode('rider');J.sent=true;showJoin()}catch(e){go.disabled=false;ferr('j_mobile',e.message)}return}
+  if(otp&&!/^\d{6}$/.test(J.code))return ferr('j_code',t('eCode'))}
+ if(n===2){if(J.name.length<3)return ferr('j_name',t('eName'));if(!J.files.selfie){$('f_selfie_e').textContent=t('eSelfie');$('f_selfie_e').hidden=false;return}if(J.area.length<2)return ferr('j_area',t('eArea'));const em=clean(J.emergency);if(J.emergency&&(!MOB.test(em)||em===J.mobile))return ferr('j_emergency',t('eEm'))}
+ if(n===3){if(!J.vehicleType){$('j_veh_e').textContent=t('eVeh');$('j_veh_e').hidden=false;return}
+  if(J.vehicleType!=='cycle'){J.vehicleNo=J.vehicleNo.toUpperCase().replace(/[^A-Z0-9]/g,'');J.dlNo=J.dlNo.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{3,4}$/.test(J.vehicleNo))return ferr('j_vehicleNo',t('eVno'));if(!/^[A-Z]{2}\d{2}[A-Z0-9]{9,13}$/.test(J.dlNo))return ferr('j_dlNo',t('eDl'));if(!J.files.dl){$('f_dl_e').textContent=t('eDlph');$('f_dl_e').hidden=false;return}}
+  if(!J.files.idproof){$('f_idproof_e').textContent=t('eId');$('f_idproof_e').hidden=false;return}}
+ if(n===4){if(J.upi&&!/^[\w.\-]{2,60}@[a-zA-Z][\w.\-]{1,40}$/.test(J.upi))return ferr('j_upi',t('eUpi'));J.agree=$('j_agree').checked;if(!J.agree){$('j_agree_e').textContent=t('eAgree');$('j_agree_e').hidden=false;return}
+  go.disabled=true;go.textContent=t('sending');
+  try{let app='demo';if(!DEMO){const fd=new FormData();['mobile','code','name','area','emergency','vehicleType','vehicleNo','dlNo','upi','shift'].forEach(k=>fd.append(k,J[k]||''));fd.append('lang',LANG);fd.append('agree','true');for(const k of ['selfie','dl','idproof'])if(J.files[k]&&(k!=='dl'||J.vehicleType!=='cycle'))fd.append(k,J.files[k],k+'.jpg');app=(await post('/api/rider/apply',null,fd)).app}
+   ls('mp_rider_app',app);if(DEMO)ls('mp_rider_demo_t',String(Date.now()));showWait()}
+  catch(e){go.disabled=false;go.textContent=t('submit');const map={mobile:1,code:1,name:2,area:2,emergency:2,selfie:2,vehicleType:3,vehicleNo:3,dlNo:3,dl:3,idproof:3,upi:4,agree:4};if(e.field&&map[e.field]&&map[e.field]!==4){J.step=map[e.field];if(e.field==='code'){J.sent=true}showJoin();setTimeout(()=>{const id=['selfie','dl','idproof'].includes(e.field)?'f_'+e.field:'j_'+e.field;const x=$(id+'_e');if(x){x.textContent=e.message;x.hidden=false}else say(e.message,1)},50)}else say(e.message,1)}return}
+ J.step++;showJoin()}
+let waitT=null;
+async function showWait(){clearInterval(waitT);const at=ls('mp_rider_app');if(!at)return showWelcome();let s;
+ try{s=DEMO?{status:Date.now()-+ls('mp_rider_demo_t')>6000?'approved':'pending',key:'demo'}:await getj('/api/rider/apply/status?t='+encodeURIComponent(at))}catch(e){if(e.code==='NOT_FOUND'){ls('mp_rider_app',null);return showWelcome()}s={status:'pending'}}
+ if(s.status==='approved'&&s.key){ls('mp_rider_app',null);if(!DEMO){K=s.key;ls('mp_rider_k',K)}
+  ob(`<div class="obb center"><div class="bigic" style="background:#e7f6ec;color:var(--ok)">${I.ok}</div><h1>${esc(t('okT'))}</h1><p class="sub">${esc(t('okS'))}</p></div><div class="obf"><button class="btn b-mag" id="okGo">${esc(t('start'))}</button></div>`);$('okGo').onclick=()=>startMain();return}
+ if(s.status==='rejected'||s.status==='replaced'){ob(`<div class="obb center"><div class="bigic" style="background:#fdecec;color:var(--bad)">${I.x}</div><h1>${esc(t('rejT'))}</h1>${s.reason?`<p class="sub"><b>${esc(t('reason'))}:</b> ${esc(s.reason)}</p>`:''}</div><div class="obf"><button class="btn b-mag" id="rjGo">${esc(t('again'))}</button></div>`);$('rjGo').onclick=()=>{ls('mp_rider_app',null);J.step=1;J.sent=false;J.code='';showJoin()};return}
+ ob(`<div class="obb center"><div class="bigic" style="background:var(--mag2);color:#8a0049">${I.wait}</div><h1>${esc(t('waitT'))}</h1><p class="sub">${esc(t('waitS'))}</p></div><div class="obf"><button class="btn b-line" id="wtGo" style="flex:1">${esc(t('checkNow'))}</button></div>`);
+ $('wtGo').onclick=showWait;waitT=setInterval(()=>{if(document.visibilityState==='visible')showWait()},DEMO?3000:20000)}
+function showLogin(){const otp=JI&&JI.otp;let sent=false;
+ const draw=()=>{ob(`<div class="obb"><h1>${esc(t('loginT'))}</h1><p class="sub">${esc(otp?t('loginS'):t('noOtpLogin'))}</p>${otp?fld('l_mobile',t('mobile'),J.mobile,{type:'tel',im:'numeric',max:14,ac:'tel'})+(sent?fld('l_code',t('code6'),'',{im:'numeric',max:6,ac:'one-time-code'}):''):''}</div><div class="obf"><button class="btn b-line" id="lBack">${esc(t('back'))}</button>${otp?`<button class="btn b-mag" id="lGo">${esc(sent?t('login'):t('sendCode'))}</button>`:''}</div>`);
+  $('lBack').onclick=showWelcome;const g=$('lGo');if(!g)return;
+  g.onclick=async()=>{const m=clean($('l_mobile').value);J.mobile=m;if(!MOB.test(m))return ferr('l_mobile',t('eMobile'));g.disabled=true;
+   try{if(!sent){await sendCode('riderlogin');sent=true;draw();return}const c=$('l_code').value.trim();if(!/^\d{6}$/.test(c)){g.disabled=false;return ferr('l_code',t('eCode'))}
+    const r=DEMO?{key:'demo'}:await post('/api/rider/login',{mobile:m,code:c});if(!DEMO){K=r.key;ls('mp_rider_k',K)}startMain()}
+   catch(e){g.disabled=false;ferr(e.field==='code'?'l_code':'l_mobile',e.message)}}};draw()}
+
+/* ===== the rider app ===== */
+const S={rider:{name:'Raju (sample)',mobile:'9800000000',vehicle:'Scooter · GJ13AB1234',online:false,area:'Surendranagar',upi:'raju@okaxis',shift:'full'},today:{delivered:3,earned:90},cash:{orders:1,amount:240},code:'1234',
  app:{studio:{lat:22.72228,lng:71.64414,address:'Brahmand Chambers, Main Road, Surendranagar'},photo:'optional',upi:{id:'myprintingo@okaxis',name:'MYPRINTINGO'},locSecs:15,auto:true,push:null},
  offer:null,orders:[
  {id:'MP-1042',status:'ready',name:'Nileshbhai Shah',mobile:'9800000001',address:'12, Shanti Park, Wadhwan Road, Surendranagar, 363001',lat:22.715,lng:71.66,items:2,total:240,collect:240,urgent:true,km:2.4,earn:35},
@@ -131,7 +310,7 @@ async function call(path,body,form){
  let opt={method:'GET'};
  if(form){form.append('k',K);opt={method:'POST',body:form}}else if(body)opt={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({k:K},body))};
  const r=await fetch(path+(opt.method==='GET'?(path.includes('?')?'&':'?')+'k='+encodeURIComponent(K):''),opt);
- let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Could not reach the shop. Check the internet.');return j}
+ let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const e=new Error((j&&j.error)||t('net'));e.code=j&&j.code;throw e}return j}
 function demo(path,body){
  const id=decodeURIComponent((path.match(/orders\/([^/]+)/)||[])[1]||''),o=S.orders.find(x=>x.id===id);
  if(path==='/api/rider/online')S.rider.online=!!body.on;
@@ -145,147 +324,154 @@ function demo(path,body){
  if(path==='/api/rider/earnings')return Promise.resolve({today:{n:S.today.delivered,s:S.today.earned,km:9.4},week:{n:21,s:640,km:58},month:{n:64,s:1920,km:170},unpaid:{orders:12,amount:360},list:[{id:'MP-1031',t:Date.now()-3600e3,earn:30,km:2.4,cash:240,upi:0,paid:false,area:'Wadhwan'},{id:'MP-1028',t:Date.now()-7200e3,earn:25,km:1.1,cash:0,upi:149,paid:false,area:'Ratanpar'}]});
  return Promise.resolve(JSON.parse(JSON.stringify(S)))}
 
-/* ---------- maps (OpenStreetMap, loaded only when a map is shown) ---------- */
+/* maps (OpenStreetMap, loaded only when a map is shown) */
 let LL=null;const leaflet=()=>LL||(LL=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';s.onload=()=>ok(window.L);s.onerror=()=>{LL=null;no()};document.head.appendChild(s)}));
-const MAPS={};const pinI=(L,c,t)=>L.divIcon({className:'',html:`<div class="pin" style="background:${c}" title="${esc(t)}"></div>`,iconSize:[18,18],iconAnchor:[9,9]});
-async function drawMap(el,key,pts){ // pts: [{lat,lng,c,t}]
+const MAPS={};const pinI=(L,c,x)=>L.divIcon({className:'',html:`<div class="pin" style="background:${c}" title="${esc(x)}"></div>`,iconSize:[18,18],iconAnchor:[9,9]});
+async function drawMap(el,key,pts){
  pts=pts.filter(p=>p&&p.lat!=null&&p.lng!=null);if(!el)return;if(!pts.length){el.hidden=true;return}
  let L;try{L=await leaflet()}catch(e){el.hidden=true;return}
  let m=MAPS[key];
- if(m&&m.box.isConnected===false){el.replaceWith(m.box);el=m.box;setTimeout(()=>m.map.invalidateSize(),0)}
- else if(m&&m.box!==el){el.replaceWith(m.box);el=m.box;setTimeout(()=>m.map.invalidateSize(),0)}
+ if(m&&m.box!==el){el.replaceWith(m.box);el=m.box;setTimeout(()=>m.map.invalidateSize(),0)}
  if(!m){const map=L.map(el,{zoomControl:false,attributionControl:true});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);m=MAPS[key]={map,box:el,layer:L.layerGroup().addTo(map),fit:''}}
  m.layer.clearLayers();pts.forEach(p=>L.marker([p.lat,p.lng],{icon:pinI(L,p.c,p.t)}).bindTooltip(p.t).addTo(m.layer));
  if(pts.length>1)L.polyline(pts.slice(0,2).map(p=>[p.lat,p.lng]),{color:'#e6007e',weight:4,dashArray:'2 9',lineCap:'round'}).addTo(m.layer);
  const f=JSON.stringify(pts.map(p=>[p.lat.toFixed(3),p.lng.toFixed(3)]));if(f!==m.fit){m.fit=f;if(pts.length>1)m.map.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[28,28],maxZoom:16});else m.map.setView([pts[0].lat,pts[0].lng],15)}}
 
-/* ---------- state ---------- */
-let D=null,ME=null,seenOffer=null,pending=new Set(),sig='',payWay={},photos={};
+let D=null,ME=null,seenOffer=null,sig='',payWay={},photos={},started=false;
 const gmaps=(lat,lng,addr)=>lat!=null?`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=two-wheeler`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
 async function load(){
- if(!K&&!DEMO){$('list').innerHTML=`<div class="card empty"><b>લિંક મળી નથી / No rider link</b><p>દુકાનેથી WhatsApp પર મળેલી લિંક ખોલો. / Open the link the shop sent you on WhatsApp.</p></div>`;$('onBtn').disabled=true;return}
- try{D=await call('/api/rider/me')}catch(e){$('list').innerHTML=`<div class="card empty"><b>${esc(e.message)}</b></div>`;if(/not valid/i.test(e.message)){$('onBtn').disabled=true;stopLoc()}return}
- $('hName').textContent=D.rider.name;$('av').textContent=ini(D.rider.name);$('hSub').textContent=(D.rider.vehicle?D.rider.vehicle+' · ':'')+'MYPRINTINGO';
- setOnline(D.rider.online,true);
+ try{D=await call('/api/rider/me')}catch(e){$('list').innerHTML=`<div class="card empty"><b>${esc(e.message)}</b>${e.code==='RIDER'?`<button class="btn b-mag" id="reLog">${esc(t('relogin'))}</button>`:''}</div>`;if(e.code==='RIDER'){$('onBtn').disabled=true;stopLoc();const b=$('reLog');if(b)b.onclick=()=>{ls('mp_rider_k',null);K='';location.href=location.pathname}}return}
+ if(!LANG&&D.rider.lang){LANG=D.rider.lang;ls('mp_rider_lang',LANG);applyLang();sig=''}
+ $('hName').textContent=D.rider.name;$('av').innerHTML=D.rider.photo&&!DEMO?`<img src="/api/rider/photo?k=${encodeURIComponent(K)}" alt="" onerror="this.parentNode.textContent='${esc(ini(D.rider.name))}'">`:esc(ini(D.rider.name));$('hSub').textContent=D.rider.vehicle||'MYPRINTINGO';
+ setOnline(D.rider.online);
  $('sEarn').textContent=rs(D.today.earned);$('sDone').textContent=D.today.delivered;$('sOpen').textContent=D.orders.length;
  $('cashRow').hidden=!(D.cash&&D.cash.amount);$('sCash').textContent=rs(D.cash?D.cash.amount:0);
- const s=JSON.stringify([D.orders,D.app.photo,D.app.upi]);if(s!==sig){sig=s;drawList()}else updMaps();
- drawOffer();}
-
-function drawList(){
- const L=D.orders;
- if(!L.length){$('list').innerHTML=`<div class="card empty"><b>${D.rider.online?'ઓર્ડરની રાહ જુઓ છો… / Waiting for orders…':'કોઈ ઓર્ડર નથી / No orders right now'}</b><p>${D.rider.online?'નવો ઓર્ડર આવશે એટલે ફોન વાગશે. / The phone will ring when an order comes.':'ઉપરનું બટન દબાવી ઓનલાઇન થાઓ. / Go online with the button at the top.'}</p></div>`;return}
+ const s=JSON.stringify([D.orders,D.app.photo,D.app.upi,LANG,D.rider.online&&!D.orders.length]);if(s!==sig){sig=s;drawList()}else updMaps();
+ drawOffer()}
+function drawList(){const L=D.orders;
+ if(!L.length){$('list').innerHTML=`<div class="card empty"><b>${esc(D.rider.online?t('waitO'):t('noO'))}</b><p>${esc(D.rider.online?t('waitOs'):t('goOn'))}</p></div>`;return}
  $('list').innerHTML=L.map(card).join('');updMaps()}
 function card(o){const i=esc(o.id),out=o.status==='out',st=D.app.studio;
- const tag=out?(o.reached?'<span class="tag o">પહોંચી ગયા / Reached</span>':'<span class="tag o">રસ્તામાં / On the way</span>'):o.status==='ready'?'<span class="tag">તૈયાર, લઈ જાઓ / Ready to pick</span>':'<span class="tag">બની રહ્યું છે / Being made</span>';
- const pay=o.collect?`<div class="paybox"><div class="sh"><span style="font-weight:700">${out?'રોકડ લો / Collect':'લેવાના થશે / To collect'}</span><b>${rs(o.collect)}</b></div>${out?`<div class="seg" role="group" aria-label="How the customer pays"><button type="button" data-pw="${i}" data-v="cash" aria-pressed="${payWay[o.id]==='cash'}">રોકડ લીધા / Cash taken</button><button type="button" data-pw="${i}" data-v="upi" aria-pressed="${payWay[o.id]==='upi'}"${D.app.upi?'':' hidden'}>UPI થી / Paid by UPI</button></div><div id="qr_${i}"></div>`:''}</div>`:`<div class="paid">ઓનલાઇન પેમેન્ટ થઈ ગયું. પૈસા લેવાના નથી. / Paid online, take no money.</div>`;
+ const tag=out?`<span class="tag o">${esc(o.reached?t('st_reached'):t('st_way'))}</span>`:`<span class="tag">${esc(o.status==='ready'?t('st_ready'):t('st_making'))}</span>`;
+ const pay=o.collect?`<div class="paybox"><div class="sh"><span style="font-weight:700">${esc(out?t('collect'):t('toCollect'))}</span><b>${rs(o.collect)}</b></div>${out?`<div class="seg" role="group"><button type="button" data-pw="${i}" data-v="cash" aria-pressed="${payWay[o.id]==='cash'}">${esc(t('cashTaken'))}</button><button type="button" data-pw="${i}" data-v="upi" aria-pressed="${payWay[o.id]==='upi'}"${D.app.upi?'':' hidden'}>${esc(t('paidUpi'))}</button></div><div id="qr_${i}"></div>`:''}</div>`:`<div class="paid">${esc(t('paidOnline'))}</div>`;
  return `<div class="card ord"><div class="top"><span class="id">${i}${o.urgent?' <span class="tag u">URGENT</span>':''}</span>${tag}</div>
   <div class="who"><div class="av">${esc(ini(o.name))}</div><div><b>${esc(o.name)}</b><span class="addr">${esc(o.address)}</span></div></div>
-  <div class="hint">${o.items} pcs${o.km!=null?` · about ${o.km} km from studio`:''} · તમારી કમાણી / you earn <b style="color:var(--ok)">${rs(o.earn)}</b></div>
+  <div class="hint">${esc(t('pcs',o.items))}${o.km!=null?' · '+esc(t('kmFrom',o.km)):''} · ${esc(t('youEarn'))} <b style="color:var(--ok)">${rs(o.earn)}</b></div>
   <div class="map" data-map="${i}"></div>
-  <div class="acts"><a class="act" href="tel:${esc(o.mobile)}">${I.call}Call</a><a class="act" href="https://wa.me/91${esc(String(o.mobile).replace(/\D/g,'').slice(-10))}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a class="act" href="${out?gmaps(o.lat,o.lng,o.address):gmaps(st.lat,st.lng,st.address)}" target="_blank" rel="noopener">${I.nav}${out?'Google Maps':'To studio'}</a></div>
+  <div class="acts"><a class="act" href="tel:${esc(o.mobile)}">${I.call}${esc(t('call'))}</a><a class="act" href="https://wa.me/91${esc(String(o.mobile).replace(/\D/g,'').slice(-10))}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a class="act" href="${out?gmaps(o.lat,o.lng,o.address):gmaps(st.lat,st.lng,st.address)}" target="_blank" rel="noopener">${I.nav}${esc(out?t('gmaps'):t('toStudio'))}</a></div>
   ${pay}
-  ${!out?`<button class="btn b-ink" data-pick="${i}">ઓર્ડર લીધો / Picked up</button><p class="hint">દુકાનેથી પાર્સલ લો પછી દબાવો. / Tap after you take the parcel from the studio.</p>`:`
-  ${o.reached?'':`<button class="btn b-line" data-reach="${i}">ગ્રાહક પાસે પહોંચી ગયો / Reached customer</button>`}
-  <label class="l" for="otp_${i}">ગ્રાહકનો 4 આંકડાનો કોડ / Customer's 4-digit code</label>
+  ${!out?`<button class="btn b-ink" data-pick="${i}">${esc(t('pickedUp'))}</button><p class="hint">${esc(t('pickH'))}</p>`:`
+  ${o.reached?'':`<button class="btn b-line" data-reach="${i}">${esc(t('reachedB'))}</button>`}
+  <label class="l" for="otp_${i}">${esc(t('codeL'))}</label>
   <input class="otp" id="otp_${i}" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••">
-  <p class="hint">ગ્રાહકને ઓર્ડર પેજ અને SMS પર આ કોડ મળે છે. / The customer has this code on their order page.</p>
-  ${D.app.photo!=='off'?`<label class="photo${photos[o.id]?' has':''}" id="ph_${i}">${I.cam}<span>${photos[o.id]?'ફોટો લીધો / Photo taken':'પાર્સલનો ફોટો લો / Photo of the parcel'}${D.app.photo==='required'?' *':' (optional)'}</span><input type="file" accept="image/*" capture="environment" data-photo="${i}" aria-label="Photo of the parcel at the door"></label>`:''}
-  <button class="btn b-ok" data-done="${i}">ડિલિવર થયું / Delivered</button>
-  <details class="fail"><summary>ડિલિવર ન થયું? / Could not deliver?</summary><select id="why_${i}" aria-label="Reason"><option value="">કારણ પસંદ કરો / Choose a reason</option><option value="away">ગ્રાહક ઘરે નથી / Customer not available</option><option value="phone">ફોન નથી ઉપાડતા / Not picking up the phone</option><option value="address">સરનામું મળતું નથી / Address not found</option><option value="refused">ગ્રાહકે ના પાડી / Customer refused</option><option value="later">બીજા સમયે આપવાનું / Asked for another time</option><option value="other">બીજું / Other</option></select><textarea id="note_${i}" rows="2" maxlength="200" placeholder="નોંધ (ઇચ્છા હોય તો) / Note (optional)"></textarea><button class="btn b-bad" data-fail="${i}">દુકાને પાછું લાવું છું / Bringing it back</button></details>`}
+  <p class="hint">${esc(t('codeH'))}</p>
+  ${D.app.photo!=='off'?`<label class="photo${photos[o.id]?' has':''}" id="ph_${i}">${I.cam}<span>${esc(photos[o.id]?t('photoTaken'):t('parcelPh')+(D.app.photo==='required'?' *':' '+t('optional')))}</span><input type="file" accept="image/*" capture="environment" data-photo="${i}" aria-label="${esc(t('parcelPh'))}"></label>`:''}
+  <button class="btn b-ok" data-done="${i}">${esc(t('deliveredB'))}</button>
+  <details class="fail"><summary>${esc(t('couldNot'))}</summary><select id="why_${i}" aria-label="${esc(t('reason'))}"><option value="">${esc(t('chooseR'))}</option>${['away','phone','address','refused','later','other'].map(r=>`<option value="${r}">${esc(t('r_'+r))}</option>`).join('')}</select><textarea id="note_${i}" rows="2" maxlength="200" placeholder="${esc(t('noteOpt'))}"></textarea><button class="btn b-bad" data-fail="${i}">${esc(t('bringBack'))}</button></details>`}
  </div>`}
-function updMaps(){if(!D)return;const st=D.app.studio,me=ME||(D.rider.loc||null);
+function updMaps(){if(!D)return;const st=D.app.studio,me=ME;
  D.orders.forEach(o=>{const el=document.querySelector(`[data-map="${CSS.escape(o.id)}"]`);const out=o.status==='out';
   const pts=out?[me&&{lat:me.lat,lng:me.lng,c:'#2563eb',t:'You'},{lat:o.lat,lng:o.lng,c:'#e6007e',t:o.name}]:[{lat:st.lat,lng:st.lng,c:'#121216',t:'Studio'},{lat:o.lat,lng:o.lng,c:'#e6007e',t:o.name}];
   if(out&&!me)pts.unshift({lat:st.lat,lng:st.lng,c:'#121216',t:'Studio'});
   drawMap(el,o.id,pts)});
  D.orders.forEach(o=>{if(o.status==='out'&&payWay[o.id]==='upi')drawQR(o)})}
 
-/* ---------- UPI QR so the customer pays the shop directly ---------- */
+/* UPI QR so the customer pays the shop directly */
 let QRL=null;const qrLib=()=>QRL||(QRL=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=()=>{QRL=null;no()};document.head.appendChild(s)}));
 async function drawQR(o){const box=$('qr_'+o.id);if(!box||!D.app.upi||box.dataset.qr)return;box.dataset.qr=1;const u=D.app.upi,link=`upi://pay?pa=${encodeURIComponent(u.id)}&pn=${encodeURIComponent(u.name)}&am=${Number(o.collect).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Order '+o.id)}`;
- try{const q=(await qrLib())(0,'M');q.addData(link);q.make();box.innerHTML=`<div class="qr">${q.createSvgTag({cellSize:4,margin:2,scalable:true})}<span>ગ્રાહકને સ્કેન કરાવો / Customer scans and pays <b>${rs(o.collect)}</b></span><span>${esc(u.id)}</span></div><p class="hint">ગ્રાહકના ફોનમાં "Payment successful" જોઈને જ આગળ વધો. / Go ahead only after you see "Payment successful" on the customer's phone.</p>`}
- catch(e){box.innerHTML=`<div class="qr"><b>${esc(u.id)}</b><span>આ UPI id પર ${rs(o.collect)} મોકલવા કહો / Ask the customer to pay this UPI id</span></div>`}}
+ try{const q=(await qrLib())(0,'M');q.addData(link);q.make();box.innerHTML=`<div class="qr">${q.createSvgTag({cellSize:4,margin:2,scalable:true})}<span>${esc(t('scanPay',rs(o.collect)))}</span><span>${esc(u.id)}</span></div><p class="hint">${esc(t('upiCheck'))}</p>`}
+ catch(e){box.innerHTML=`<div class="qr"><b>${esc(u.id)}</b><span>${esc(t('upiAsk',rs(o.collect)))}</span></div>`}}
 
-/* ---------- new order offer: rings until accepted, skipped or the time is over ---------- */
+/* new order offer: rings until accepted, skipped or the time is over */
 let ringT=null,cdT=null,AC=null;
 function ring(on){clearInterval(ringT);ringT=null;if(!on)return;const beep=()=>{try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();[0,.3,.6].forEach((t,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=k===1?988:880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.3,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+.25);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+.26)})}catch(e){}};
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();[0,.3,.6].forEach((x,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=k===1?988:880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.3,AC.currentTime+x);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+x+.25);o.start(AC.currentTime+x);o.stop(AC.currentTime+x+.26)})}catch(e){}};
  beep();ringT=setInterval(beep,1800)}
 function drawOffer(){const f=D&&D.offer;
  if(!f){if(seenOffer){$('ofr').innerHTML='';seenOffer=null;ring(false);clearInterval(cdT)}return}
  if(seenOffer===f.id)return;seenOffer=f.id;const end=Date.now()+f.secs*1000,tot=f.total||30;
  $('ofr').innerHTML=`<div class="ofr" role="dialog" aria-modal="true" aria-labelledby="ofT"><div class="sheet">
   <div class="map" id="ofMap"></div>
-  <div class="sh" style="align-items:center"><div><div class="kick">NEW ORDER · નવો ઓર્ડર</div><div class="big" id="ofT">કમાણી / Earn ${rs(f.earn)}</div></div>
-   <div class="ring" aria-label="Seconds left"><svg width="66" height="66" viewBox="0 0 66 66"><circle cx="33" cy="33" r="29" fill="none" stroke="#f0d0e2" stroke-width="6"/><circle id="ofArc" cx="33" cy="33" r="29" fill="none" stroke="#e6007e" stroke-width="6" stroke-dasharray="182.2" stroke-linecap="round"/></svg><b id="ofS">${f.secs}s</b></div></div>
-  <div class="chips">${f.urgent?'<span class="chip u">URGENT · 30 min</span>':''}${f.collect?`<span class="chip c">રોકડ લેવાની / Collect ${rs(f.collect)}</span>`:'<span class="chip">Paid online</span>'}<span class="chip">${f.items} pcs</span>${f.status!=='ready'?'<span class="chip">Being made</span>':''}</div>
-  <div class="route"><div><i></i><span><b>Pickup · MYPRINTINGO studio</b><small>${esc(D.app.studio.address||'')}${f.toStudio!=null?` · ${f.toStudio} km from you`:''}</small></span></div><div><i class="d"></i><span><b>Drop · ${esc(f.area||'Customer')}</b><small>${f.km!=null?`about ${f.km} km`:''}</small></span></div></div>
-  <div class="two"><button class="btn b-line" id="ofNo">છોડો / Skip</button><button class="btn b-ok" id="ofYes">સ્વીકારો / Accept</button></div>
-  <p class="hint" style="text-align:center">સમયમાં ન સ્વીકારો તો ઓર્ડર બીજા રાઇડરને જશે. / If you do not accept in time, it goes to the next rider.</p></div></div>`;
+  <div class="sh" style="align-items:center"><div><div class="kick">${esc(t('newO'))}</div><div class="big" id="ofT">${esc(t('earnX',rs(f.earn)))}</div></div>
+   <div class="ring"><svg width="66" height="66" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="29" fill="none" stroke="#f0d0e2" stroke-width="6"/><circle id="ofArc" cx="33" cy="33" r="29" fill="none" stroke="#e6007e" stroke-width="6" stroke-dasharray="182.2" stroke-linecap="round"/></svg><b id="ofS">${f.secs}s</b></div></div>
+  <div class="chips">${f.urgent?`<span class="chip u">${esc(t('urgent30'))}</span>`:''}${f.collect?`<span class="chip c">${esc(t('collectX',rs(f.collect)))}</span>`:`<span class="chip">${esc(t('paidOn'))}</span>`}<span class="chip">${esc(t('pcs',f.items))}</span>${f.status!=='ready'?`<span class="chip">${esc(t('st_making'))}</span>`:''}</div>
+  <div class="route"><div><i></i><span><b>${esc(t('pickup'))}</b><small>${esc(D.app.studio.address||'')}${f.toStudio!=null?' · '+esc(t('fromYou',f.toStudio)):''}</small></span></div><div><i class="d"></i><span><b>${esc(t('drop'))} · ${esc(f.area||t('customer'))}</b><small>${f.km!=null?esc(t('aboutKm',f.km)):''}</small></span></div></div>
+  <div class="two"><button class="btn b-line" id="ofNo">${esc(t('skip'))}</button><button class="btn b-ok" id="ofYes">${esc(t('accept'))}</button></div>
+  <p class="hint" style="text-align:center">${esc(t('nextRider'))}</p></div></div>`;
  drawMap($('ofMap'),'offer'+f.id,[{lat:D.app.studio.lat,lng:D.app.studio.lng,c:'#121216',t:'Studio'},{lat:f.lat,lng:f.lng,c:'#e6007e',t:'Drop'}]);
- ring(true);try{if(document.visibilityState!=='visible'&&window.Notification&&Notification.permission==='granted')new Notification('MYPRINTINGO',{body:'નવો ઓર્ડર / New order · '+rs(f.earn),icon:'img/rider-192.png',tag:'offer'})}catch(e){}
- clearInterval(cdT);const tick=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));const e=$('ofS');if(!e){clearInterval(cdT);return}e.textContent=s+'s';$('ofArc').setAttribute('stroke-dashoffset',String(182.2*(1-s/tot)));if(!s){clearInterval(cdT);ring(false);$('ofr').innerHTML='';say('સમય પૂરો. ઓર્ડર બીજા રાઇડરને ગયો. / Time over, the order went to another rider.',1)}};tick();cdT=setInterval(tick,250);
- $('ofYes').onclick=async()=>{$('ofYes').disabled=$('ofNo').disabled=true;ring(false);try{await call(`/api/rider/offers/${f.id}/accept`,{});say('ઓર્ડર તમારો! દુકાને જાઓ. / The order is yours. Go to the studio.');}catch(x){say(x.message,1)}clearInterval(cdT);$('ofr').innerHTML='';load()};
- $('ofNo').onclick=async()=>{ring(false);clearInterval(cdT);$('ofr').innerHTML='';try{await call(`/api/rider/offers/${f.id}/skip`,{})}catch(x){}load()};}
+ ring(true);try{if(document.visibilityState!=='visible'&&window.Notification&&Notification.permission==='granted')new Notification('MYPRINTINGO',{body:t('newO')+' · '+rs(f.earn),icon:'img/rider-192.png',tag:'offer'})}catch(e){}
+ clearInterval(cdT);const tick=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));const e=$('ofS');if(!e){clearInterval(cdT);return}e.textContent=s+'s';$('ofArc').setAttribute('stroke-dashoffset',String(182.2*(1-s/tot)));if(!s){clearInterval(cdT);ring(false);$('ofr').innerHTML='';say(t('timeOver'),1)}};tick();cdT=setInterval(tick,250);
+ $('ofYes').onclick=async()=>{$('ofYes').disabled=$('ofNo').disabled=true;ring(false);try{await call(`/api/rider/offers/${f.id}/accept`,{});say(t('yours'))}catch(x){say(x.message,1)}clearInterval(cdT);$('ofr').innerHTML='';load()};
+ $('ofNo').onclick=async()=>{ring(false);clearInterval(cdT);$('ofr').innerHTML='';try{await call(`/api/rider/offers/${f.id}/skip`,{})}catch(x){}load()}}
 
-/* ---------- buttons on the order cards ---------- */
-async function shrink(file){try{const b=await createImageBitmap(file),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',.82))}catch(e){return file}}
-document.addEventListener('change',async e=>{const p=e.target.closest('[data-photo]');if(!p||!p.files[0])return;const id=p.dataset.photo;photos[id]=await shrink(p.files[0]);const l=$('ph_'+id);if(l){l.classList.add('has');l.querySelector('span').textContent='ફોટો લીધો / Photo taken'}});
+/* buttons on the order cards */
+document.addEventListener('change',async e=>{const p=e.target.closest('[data-photo]');if(!p||!p.files[0])return;const id=p.dataset.photo;photos[id]=await shrink(p.files[0]);const l=$('ph_'+id);if(l){l.classList.add('has');l.querySelector('span').textContent=t('photoTaken')}});
 document.addEventListener('click',async e=>{
+ if($('appv').hidden)return;
  const tb=e.target.closest('[data-tab]');if(tb){tab(tb.dataset.tab);return}
  const pw=e.target.closest('[data-pw]');if(pw){payWay[pw.dataset.pw]=pw.dataset.v;document.querySelectorAll(`[data-pw="${CSS.escape(pw.dataset.pw)}"]`).forEach(b=>b.setAttribute('aria-pressed',String(b===pw)));const box=$('qr_'+pw.dataset.pw);if(box){box.innerHTML='';delete box.dataset.qr}if(pw.dataset.v==='upi'){const o=D.orders.find(x=>x.id===pw.dataset.pw);if(o)drawQR(o)}return}
+ const lg=e.target.closest('[data-setlang]');if(lg){LANG=lg.dataset.setlang;ls('mp_rider_lang',LANG);applyLang();setOnline(online);sig='';if(D){drawList();drawAcc()}if(!DEMO)call('/api/rider/lang',{lang:LANG}).catch(()=>{});return}
+ const lo=e.target.closest('#logOut');if(lo){if(lo.dataset.sure){ls('mp_rider_k',null);if(online&&!DEMO)await call('/api/rider/online',{on:false}).catch(()=>{});location.href=location.pathname;return}lo.dataset.sure=1;lo.textContent=t('logout2');return}
  const p=e.target.closest('[data-pick]'),r=e.target.closest('[data-reach]'),d=e.target.closest('[data-done]'),f=e.target.closest('[data-fail]');
- if(p){p.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(p.dataset.pick)}/picked`,{});say('ઓર્ડર લીધો. સાચવીને જજો! / Picked up. Have a safe ride.');if(!watch)startLoc();await load()}catch(x){say(x.message,1);p.disabled=false}}
- if(r){r.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(r.dataset.reach)}/reached`,{});say('ગ્રાહકને જાણ થઈ. કોડ માગો. / The customer knows you are here. Ask for the code.');await load()}catch(x){say(x.message,1);r.disabled=false}}
- if(d){const id=d.dataset.done,v=($('otp_'+id)||{}).value||'';if(!/^\d{4}$/.test(v)){say('ગ્રાહકનો 4 આંકડાનો કોડ લખો. / Type the 4-digit code from the customer.',1);return}
-  if(D.app.photo==='required'&&!photos[id]){say('પાર્સલનો ફોટો લો. / Please take a photo of the parcel.',1);return}
+ if(p){p.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(p.dataset.pick)}/picked`,{});say(t('safe'));if(!watch)startLoc();await load()}catch(x){say(x.message,1);p.disabled=false}}
+ if(r){r.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(r.dataset.reach)}/reached`,{});say(t('custKnows'));await load()}catch(x){say(x.message,1);r.disabled=false}}
+ if(d){const id=d.dataset.done,v=($('otp_'+id)||{}).value||'';if(!/^\d{4}$/.test(v)){say(t('typeCode'),1);return}
+  if(D.app.photo==='required'&&!photos[id]){say(t('needPhoto'),1);return}
   const o=D.orders.find(x=>x.id===id)||{},way=payWay[id]==='upi'?'upi':'cash';
-  if(o.collect&&!payWay[id]){say(`${rs(o.collect)} કેવી રીતે લીધા? રોકડ કે UPI દબાવો. / How did you get ${rs(o.collect)}? Tap Cash or UPI.`,1);return}
-  d.disabled=true;try{const fd=new FormData();fd.append('otp',v);fd.append('pay',way);if(photos[id])fd.append('photo',photos[id],'parcel.jpg');const j=await call(`/api/rider/orders/${encodeURIComponent(id)}/delivered`,{otp:v,pay:way},DEMO?null:fd);delete photos[id];say(`ડિલિવર થઈ ગયું. આભાર! / Delivered. You earned ${rs((j&&j.earned)||o.earn)}.`);await load()}catch(x){say(x.message,1);d.disabled=false}}
- if(f){const id=f.dataset.fail,why=($('why_'+id)||{}).value;if(!why){say('કારણ પસંદ કરો. / Please choose a reason.',1);return}f.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(id)}/failed`,{why,note:($('note_'+id)||{}).value||''});say('દુકાનને જાણ થઈ ગઈ. પાર્સલ પાછું લાવો. / The shop knows. Please bring the parcel back.');await load()}catch(x){say(x.message,1);f.disabled=false}}});
+  if(o.collect&&!payWay[id]){say(t('howPaid',rs(o.collect)),1);return}
+  d.disabled=true;try{const fd=new FormData();fd.append('otp',v);fd.append('pay',way);if(photos[id])fd.append('photo',photos[id],'parcel.jpg');const j=await call(`/api/rider/orders/${encodeURIComponent(id)}/delivered`,{otp:v,pay:way},DEMO?null:fd);delete photos[id];say(t('doneMsg',rs((j&&j.earned)||o.earn)));await load()}catch(x){say(x.message,1);d.disabled=false}}
+ if(f){const id=f.dataset.fail,why=($('why_'+id)||{}).value;if(!why){say(t('chooseR'),1);return}f.disabled=true;try{await call(`/api/rider/orders/${encodeURIComponent(id)}/failed`,{why,note:($('note_'+id)||{}).value||''});say(t('shopKnows'));await load()}catch(x){say(x.message,1);f.disabled=false}}});
 
-/* ---------- tabs ---------- */
-function tab(t){['orders','earn','help'].forEach(x=>{$('t'+{orders:'Orders',earn:'Earn',help:'Help'}[x]).hidden=x!==t});document.querySelectorAll('.nav [data-tab]').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(t==='earn')loadEarn();if(t==='orders')setTimeout(()=>Object.values(MAPS).forEach(m=>m.map.invalidateSize()),50);scrollTo({top:0})}
-async function loadEarn(){try{const E=await call('/api/rider/earnings');const box=(t,x)=>`<div><b>${rs(x.s)}</b><span>${t} · ${x.n} deliveries</span></div>`;
- $('earn').innerHTML=`<div class="egrid">${box('આજે / Today',E.today)}${box('7 દિવસ / 7 days',E.week)}${box('આ મહિને / Month',E.month)}</div>
- <div class="card" style="margin-top:14px"><div class="sh"><h2>દુકાન આપવાના બાકી / Still to be paid to you</h2><b style="color:var(--ok);font-size:20px">${rs(E.unpaid.amount)}</b></div><p class="hint">${E.unpaid.orders} deliveries. દુકાન ચૂકવે એટલે અહીં શૂન્ય થશે. / Becomes zero when the shop pays you.</p></div>
- <div class="card"><h2 style="font-size:15px;margin:0 0 4px">છેલ્લી ડિલિવરી / Last deliveries</h2>${E.list.length?E.list.map(x=>`<div class="erow"><span><b>${esc(x.id)}${x.area?' · '+esc(x.area):''}</b><small>${tm(x.t)}${x.km!=null?` · ${x.km} km`:''}${x.cash?` · cash ${rs(x.cash)}`:''}${x.upi?` · UPI ${rs(x.upi)}`:''}${x.paid?' · paid':''}</small></span><span class="plus">+${rs(x.earn)}</span></div>`).join(''):'<p class="hint">હજુ કોઈ ડિલિવરી નથી. / No deliveries yet.</p>'}</div>`}
+function tab(x){$('tOrders').hidden=x!=='orders';$('tEarn').hidden=x!=='earn';$('tAcc').hidden=x!=='acc';document.querySelectorAll('.nav [data-tab]').forEach(b=>b.dataset.tab===x?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(x==='earn')loadEarn();if(x==='acc')drawAcc();if(x==='orders')setTimeout(()=>Object.values(MAPS).forEach(m=>m.map.invalidateSize()),50);scrollTo({top:0})}
+async function loadEarn(){try{const E=await call('/api/rider/earnings');const box=(k,x)=>`<div><b>${rs(x.s)}</b><span>${esc(t(k))} · ${esc(t('deliveries',x.n))}</span></div>`;
+ $('earn').innerHTML=`<div class="egrid">${box('today',E.today)}${box('e_week',E.week)}${box('e_month',E.month)}</div>
+ <div class="card" style="margin-top:14px"><div class="sh"><h2>${esc(t('toPay'))}</h2><b style="color:var(--ok);font-size:20px">${rs(E.unpaid.amount)}</b></div><p class="hint">${esc(t('deliveries',E.unpaid.orders))}. ${esc(t('toPayS'))}</p></div>
+ <div class="card"><h2 style="font-size:15px;margin:0 0 4px">${esc(t('lastD'))}</h2>${E.list.length?E.list.map(x=>`<div class="erow"><span><b>${esc(x.id)}${x.area?' · '+esc(x.area):''}</b><small>${tm(x.t)}${x.km!=null?` · ${x.km} km`:''}${x.cash?` · ${esc(t('cashW'))} ${rs(x.cash)}`:''}${x.upi?` · UPI ${rs(x.upi)}`:''}${x.paid?' · '+esc(t('paidW')):''}</small></span><span class="plus">+${rs(x.earn)}</span></div>`).join(''):`<p class="hint">${esc(t('noD'))}</p>`}</div>`}
  catch(e){$('earn').innerHTML=`<div class="card empty"><b>${esc(e.message)}</b></div>`}}
+function drawAcc(){if(!D)return;const r=D.rider,sh={full:'sh_full',morning:'sh_morning',evening:'sh_evening',weekend:'sh_weekend'}[r.shift];
+ $('acc').innerHTML=`<div class="card"><h2 style="font-size:15px;margin:0 0 8px">${esc(t('lang'))}</h2><div class="opts" style="grid-template-columns:repeat(3,1fr)">${[['gu','ગુજરાતી'],['hi','हिंदी'],['en','English']].map(([c,n])=>`<button class="opt" data-setlang="${c}" aria-pressed="${(LANG||'gu')===c}">${n}</button>`).join('')}</div></div>
+ <div class="card"><h2 style="font-size:15px;margin:0 0 4px">${esc(t('myD'))}</h2>
+  <div class="kv"><span>${esc(t('fullName').replace(/\s*\(.*\)/,''))}</span><b>${esc(r.name)}</b></div><div class="kv"><span>${esc(t('mobile'))}</span><b>${esc(r.mobile||'')}</b></div>
+  ${r.vehicle?`<div class="kv"><span>${esc(t('vehicle'))}</span><b>${esc(r.vehicle)}</b></div>`:''}${r.area?`<div class="kv"><span>${esc(t('area'))}</span><b>${esc(r.area)}</b></div>`:''}${r.upi?`<div class="kv"><span>${esc(t('payTo'))}</span><b>${esc(r.upi)}</b></div>`:''}${sh?`<div class="kv"><span>${esc(t('workT'))}</span><b>${esc(t(sh))}</b></div>`:''}</div>
+ <div class="card help"><h2 style="font-size:15px;margin:0">${esc(t('howTo'))}</h2><ol>${t('help').map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="hint">${esc(t('dontShare'))}</p></div>
+ <button class="btn b-bad" id="logOut">${esc(t('logout'))}</button>`}
 
-/* ---------- online / offline, live location, keeping the screen on ---------- */
+/* online / offline, live location, keeping the screen on */
 let watch=null,last=0,lock=null,online=false;
 async function keepOn(on){try{if(on&&navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
-function setOnline(on,fromServer){online=!!on;const b=$('onBtn');b.classList.toggle('on',online);b.setAttribute('aria-pressed',String(online));
- $('onT').textContent=online?'ઓનલાઇન / You are ONLINE':'ઓફલાઇન / You are OFFLINE';$('onS').textContent=online?'નવા ઓર્ડર આ ફોન પર વાગશે / New orders will ring on this phone':'ઓર્ડર લેવા માટે દબાવો / Tap to start getting orders';
- if(online&&!watch)startLoc();if(!online&&watch&&!(D&&D.orders.some(o=>o.status==='out')))stopLoc();if(fromServer)return}
+function setOnline(on){online=!!on;const b=$('onBtn');b.classList.toggle('on',online);b.setAttribute('aria-pressed',String(online));
+ $('onT').textContent=online?t('onT'):t('offT');$('onS').textContent=online?t('onS'):t('offS');
+ if(!watch)$('locTxt').textContent=t('locOff');
+ if(online&&!watch)startLoc();if(!online&&watch&&!(D&&D.orders.some(o=>o.status==='out')))stopLoc()}
 $('onBtn').onclick=async()=>{const want=!online;$('onBtn').disabled=true;
- try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){} // the phone allows sound only after a tap
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}
  try{if(want&&window.Notification&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}
- try{await call('/api/rider/online',{on:want});setOnline(want);say(want?'તમે ઓનલાઇન છો. આ પેજ ખુલ્લું રાખો. / You are online. Keep this app open.':'તમે ઓફલાઇન છો. / You are offline.');if(want)subscribe();await load()}catch(x){say(x.message,1)}$('onBtn').disabled=false};
-function startLoc(){if(!navigator.geolocation){say('This phone cannot share location.',1);return}keepOn(true);$('locDot').classList.add('on');$('locTxt').textContent='ચાલુ / On';
- if(DEMO){ME={lat:22.7205,lng:71.6452};$('locTxt').textContent='ચાલુ / On (sample)';watch=1;return}
+ try{await call('/api/rider/online',{on:want});setOnline(want);say(want?t('onMsg'):t('offMsg'));if(want)subscribe();await load()}catch(x){say(x.message,1)}$('onBtn').disabled=false};
+function startLoc(){if(!navigator.geolocation){say(t('noLocPhone'),1);return}keepOn(true);$('locDot').classList.add('on');$('locTxt').textContent=t('locOn');
+ if(DEMO){ME={lat:22.7205,lng:71.6452};watch=1;return}
  const every=()=>((D&&D.app.locSecs)||15)*1000;
- watch=navigator.geolocation.watchPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};if(Date.now()-last<every())return;last=Date.now();call('/api/rider/location',{lat:ME.lat,lng:ME.lng}).then(()=>{$('locTxt').textContent='ચાલુ / On · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}).catch(()=>{})},()=>{say('આ એપને લોકેશનની મંજૂરી આપો. / Please allow location for this app.',1);$('locDot').classList.remove('on');$('locTxt').textContent='મંજૂરી નથી / Not allowed'},{enableHighAccuracy:true,maximumAge:10000})}
-function stopLoc(){if(watch!=null&&!DEMO&&watch!==1)navigator.geolocation.clearWatch(watch);watch=null;$('locDot').classList.remove('on');$('locTxt').textContent='બંધ / Off';keepOn(false)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(watch)keepOn(true);seenOffer=null;load()}});
+ watch=navigator.geolocation.watchPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};if(Date.now()-last<every())return;last=Date.now();call('/api/rider/location',{lat:ME.lat,lng:ME.lng}).then(()=>{$('locTxt').textContent=t('locOn')+' · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}).catch(()=>{})},()=>{say(t('allowLoc'),1);$('locDot').classList.remove('on');$('locTxt').textContent=t('locNo')},{enableHighAccuracy:true,maximumAge:10000})}
+function stopLoc(){if(watch!=null&&!DEMO&&watch!==1)navigator.geolocation.clearWatch(watch);watch=null;$('locDot').classList.remove('on');$('locTxt').textContent=t('locOff');keepOn(false)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&started){if(watch)keepOn(true);seenOffer=null;load()}});
 
-/* ---------- notifications when the app is in the background ---------- */
+/* notifications when the app is in the background */
 let SWR=null;
 async function subscribe(){try{if(DEMO||!SWR||!D||!D.app.push||!('PushManager' in window)||Notification.permission!=='granted')return;
  const k=D.app.push.replace(/-/g,'+').replace(/_/g,'/'),raw=atob(k+'='.repeat((4-k.length%4)%4)),key=Uint8Array.from(raw,c=>c.charCodeAt(0));
  let s=await SWR.pushManager.getSubscription();if(!s)s=await SWR.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});await call('/api/rider/push',{sub:s.toJSON()})}catch(e){}}
 if('serviceWorker' in navigator&&!DEMO&&location.protocol!=='file:')navigator.serviceWorker.register('rider-sw.js').then(r=>{SWR=r;if(online)subscribe()}).catch(()=>{});
-
-/* "add to home screen" so the rider opens it like an app */
 let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('instBtn').hidden=false});
-$('instBtn').onclick=async()=>{if(!inst)return;inst.prompt();try{await inst.userChoice}catch(e){}inst=null;$('instBtn').hidden=true};
-if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone){$('instBtn').hidden=false;$('instBtn').onclick=()=>say('Safari માં Share દબાવી "Add to Home Screen" પસંદ કરો. / In Safari tap Share, then "Add to Home Screen".')}
+$('instBtn').onclick=async()=>{if(!inst){say(t('ios'));return}inst.prompt();try{await inst.userChoice}catch(e){}inst=null;$('instBtn').hidden=true};
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$('instBtn').hidden=false;
 
-if(DEMO)$('demoNote').innerHTML='<div class="demo">નમૂનો: રાઇડરની એપ કેવી દેખાશે. ઓનલાઇન થાઓ એટલે થોડી વારમાં નવો ઓર્ડર આવશે. ડિલિવરી કોડ 1234. / Sample. Go online and an order arrives in a few seconds. Delivery code 1234.</div>';
-load();
-/* while online, check often so a new order rings at once; otherwise every 30 seconds */
-let lastLoad=Date.now();setInterval(()=>{if(document.visibilityState!=='visible')return;if(!online&&Date.now()-lastLoad<30000)return;lastLoad=Date.now();if($('tOrders').hidden===false)load();else if(D)call('/api/rider/me').then(x=>{D=x;drawOffer()}).catch(()=>{})},5000);
+function startMain(){clearInterval(waitT);$('ob').hidden=true;$('ob').innerHTML='';$('appv').hidden=false;document.body.classList.add('app');applyLang();setOnline(false);
+ if(DEMO)$('demoNote').innerHTML=`<div class="demo">${esc(t('demo'))}</div>`;
+ started=true;load()}
+let lastLoad=Date.now();setInterval(()=>{if(!started||document.visibilityState!=='visible')return;if(!online&&Date.now()-lastLoad<30000)return;lastLoad=Date.now();if($('tOrders').hidden===false)load();else if(D)call('/api/rider/me').then(x=>{D=x;drawOffer()}).catch(()=>{})},5000);
+
+/* start: language first (once), then the app if this phone has a rider key, else welcome / waiting for approval */
+function boot(){applyLang();if(!LANG)return showLang(boot);if(K||(DEMO&&!DEMOJOIN))return startMain();if(ls('mp_rider_app'))return showWait();showWelcome()}
+boot();
 </script>
 </body>
 </html>
