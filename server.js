@@ -239,7 +239,7 @@ app.use('/api', (err, req, res, next) => {
 const body = req => (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
 
 // ---------- account ----------
-app.get('/api/ping', (req, res) => { const c = store.getConfig(); res.json({ ok: true, app: 'myprinting', pay: c.PAY.online, cod: c.PAY.cod, studio: c.PAY.studio, open: c.SITE.open, otp: !!(SMS_KEY() || OTP_DEV) }); });
+app.get('/api/ping', (req, res) => { const c = store.getConfig(); res.json({ ok: true, app: 'myprinting', pay: c.PAY.online, cod: c.PAY.cod, studio: c.PAY.studio, open: c.SITE.open, otp: !!(SMS_KEY() || OTP_DEV), google: (() => { const g = store.getS('login', {}); return g.google && /^[0-9]{6,20}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com$/.test(g.googleId || '') ? g.googleId : ''; })() }); });
 /* live settings for the website (no secrets): products, prices, delivery, contact, banners, pages */
 app.get('/conf.js', (req, res) => { res.set('Cache-Control', 'no-cache').type('application/javascript').send('window.MPCONF=' + JSON.stringify(store.publicConfig()).replace(/</g, '\\u003c') + ';'); });
 app.post('/api/coupon', limit('coupon', 60, 15), (req, res) => {
@@ -655,6 +655,7 @@ setInterval(housekeeping, 60 * 60 * 1000);
 
 // ---------- admin panel (/admin): separate app with its own login, roles and permissions ----------
 RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA, limit, checkOtp, otpOn: () => !!(SMS_KEY() || OTP_DEV) });
+const GOO = require('./google')(app, { db, bad, body, store, startSession, checkOtp, otpOn: () => !!(SMS_KEY() || OTP_DEV), limit, V, bcrypt, UserError, send, check, newToken, cfg });
 const SMP = require('./samples')(app, { db, J, bad, body, V, UPLOADS, orderOut, store }); // samples to customers on WhatsApp
 BES = require('./besnu')(app, { db, store, auth, bad, body, clean, J, RZP, safeEq, DATA, cfg, PAY });
 require('./admin')(app, { SMP, OM, PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });
