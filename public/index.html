@@ -1095,7 +1095,7 @@ const hash=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEn
 let user=null;
 /* Data layer: uses the MYPRINTINGO server (/api) when the site runs on it, otherwise keeps a demo copy in this browser */
 const API={srv:false,pay:false,otp:false,demoOtp:{},tok:store.get('mp_tok',''),
- async init(){try{const r=await fetch('/api/ping',{cache:'no-store'});const j=await r.json();this.srv=!!(j&&j.app==='myprinting');this.pay=!!(j&&j.pay);this.otp=!!(j&&j.otp);this.gid=(j&&j.google)||''}catch(e){this.srv=false}},
+ async init(){try{const r=await fetch('/api/ping',{cache:'no-store'});const j=await r.json();this.srv=!!(j&&j.app==='myprinting');this.pay=!!(j&&j.pay);this.otp=!!(j&&j.otp);this.gid=(j&&j.google)||'';this.via=(j&&j.otpVia)||'sms'}catch(e){this.srv=false}},
  otpOK(){return this.srv?this.otp:true},
  async google(credential){return this.json('/google',{credential})},
  async googleFinish(o){return this.json('/google/finish',o)},
@@ -1235,7 +1235,7 @@ const drawAcc=msg=>{
   const consent='<p class="hint fine2">By continuing you agree that MYPRINTINGO may contact you by SMS or WhatsApp about your orders.</p>';
   let body='';
   const gBlk=API.gid&&(M==='login'||M==='signup')?`<div class="gwrap"><div id="gBtn"></div></div><div class="orline"><span>or</span></div>`:'';
-  if(M==='login')body=gBlk+`${otpOK?`<button type="button" class="btn blue wide" data-am="otp">${IC2.phone} Sign in with OTP</button><div class="orline"><span>Or sign in with password</span></div>`:''}
+  if(M==='login')body=gBlk+`${otpOK?`<button type="button" class="btn blue wide" data-am="otp">${IC2.phone} ${API.via==='sms'?'Sign in with OTP':'Sign in with WhatsApp OTP'}</button><div class="orline"><span>Or sign in with password</span></div>`:''}
    <form class="af" id="af" data-f="login" novalidate>${mobIn}${pwIn('aPw','Password','current-password','','loginpw')}<button type="button" class="linkb" data-am="forgot" style="justify-self:end">Forgot password?</button><p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Sign in</button></form>
    <div class="orline"><span>New to MYPRINTINGO?</span></div>${MPCAT.WELCOME&&MPCAT.WELCOME.on?`<p class="welp">🎁 ${esc(welText())}</p>`:''}<button type="button" class="btn ghost wide" data-am="signup">Create an account</button>${consent}`;
   if(M==='signup'){const su=acc.su||{};body=acc.sent&&su.mob?`<form class="af" id="af" data-f="signup" novalidate><div class="vbox"><b>Verify your mobile number</b><span>We sent a 6 digit code to <b class="nw">+91 ${esc(su.mob)}</b>. <button type="button" class="linkb" data-suedit>Change</button></span></div>
@@ -1250,7 +1250,7 @@ const drawAcc=msg=>{
   if(M==='otp'||M==='forgot'){const reset=M==='forgot';
    if(reset&&!otpOK)body=`<p>To reset your password, call or WhatsApp us on <b class="nw">+91 96874 24555</b> from your registered mobile number.</p><button type="button" class="btn ghost wide" data-am="login">Back to sign in</button>`;
    else body=`<form class="af" id="af" data-f="${M}" novalidate>${mobIn}
-    ${acc.sent?`<label>6 digit code from SMS<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label>
+    ${acc.sent?`<label>6 digit code from ${API.via==='sms'?'SMS':'WhatsApp'}<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label>
      ${acc.needName?'<label>Your name (new account)<input id="aName" data-v="name" maxlength="60" aria-required="true" autocomplete="name"></label>':''}
      ${reset?pwIn('aPw','New password','new-password','At least 6 characters','password')+pwIn('aPw2','New password again','new-password','','password2'):''}
      <button type="button" class="linkb" data-resend style="justify-self:start">Send the code again</button>`:''}
@@ -1261,7 +1261,7 @@ const drawAcc=msg=>{
    if(g.stage==='code')body=`<form class="af" id="af" data-f="google" novalidate>${gm}<div class="vbox"><b>Verify your mobile number</b><span>We sent a 6 digit code to <b class="nw">+91 ${esc(g.mob)}</b>.</span></div>
     <label>Enter the code<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label><button type="button" class="linkb" data-resend style="justify-self:start">Send the code again</button><p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Create your account</button></form>`;
    else if(g.stage==='prove')body=`<form class="af" id="af" data-f="google" novalidate>${gm}<div class="vbox"><b>+91 ${esc(g.mob)} already has an account</b><span>To connect Google to ${esc(g.uname||'this account')}, ${g.sent?'enter the SMS code':'type its password'+(g.otp?' or get an SMS code':'')}. You do this only once.</span></div>
-    ${g.sent?`<label>6 digit code from SMS<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label><button type="button" class="linkb" data-resend style="justify-self:start">Send the code again</button>`:pwIn('aPw','Password of this account','current-password','','loginpw')+(g.otp?'<button type="button" class="linkb" data-gsms style="justify-self:start">Get an SMS code instead</button>':'')}
+    ${g.sent?`<label>6 digit code from ${API.via==='sms'?'SMS':'WhatsApp'}<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label><button type="button" class="linkb" data-resend style="justify-self:start">Send the code again</button>`:pwIn('aPw','Password of this account','current-password','','loginpw')+(g.otp?'<button type="button" class="linkb" data-gsms style="justify-self:start">Get an SMS code instead</button>':'')}
     <p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Connect Google and sign in</button></form>`;
    else body=`<form class="af" id="af" data-f="google" novalidate>${gm}<p class="hint" style="margin:0">Add your mobile number for delivery and order updates. You do this only once.</p><label>Your name<input id="aName" data-v="name" maxlength="60" aria-required="true" autocomplete="name" value="${esc(g.name||'')}"></label>${mobIn}<p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Continue</button></form>`;
    body+=`<button type="button" class="btn ghost wide" data-am="login">Cancel</button>${consent}`}
@@ -1323,9 +1323,9 @@ $('acc').addEventListener('click',async e=>{
  const rt=e.target.closest('[data-retry]');if(rt){drawAcc('');return}
  if(e.target.closest('[data-suedit]')){acc.sent=false;acc.mob=acc.su?acc.su.mob:acc.mob;drawAcc('');return}
  const m=e.target.closest('[data-am]');if(m){const mb2=$('aMob');if(mb2)acc.mob=mb2.value.replace(/\D/g,'');accMode=m.dataset.am;acc.sent=false;acc.needName=false;acc.su=null;drawAcc('');const f=$('aMob');if(f)f.focus();return}
- const gs=e.target.closest('[data-gsms]');if(gs){const done=busyOn(gs,'Sending…');try{const r=await API.otpSend(acc.g.mob,'login');acc.g.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}.`:`We sent a 6 digit code to ${acc.g.mob} by SMS.`);otpWait();$('aCode').focus()}catch(x){done();$('aErr').textContent=x.message}return}
+ const gs=e.target.closest('[data-gsms]');if(gs){const done=busyOn(gs,'Sending…');try{const r=await API.otpSend(acc.g.mob,'login');acc.g.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}.`:`We sent a 6 digit code to ${acc.g.mob} ${viaTxt(r)}.`);otpWait();$('aCode').focus()}catch(x){done();$('aErr').textContent=x.message}return}
  const ey=e.target.closest('[data-eye]');if(ey){const i=$(ey.dataset.eye);i.type=i.type==='password'?'text':'password';ey.setAttribute('aria-label',i.type==='password'?'Show password':'Hide password');return}
- const rs2=e.target.closest('[data-resend]');if(rs2){if(rs2.disabled)return;const done=busyOn(rs2,'Sending…');try{const r=accMode==='google'?await API.otpSend(acc.g.mob,acc.g.stage==='code'?'signup':'login'):await API.otpSend(acc.mob||(acc.su&&acc.su.mob),accMode==='forgot'?'reset':accMode==='signup'?'signup':'login');drawAcc(r.demo?`Demo: your new code is ${r.demo}. On your live website it comes by SMS.`:'A new code has been sent by SMS.');otpWait()}catch(x){done();$('aErr').textContent=x.message}return}
+ const rs2=e.target.closest('[data-resend]');if(rs2){if(rs2.disabled)return;const done=busyOn(rs2,'Sending…');try{const r=accMode==='google'?await API.otpSend(acc.g.mob,acc.g.stage==='code'?'signup':'login'):await API.otpSend(acc.mob||(acc.su&&acc.su.mob),accMode==='forgot'?'reset':accMode==='signup'?'signup':'login');drawAcc(r.demo?`Demo: your new code is ${r.demo}. On your live website it comes ${viaTxt(r)}.`:`A new code has been sent ${viaTxt(r)}.`);otpWait()}catch(x){done();$('aErr').textContent=x.message}return}
  if(e.target.id==='aOut'){await API.logout();user=null;drawUser();drawBar();accMode='login';drawAcc('You are logged out.');rerender();return}
  if(e.target.id==='aAddr'){closeAcc();openAddr('manage');return}
  const iv=e.target.closest('[data-inv]');if(iv){openInv(iv.dataset.inv);return}
@@ -1336,6 +1336,7 @@ $('acc').addEventListener('click',async e=>{
  if(ag){const o=ORD[+ag.dataset.again];let c=0;(o.items||[]).forEach(i=>{if(MPCAT.product(i.id)){cart.push({uid:lid(),id:i.id,qi:i.qi||0,fi:i.fi||0,txt:i.txt||'',n:i.n||1,sz:i.sz,files:[]});c++}});
   save();closeAcc();go('cart');toast(c?'Added to cart. Choose the photos again for each item.':'These products are no longer available.')}
 });
+const viaTxt=r=>(r&&r.via||API.via)==='sms'?'by SMS':'on WhatsApp';
 const signedIn=(u,m)=>{user=u;acc={mob:'',sent:false,needName:false,su:null};drawUser();drawBar();bizLoad().then(()=>rerender());toast(m,'ok');const next=afterLogin;afterLogin=null;if(next){$('acc').classList.remove('open');next()}else{accView='orders';drawAcc(m)}};
 /* "Continue with Google": Google's own button; the server checks Google's signed answer */
 let GSI=null;
@@ -1365,8 +1366,8 @@ $('accIn').addEventListener('submit',async e=>{
    if(acc.sent&&acc.su)return done(await API.signup(acc.su.name,acc.su.mob,acc.su.pw,acc.su.email,$('aCode').value.trim()),'Account created. Welcome!');
    const em=$('aEmail')?$('aEmail').value.trim():'';
    if(!API.otpOK())return done(await API.signup(nm,mob,pw,em),'Account created. Welcome!');
-   acc.su={name:nm,mob,pw,email:em};const r=await API.otpSend(mob,'signup');acc.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}. On your live website it comes by SMS.`:'');otpWait();$('aCode').focus();return}
-  if(!acc.sent){const r=await API.otpSend(mob,f==='forgot'?'reset':'login');acc.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}. On your live website it comes by SMS.`:`We sent a 6 digit code to ${mob} by SMS. It works for 10 minutes.`);otpWait();$('aCode').focus();return}
+   acc.su={name:nm,mob,pw,email:em};const r=await API.otpSend(mob,'signup');acc.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}. On your live website it comes ${viaTxt(r)}.`:'');otpWait();$('aCode').focus();return}
+  if(!acc.sent){const r=await API.otpSend(mob,f==='forgot'?'reset':'login');acc.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}. On your live website it comes ${viaTxt(r)}.`:`We sent a 6 digit code to ${mob} ${viaTxt(r)}. It works for 10 minutes.`);otpWait();$('aCode').focus();return}
   const code=$('aCode').value.trim();
   if(f==='forgot')return done(await API.otpReset(mob,code,pw),'Password changed. You are signed in.');
   const r=await API.otpLogin(mob,code,nm);

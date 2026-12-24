@@ -239,7 +239,7 @@ app.use('/api', (err, req, res, next) => {
 const body = req => (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
 
 // ---------- account ----------
-app.get('/api/ping', (req, res) => { const c = store.getConfig(); res.json({ ok: true, app: 'myprinting', pay: c.PAY.online, cod: c.PAY.cod, studio: c.PAY.studio, open: c.SITE.open, otp: !!(SMS_KEY() || OTP_DEV), google: (() => { const g = store.getS('login', {}); return g.google && /^[0-9]{6,20}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com$/.test(g.googleId || '') ? g.googleId : ''; })() }); });
+app.get('/api/ping', (req, res) => { const c = store.getConfig(); res.json({ ok: true, app: 'myprinting', pay: c.PAY.online, cod: c.PAY.cod, studio: c.PAY.studio, open: c.SITE.open, otp: OTP_ON(), otpVia: OTP_VIA(), google: (() => { const g = store.getS('login', {}); return g.google && /^[0-9]{6,20}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com$/.test(g.googleId || '') ? g.googleId : ''; })() }); });
 /* live settings for the website (no secrets): products, prices, delivery, contact, banners, pages */
 app.get('/conf.js', (req, res) => { res.set('Cache-Control', 'no-cache').type('application/javascript').send('window.MPCONF=' + JSON.stringify(store.publicConfig()).replace(/</g, '\\u003c') + ';'); });
 app.post('/api/coupon', limit('coupon', 60, 15), (req, res) => {
@@ -251,16 +251,33 @@ app.post('/api/coupon', limit('coupon', 60, 15), (req, res) => {
 
 // ---------- OTP: login without password, and reset a forgotten password ----------
 const otpHash = (m, p, c) => crypto.createHash('sha256').update(`${m}|${p}|${c}|${SECRET}`).digest('hex');
-async function sendSms(mobile, code) {
-  if (OTP_DEV && !SMS_KEY()) { console.log(`OTP for ${mobile}: ${code}`); return; }
-  const r = await fetch(`https://www.fast2sms.com/dev/bulkV2?authorization=${encodeURIComponent(SMS_KEY())}&route=otp&variables_values=${code}&flash=0&numbers=${mobile}`);
+/* codes go by SMS, by WhatsApp (an approved WhatsApp template through Fast2SMS), or WhatsApp first and SMS if that fails */
+const F2S = (process.env.FAST2SMS_URL || 'https://www.fast2sms.com').replace(/\/$/, '');
+const OTP_VIA = () => { const n = cfg('notify'), wa = !!(n.waPhoneId && n.waTemplate); const v = n.otpVia || 'sms'; return v === 'sms' || !wa ? 'sms' : v; };
+const OTP_ON = () => !!(SMS_KEY() || OTP_DEV);
+async function sendSmsCode(mobile, code) {
+  const r = await fetch(`${F2S}/dev/bulkV2?authorization=${encodeURIComponent(SMS_KEY())}&route=otp&variables_values=${code}&flash=0&numbers=${mobile}`, { signal: AbortSignal.timeout(15000) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.return === false) throw new Error('SMS failed');
+  if (!r.ok || j.return === false) throw new Error('SMS failed: ' + (j.message || r.status));
+}
+async function sendWaCode(mobile, code) {
+  const n = cfg('notify'), vars = String(n.waVars || '{code}').split('{code}').join(code);
+  const q = new URLSearchParams({ message_id: String(n.waTemplate), phone_number_id: String(n.waPhoneId), numbers: mobile, variables_values: vars });
+  const r = await fetch(F2S + '/dev/whatsapp?' + q, { headers: { Authorization: SMS_KEY() }, signal: AbortSignal.timeout(15000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.return === false || j.status === false) throw new Error('WhatsApp failed: ' + (j.message || r.status));
+}
+async function sendSms(mobile, code) {
+  const via = OTP_VIA();
+  if (OTP_DEV && !SMS_KEY()) { console.log(`OTP for ${mobile}: ${code}`); return via === 'sms' ? 'sms' : 'whatsapp'; }
+  if (via === 'sms') { await sendSmsCode(mobile, code); return 'sms'; }
+  try { await sendWaCode(mobile, code); return 'whatsapp'; }
+  catch (e) { if (via !== 'wa_sms') throw e; console.error('OTP', e.message, '- sending by SMS'); await sendSmsCode(mobile, code); return 'sms'; }
 }
 app.post('/api/otp/send', limit('otp', 40, 60), async (req, res) => {
   try {
     const b = body(req), mobile = V.mobileOf(b.mobile), purpose = ['reset', 'signup', 'rider', 'riderlogin'].includes(b.purpose) ? b.purpose : 'login';
-    if (!(SMS_KEY() || OTP_DEV)) throw new UserError('Sign in by SMS code is not available right now. Please use your password.', null, 400, 'NO_OTP');
+    if (!OTP_ON()) throw new UserError('Sign in with a code is not available right now. Please use your password.', null, 400, 'NO_OTP');
     check(V.mobile(b.mobile), 'mobile');
     if (purpose === 'signup' && db.prepare('SELECT 1 FROM users WHERE mobile=?').get(mobile)) throw new UserError('This mobile number already has an account. Please sign in, or use “Forgot password?”.', 'mobile', 409, 'EXISTS');
     if (purpose === 'rider' && RID && RID.isRider(mobile)) throw new UserError('This number is already a MYPRINTINGO rider. Please use “I am already a rider”.', 'mobile', 409, 'EXISTS');
@@ -272,10 +289,10 @@ app.post('/api/otp/send', limit('otp', 40, 60), async (req, res) => {
     if (recent[0] && now - recent[0].t < 45e3) throw new UserError(`Please wait ${Math.ceil((45e3 - (now - recent[0].t)) / 1000)} seconds before asking for a new code.`, null, 429, 'WAIT');
     if (recent.length >= 5) throw new UserError('You have asked for 5 codes in the last hour. Please try again after an hour, or sign in with your password.', null, 429, 'RATE');
     const code = String(crypto.randomInt(100000, 1000000));
-    try { await sendSms(mobile, code); } catch (e) { console.error('SMS', e.message); throw new UserError('We could not send the SMS right now. Please try again in a minute, or sign in with your password.', null, 502, 'SMS'); }
+    let via; try { via = await sendSms(mobile, code); } catch (e) { console.error('OTP', e.message); throw new UserError(OTP_VIA() === 'sms' ? 'We could not send the SMS right now. Please try again in a minute, or sign in with your password.' : 'We could not send the code on WhatsApp right now. Please try again in a minute, or sign in with your password.', null, 502, 'SMS'); }
     db.prepare('INSERT OR REPLACE INTO otps (mobile, purpose, hash, exp, tries, created) VALUES (?,?,?,?,0,?)').run(mobile, purpose, otpHash(mobile, purpose, code), now + 10 * 60e3, now);
     db.prepare('INSERT INTO otp_log (mobile, t) VALUES (?,?)').run(mobile, now);
-    res.json({ ok: true });
+    res.json({ ok: true, via });
   } catch (e) { send(res, e); }
 });
 function checkOtp(mobile, purpose, code) {
@@ -283,7 +300,7 @@ function checkOtp(mobile, purpose, code) {
   if (!r) return 'Please ask for a code first.';
   if (Date.now() > r.exp) return 'This code has expired (codes work for 10 minutes). Please tap “Send the code again”.';
   if (r.tries >= 5) return 'Too many wrong codes. Please tap “Send the code again” for a new one.';
-  if (!safeEq(r.hash, otpHash(mobile, purpose, String(code || '').trim()))) { db.prepare('UPDATE otps SET tries=tries+1 WHERE mobile=? AND purpose=?').run(mobile, purpose); return `This code is not correct. Please check the SMS and try again (${4 - r.tries} tries left).`; }
+  if (!safeEq(r.hash, otpHash(mobile, purpose, String(code || '').trim()))) { db.prepare('UPDATE otps SET tries=tries+1 WHERE mobile=? AND purpose=?').run(mobile, purpose); return `This code is not correct. Please check the message and try again (${4 - r.tries} tries left).`; }
   db.prepare('DELETE FROM otps WHERE mobile=? AND purpose=?').run(mobile, purpose);
   return '';
 }
@@ -654,8 +671,8 @@ housekeeping();
 setInterval(housekeeping, 60 * 60 * 1000);
 
 // ---------- admin panel (/admin): separate app with its own login, roles and permissions ----------
-RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA, limit, checkOtp, otpOn: () => !!(SMS_KEY() || OTP_DEV) });
-const GOO = require('./google')(app, { db, bad, body, store, startSession, checkOtp, otpOn: () => !!(SMS_KEY() || OTP_DEV), limit, V, bcrypt, UserError, send, check, newToken, cfg });
+RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA, limit, checkOtp, otpOn: OTP_ON });
+const GOO = require('./google')(app, { db, bad, body, store, startSession, checkOtp, otpOn: OTP_ON, limit, V, bcrypt, UserError, send, check, newToken, cfg });
 const SMP = require('./samples')(app, { db, J, bad, body, V, UPLOADS, orderOut, store }); // samples to customers on WhatsApp
 BES = require('./besnu')(app, { db, store, auth, bad, body, clean, J, RZP, safeEq, DATA, cfg, PAY });
 require('./admin')(app, { SMP, OM, PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });

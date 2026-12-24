@@ -291,3 +291,15 @@ settings.env (KEY=value) next to server.js is read at start (ADMIN_PASSWORD, POR
 - How it works: Google's own button gives the browser a signed ID token; the server (`google.js`) checks the signature with Google's public keys, the client ID, the issuer, the expiry and that the email is verified.
 - First time: the customer adds a mobile number (for delivery and SMS). A new number is checked with an SMS code when SMS is set up. A number that already has an account is joined only after that account's password or an SMS code, never by email alone. After that, Google signs them in with one tap. Accounts made with Google have no usable password until the customer sets one with "Forgot password?".
 - Tests: `tests/google_test.js` (32 checks, fake Google keys on port 3933: start the server with `GOOGLE_CERTS_URL=http://127.0.0.1:3933/certs`), `tests/google_ui_test.py` (14 checks).
+
+## Sign-in codes on WhatsApp
+
+Customers can sign in, create an account, reset a password and confirm their mobile with a 6 digit code sent on WhatsApp instead of SMS. WhatsApp codes need no DLT.
+
+Set it up in **Admin › Settings › Notifications**:
+- **Fast2SMS API key**: the same key is used for SMS and WhatsApp.
+- **Send sign-in codes by**: SMS, WhatsApp, or WhatsApp then SMS if WhatsApp fails (the SMS fallback needs DLT).
+- **WhatsApp phone number ID** and **WhatsApp template ID**: from Fast2SMS › WhatsApp, after your authentication template is approved.
+- **Template values**: `{code}` is the code. If the template also has a copy-code button, use `{code}|{code}`.
+
+Test: `FAST2SMS_URL=http://127.0.0.1:3944` (no OTP_DEV), then `node tests/whatsapp_otp_test.js`.
