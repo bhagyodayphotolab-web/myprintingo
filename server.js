@@ -295,13 +295,13 @@ app.post('/api/otp/send', limit('otp', 40, 60), async (req, res) => {
     res.json({ ok: true, via });
   } catch (e) { send(res, e); }
 });
-function checkOtp(mobile, purpose, code) {
+function checkOtp(mobile, purpose, code, keep) {
   const r = db.prepare('SELECT * FROM otps WHERE mobile=? AND purpose=?').get(mobile, purpose);
   if (!r) return 'Please ask for a code first.';
   if (Date.now() > r.exp) return 'This code has expired (codes work for 10 minutes). Please tap “Send the code again”.';
   if (r.tries >= 5) return 'Too many wrong codes. Please tap “Send the code again” for a new one.';
   if (!safeEq(r.hash, otpHash(mobile, purpose, String(code || '').trim()))) { db.prepare('UPDATE otps SET tries=tries+1 WHERE mobile=? AND purpose=?').run(mobile, purpose); return `This code is not correct. Please check the message and try again (${4 - r.tries} tries left).`; }
-  db.prepare('DELETE FROM otps WHERE mobile=? AND purpose=?').run(mobile, purpose);
+  if (!keep) db.prepare('DELETE FROM otps WHERE mobile=? AND purpose=?').run(mobile, purpose);
   return '';
 }
 app.post('/api/otp/login', limit('auth', 60, 15), (req, res) => {
@@ -310,7 +310,7 @@ app.post('/api/otp/login', limit('auth', 60, 15), (req, res) => {
     check(V.mobile(b.mobile), 'mobile'); check(V.otp(b.code), 'code');
     const u = db.prepare('SELECT * FROM users WHERE mobile=?').get(mobile);
     if (u && u.blocked) throw new UserError(`Your account is on hold. Please call us on ${cfg('contact').phone || 'our shop number'}.`, 'mobile', 403, 'BLOCKED');
-    if (!u && !V.squash(b.name)) return res.json({ needName: true });
+    if (!u && !V.squash(b.name)) { const e0 = checkOtp(mobile, 'login', b.code, true); if (e0) throw new UserError(e0, 'code'); return res.json({ needName: true }); }
     if (!u) check(V.name(b.name), 'name');
     const err = checkOtp(mobile, 'login', b.code); if (err) throw new UserError(err, 'code');
     if (!u) db.prepare('INSERT INTO users (mobile, name, hash, created) VALUES (?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10), Date.now());

@@ -1,4 +1,5 @@
 # Student offer screens (admin page, product pill, checkout block) and the editable footer areas.
+from uilogin import code_login
 import json, time, urllib.request
 from playwright.sync_api import sync_playwright
 B='http://localhost:3922'; P=0; F=[]
@@ -33,9 +34,7 @@ with sync_playwright() as p:
     ok('student pill on exam photos', 'Students get 10% off' in pg.text_content('#v-product'))
     pg.goto(B+'/#product-mug'); pg.wait_for_timeout(800); ok('pill on mugs too (every product)', not pg.locator('.stupill').count()==0)
     # sign in, put exam photos in the cart, go to checkout
-    pg.click('#openAcc'); pg.wait_for_timeout(200)
-    if pg.locator('[data-am="login"]').count(): pg.click('[data-am="login"]')
-    pg.fill('#aMob',mob); pg.fill('#aPw','secret12'); pg.click('#aGo'); pg.wait_for_timeout(1200); pg.keyboard.press('Escape')
+    code_login(pg, mob)
     pg.goto(B+'/#product-exam'); pg.wait_for_timeout(1000); pg.set_input_files('#pFile','/tmp/exin/white.jpg'); pg.wait_for_timeout(1200); pg.fill('#exName','Ui Student'); pg.click('#pAdd'); pg.wait_for_timeout(800)
     pg.goto(B+'/#checkout'); pg.wait_for_timeout(1500); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     if pg.locator('input[name="how"][value="pickup"]').count(): pg.check('input[name="how"][value="pickup"]'); pg.wait_for_timeout(500)

@@ -26,58 +26,48 @@ def run(p):
     pg.goto(B + '/'); pg.wait_for_timeout(1500)
     ok('page loads without script errors', not errors, errors)
 
-    # ---------- sign up ----------
-    pg.click('#openAcc'); pg.wait_for_timeout(300); pg.click('[data-am="signup"]'); pg.wait_for_timeout(200)
+    # ---------- sign in: Google or mobile code only, no passwords ----------
+    pg.click('#openAcc'); pg.wait_for_timeout(300)
+    ok('no password boxes when codes work', pg.locator('#accIn input[type=password]').count() == 0, pg.text_content('#accIn')[:200])
+    if pg.locator('[data-am="otp"]').count(): pg.click('[data-am="otp"]'); pg.wait_for_timeout(200)
+    ok('step 1 asks only the mobile number', pg.locator('#accIn input').count() == 1 and pg.locator('#aMob').count() == 1)
     pg.click('#aGo'); pg.wait_for_timeout(200)
-    ok('signup empty: name error', 'Please enter your name' in ferr(pg, '#aName'), ferr(pg, '#aName'))
-    ok('signup empty: mobile error', 'Please enter your mobile' in ferr(pg, '#aMob'), ferr(pg, '#aMob'))
-    ok('signup empty: password error', 'Please enter a password' in ferr(pg, '#aPw'), ferr(pg, '#aPw'))
-    ok('signup empty: repeat error', 'type the password again' in ferr(pg, '#aPw2'), ferr(pg, '#aPw2'))
-    ok('signup empty: summary', 'Please fix the 4 highlighted fields' in pg.text_content('#aErr'), pg.text_content('#aErr'))
-    ok('focus moves to first wrong field', pg.evaluate("document.activeElement.id") == 'aName')
-    pg.fill('#aName', 'R2D2'); pg.press('#aName', 'Tab')
-    ok('name with digits: live error', 'only letters' in ferr(pg, '#aName'), ferr(pg, '#aName'))
-    pg.fill('#aName', 'Ravi Patel')
-    ok('error clears as soon as fixed', ferr(pg, '#aName') == '', ferr(pg, '#aName'))
+    ok('empty: mobile error', 'Please enter your mobile' in ferr(pg, '#aMob'), ferr(pg, '#aMob'))
     pg.fill('#aMob', '+91 98250 1234x'); ok('letters stay visible so the error can explain', 'only numbers' in (pg.press('#aMob', 'Tab') or ferr(pg, '#aMob')), ferr(pg, '#aMob'))
     pg.fill('#aMob', '+91 ' + M[:5] + ' ' + M[5:])
     ok('pasted +91 number becomes 10 digits', pg.input_value('#aMob') == M, pg.input_value('#aMob'))
-    pg.fill('#aPw', '123'); pg.press('#aPw', 'Tab')
-    ok('short password error', 'at least 6' in ferr(pg, '#aPw'), ferr(pg, '#aPw'))
-    pg.fill('#aPw', 'secret12'); pg.fill('#aPw2', 'secret13'); pg.press('#aPw2', 'Tab')
-    ok('passwords differ error', 'not the same' in ferr(pg, '#aPw2'), ferr(pg, '#aPw2'))
-    pg.fill('#aEmail', 'ravi@'); pg.press('#aEmail', 'Tab'); ok('signup bad email error', 'email' in ferr(pg, '#aEmail').lower(), ferr(pg, '#aEmail'))
-    pg.fill('#aEmail', 'ravi@gmail.com'); pg.fill('#aPw2', 'secret12'); pg.click('#aGo'); pg.wait_for_timeout(1200)
-    ok('signup asks to verify mobile', 'Verify your mobile number' in (pg.text_content('#accIn') or ''), (pg.text_content('#accIn') or '')[:200])
+    pg.click('#aGo'); pg.wait_for_timeout(1200)
+    ok('step 2 asks only the code', pg.locator('#accIn input').count() == 1 and pg.locator('#aCode').count() == 1, (pg.text_content('#accIn') or '')[:200])
+    ok('step 2 shows the number', '+91 ' + M in (pg.text_content('#accIn') or ''))
+    rs = pg.text_content('[data-resend]') or ''
+    ok('resend waits with countdown', 'in 4' in rs and pg.is_disabled('[data-resend]'), rs)
+    pg.fill('#aCode', '12a'); ok('code box keeps only digits', pg.input_value('#aCode') == '12', pg.input_value('#aCode'))
+    pg.click('#aGo'); pg.wait_for_timeout(300)
+    ok('short code error', 'exactly 6 digits' in ferr(pg, '#aCode'), ferr(pg, '#aCode'))
     pg.fill('#aCode', '000000'); pg.click('#aGo'); pg.wait_for_timeout(900)
-    ok('signup wrong code error', 'not correct' in ferr(pg, '#aCode'), ferr(pg, '#aCode'))
+    ok('wrong code: error on code field, no name step', 'not correct' in ferr(pg, '#aCode') and pg.locator('#aName').count() == 0, ferr(pg, '#aCode'))
     import re as _re
     code = _re.findall(r'OTP for ' + M + r': (\d{6})', open('/tmp/mpt3/log.txt').read())[-1]
-    pg.fill('#aCode', code); pg.click('#aGo'); pg.wait_for_timeout(1200)
-    ok('signup success shows welcome', 'Account created' in (pg.text_content('#accIn') or '') and 'ok' in toast(pg), toast(pg))
+    pg.fill('#aCode', code); pg.click('#aGo'); pg.wait_for_timeout(1000)
+    ok('new number: step 3 asks the name', pg.locator('#aName').count() == 1 and pg.locator('#aCode').count() == 0, (pg.text_content('#accIn') or '')[:200])
+    pg.click('#aGo'); pg.wait_for_timeout(200)
+    ok('empty name error', 'Please enter your name' in ferr(pg, '#aName'), ferr(pg, '#aName'))
+    pg.fill('#aName', 'R2D2'); pg.press('#aName', 'Tab')
+    ok('name with digits: live error', 'only letters' in ferr(pg, '#aName'), ferr(pg, '#aName'))
+    pg.fill('#aName', 'Ravi Patel'); ok('error clears as soon as fixed', ferr(pg, '#aName') == '', ferr(pg, '#aName'))
+    pg.click('#aGo'); pg.wait_for_timeout(1200)
+    ok('account made and signed in', 'Welcome' in (pg.text_content('#accIn') or '') + toast(pg) and 'ok' in toast(pg), toast(pg))
     pg.click('[data-ax]'); pg.wait_for_timeout(200)
 
-    # duplicate signup in a second browser
+    # same number in a second browser: straight in, no name step
     pg2 = ctx.browser.new_context().new_page(); pg2.goto(B + '/'); pg2.wait_for_timeout(1000)
-    pg2.click('#openAcc'); pg2.click('[data-am="signup"]'); pg2.fill('#aName', 'Other Person'); pg2.fill('#aMob', M); pg2.fill('#aPw', 'secret99'); pg2.fill('#aPw2', 'secret99'); pg2.click('#aGo'); pg2.wait_for_timeout(1000)
-    ok('duplicate signup: error on mobile field', 'already has an account' in ferr(pg2, '#aMob'), ferr(pg2, '#aMob'))
-    pg2.click('[data-am="login"]'); pg2.wait_for_timeout(200)
-    ok('mobile number kept when switching to sign in', pg2.input_value('#aMob') == M, pg2.input_value('#aMob'))
-    pg2.fill('#aPw', 'wrongpass'); pg2.click('#aGo'); pg2.wait_for_timeout(1000)
-    ok('wrong password: error on password field', 'not correct' in ferr(pg2, '#aPw'), ferr(pg2, '#aPw'))
-    ok('button usable again after error', pg2.is_enabled('#aGo') and pg2.text_content('#aGo').strip() == 'Sign in')
-    pg2.fill('#aMob', '6' + M[1:]); pg2.fill('#aPw', 'secret12'); pg2.click('#aGo'); pg2.wait_for_timeout(1000)
-    ok('unknown number: error on mobile field', 'no account' in ferr(pg2, '#aMob'), ferr(pg2, '#aMob'))
-    # OTP
-    pg2.wait_for_timeout(46000)  # the sign-up code was sent to this number less than 45 seconds ago
-    pg2.click('[data-am="otp"]'); pg2.fill('#aMob', M); pg2.click('#aGo'); pg2.wait_for_timeout(1200)
-    rs = pg2.text_content('[data-resend]') or ''
-    ok('OTP resend waits with countdown', 'in 4' in rs and pg2.is_disabled('[data-resend]'), rs)
-    pg2.fill('#aCode', '12a'); ok('OTP box keeps only digits', pg2.input_value('#aCode') == '12', pg2.input_value('#aCode'))
-    pg2.click('#aGo'); pg2.wait_for_timeout(300)
-    ok('OTP short code error', 'exactly 6 digits' in ferr(pg2, '#aCode'), ferr(pg2, '#aCode'))
-    pg2.fill('#aCode', '000000'); pg2.click('#aGo'); pg2.wait_for_timeout(1000)
-    ok('OTP wrong code: error on code field', 'not correct' in ferr(pg2, '#aCode'), ferr(pg2, '#aCode'))
+    pg2.wait_for_timeout(46000)  # one code every 45 seconds per number
+    pg2.click('#openAcc'); pg2.wait_for_timeout(300)
+    if pg2.locator('[data-am="otp"]').count(): pg2.click('[data-am="otp"]')
+    pg2.fill('#aMob', M); pg2.click('#aGo'); pg2.wait_for_timeout(1200)
+    code = _re.findall(r'OTP for ' + M + r': (\d{6})', open('/tmp/mpt3/log.txt').read())[-1]
+    pg2.fill('#aCode', code); pg2.click('#aGo'); pg2.wait_for_timeout(1200)
+    ok('existing customer signs in with the code only', pg2.locator('#aName').count() == 0 and 'Welcome' in toast(pg2), toast(pg2))
     pg2.context.close()
 
     # ---------- address ----------
@@ -205,7 +195,7 @@ def run(p):
 
     # mobile layout of errors
     m = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2).new_page()
-    m.goto(B + '/'); m.wait_for_timeout(1000); m.click('#openAcc'); m.click('[data-am="signup"]'); m.fill('#aMob', '12'); m.click('#aGo'); m.wait_for_timeout(300)
+    m.goto(B + '/'); m.wait_for_timeout(1000); m.click('#openAcc'); m.wait_for_timeout(300); (m.locator('[data-am="otp"]').count() and m.click('[data-am="otp"]')); m.fill('#aMob', '12'); m.click('#aGo'); m.wait_for_timeout(300)
     m.screenshot(path=SHOTS + 'mobile_signup_errors.png')
     w = m.evaluate("Math.max(...[...document.querySelectorAll('.fe')].map(e=>e.getBoundingClientRect().right))")
     ok('mobile: error text fits the screen', w <= 390, w)

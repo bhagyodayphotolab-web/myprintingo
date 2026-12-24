@@ -1,4 +1,5 @@
 # Business accounts on screen: request form, admin approve with group, business price on product page, checkout pay later + PO.
+from uilogin import code_login
 import json, time, urllib.request
 from playwright.sync_api import sync_playwright
 B='http://localhost:3922'; P=0; F=[]
@@ -19,9 +20,7 @@ with sync_playwright() as p:
     ok('price group saved from admin', 'Schools' in a.text_content('body') and a.evaluate('location.hash')=='#/price-groups', a.evaluate('location.hash'))
     pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(B+'/'); pg.wait_for_timeout(1200)
-    pg.click('#openAcc'); pg.wait_for_timeout(200)
-    if pg.locator('[data-am="login"]').count(): pg.click('[data-am="login"]')
-    pg.fill('#aMob',mob); pg.fill('#aPw','secret12'); pg.click('#aGo'); pg.wait_for_timeout(1500); pg.keyboard.press('Escape')
+    code_login(pg, mob)
     pg.click('[data-bzopen]'); pg.wait_for_timeout(500)
     ok('request form opens from footer link', pg.locator('#bOrg').count()==1)
     pg.fill('#bOrg','Sun Rise School'); pg.select_option('#bType','School'); pg.fill('#bGstin','24ABCDE1234F1Z5'); pg.fill('#bNeed','500 ID cards'); pg.click('#bGo'); pg.wait_for_timeout(1200)

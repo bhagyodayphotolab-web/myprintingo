@@ -1,5 +1,5 @@
 # "Continue with Google" in a phone browser: Google's script is replaced by a stand-in that hands back a signed test token.
-# New customer: Google → mobile → SMS code → signed in. Existing customer: Google → mobile → password → joined.
+# New customer: Google → mobile → SMS code → signed in. Existing customer: Google → mobile → code → joined (no passwords).
 # Needs the server started with GOOGLE_CERTS_URL=http://127.0.0.1:3933/certs and OTP_DEV=1.
 import json, subprocess, time, urllib.request, http.cookiejar, os
 from playwright.sync_api import sync_playwright
@@ -42,13 +42,17 @@ try:
       pg.fill('#aCode',cc or '000000'); pg.click('#aGo'); pg.wait_for_timeout(1800); ok('signed in after Google + code','Account created' in pg.inner_text('body') or 'My orders' in pg.inner_text('#accIn'),pg.inner_text('#accIn')[:300])
       ok('account has Google email',any(True for _ in [1]) )
       c2=b.new_context(viewport={'width':390,'height':844}); c2.route('https://accounts.google.com/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=GSI)); p2=c2.new_page(); p2.on('pageerror',lambda e:E.append(str(e)))
-      p2.goto(B+'/'); p2.wait_for_timeout(1500); p2.click('#openAcc'); p2.wait_for_timeout(800); p2.click('[data-am=signup]'); p2.wait_for_timeout(500)
-      ok('Google button on create account',p2.query_selector('#gBtn #fakeG') is not None)
+      p2.goto(B+'/'); p2.wait_for_timeout(1500); p2.click('#openAcc'); p2.wait_for_timeout(800)
+      ok('Google button on sign-in screen',p2.query_selector('#gBtn #fakeG') is not None)
       p2.evaluate(f"window.__cred={json.dumps(tok('6006','mehul@gmail.com','Mehul P'))}"); p2.click('#fakeG'); p2.wait_for_timeout(1200)
       p2.fill('#aMob',m2); p2.click('#aGo'); p2.wait_for_timeout(1500); t=p2.inner_text('#accIn'); ok('existing number asks for proof','already has an account' in t and 'Mehul Patel' in t,t[:300])
       p2.screenshot(path='/home/claude/g-3-prove.png')
-      p2.fill('#aPw','wrongpass'); p2.click('#aGo'); p2.wait_for_timeout(1200); ok('wrong password shown','not correct' in p2.inner_text('#accIn'))
-      p2.fill('#aPw','secret12'); p2.click('#aGo'); p2.wait_for_timeout(1800); ok('joined and signed in','Google is connected' in p2.inner_text('body'),p2.inner_text('body')[:300])
+      ok('no password asked',p2.locator('#aPw').count()==0)
+      p2.click('[data-gsms]'); p2.wait_for_timeout(1500)
+      import re as _r; _w=_r.search(r'wait (\d+) seconds',p2.inner_text('#accIn'))
+      if _w: p2.wait_for_timeout((int(_w.group(1))+1)*1000); p2.click('[data-gsms]'); p2.wait_for_timeout(1500)
+      p2.fill('#aCode','000000'); p2.click('#aGo'); p2.wait_for_timeout(1200); ok('wrong code shown','not correct' in p2.inner_text('#accIn'))
+      p2.fill('#aCode',code(m2) or '000000'); p2.click('#aGo'); p2.wait_for_timeout(1800); ok('joined and signed in','Google is connected' in p2.inner_text('body'),p2.inner_text('body')[:300])
       p3=c2.new_page(); p3.goto(B+'/'); p3.wait_for_timeout(1500); p3.evaluate("localStorage.clear()"); p3.reload(); p3.wait_for_timeout(1500); p3.click('#openAcc'); p3.wait_for_timeout(800)
       p3.evaluate(f"window.__cred={json.dumps(tok('6006','mehul@gmail.com','Mehul P'))}"); p3.click('#fakeG'); p3.wait_for_timeout(1800)
       ok('next time one tap','Welcome' in p3.inner_text('body') and 'Mehul' in p3.inner_text('body'),p3.inner_text('body')[:300])

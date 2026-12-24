@@ -303,3 +303,13 @@ Set it up in **Admin › Settings › Notifications**:
 - **Template values**: `{code}` is the code. If the template also has a copy-code button, use `{code}|{code}`.
 
 Test: `FAST2SMS_URL=http://127.0.0.1:3944` (no OTP_DEV), then `node tests/whatsapp_otp_test.js`.
+
+## Customer sign in: Google or mobile code (no passwords)
+
+When sign-in codes can be sent (Fast2SMS key saved), the website has no password screens:
+1. **Continue with Google**, or **Continue with WhatsApp** (shows "mobile number" when codes go by SMS).
+2. Mobile number only → Send code.
+3. Code only → Verify and sign in. A new number is asked its name once, then the account is made.
+
+Existing customers who made a password before sign in with a code on the same mobile number; their orders stay. Google joining an existing number also uses a code.
+If no Fast2SMS key is saved, codes cannot be sent, so the old password screens come back by themselves and nobody is locked out.

@@ -1,3 +1,4 @@
+from uilogin import code_login
 import json, urllib.request
 
 def finish_signup(pg, mob):
@@ -20,7 +21,7 @@ with sync_playwright() as p:
     a.goto(B+'/admin#/coupons/new'); a.wait_for_timeout(700); a.fill('[data-k="code"]','SAVE50'); a.select_option('[data-k="type"]','flat'); a.fill('[data-k="value"]','50'); a.fill('[data-k="min"]','300'); a.click('#kgo'); a.wait_for_timeout(1000)
     s=b.new_page(); s.on('pageerror',lambda e:errs.append(str(e)))
     s.goto(B+'/'); s.wait_for_timeout(1200); s.evaluate("localStorage.clear()"); s.reload(); s.wait_for_timeout(1200)
-    s.click('#openAcc'); s.click('[data-am="signup"]'); s.fill('#aName','Coupon Tester'); s.fill('#aMob','9123456780'); s.fill('#aPw','secret12'); s.fill('#aPw2','secret12'); s.click('#aGo'); finish_signup(s,'9123456780'); s.wait_for_timeout(1000); s.keyboard.press('Escape')
+    code_login(s,'9123456780','Coupon Tester')
     s.goto(B+'/#product-pp'); s.wait_for_timeout(700); s.click('#pAdd'); s.wait_for_timeout(700)
     s.fill('#cpIn','NOPE1'); s.click('#cpGo'); s.wait_for_timeout(900); ok('wrong code explained', 'not a valid coupon' in (s.text_content('#cpErr') or ''), s.text_content('#cpErr'))
     s.fill('#cpIn','save50'); s.click('#cpGo'); s.wait_for_timeout(900); ok('min order explained', '₹300 or more' in (s.text_content('#cpErr') or ''), s.text_content('#cpErr'))

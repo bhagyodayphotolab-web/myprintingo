@@ -1,4 +1,5 @@
 # Checkout shows delivery ways by address, admin "Delivery ways" page saves. Usage: python3 methods_ui_test.py
+from uilogin import code_login
 import json, time, urllib.request
 from playwright.sync_api import sync_playwright
 B = 'http://localhost:3922'; P = 0; F = []
@@ -17,9 +18,7 @@ a2 = api('/api/addresses', {'label': 'Office', 'house': '5 Tower', 'area': 'Nari
 with sync_playwright() as p:
     br = p.chromium.launch(); p.selectors.set_test_id_attribute('data-x'); ctx = br.new_context(viewport={'width': 1280, 'height': 900}); pg = ctx.new_page(); pg.set_default_timeout(5000)
     pg.goto(B + '/'); pg.wait_for_timeout(1200)
-    pg.click('#openAcc'); pg.wait_for_timeout(300)
-    if pg.locator('[data-am="login"]').count(): pg.click('[data-am="login"]')
-    pg.fill('#aMob', mob); pg.fill('#aPw', 'secret12'); pg.click('#aGo'); pg.wait_for_timeout(1200); pg.keyboard.press('Escape')
+    code_login(pg, mob)
     pg.evaluate(f"()=>localStorage.setItem('mp_seladdr',JSON.stringify('{a1}'))")
     pg.goto(B + '/#product-visa'); pg.wait_for_timeout(700); pg.click('#pAdd'); pg.wait_for_timeout(500)
     pg.goto(B + '/#checkout'); pg.wait_for_timeout(2000)

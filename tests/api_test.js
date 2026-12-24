@@ -53,8 +53,13 @@ const addr = { label: 'Home', house: '12 Shiv Park', area: 'Wadhwan Road', pin: 
   r = await post('/api/otp/send', { mobile: M, purpose: 'login' }); ok('otp resend too soon -> wait', r.s === 429 && /seconds/.test(r.j.error), r);
   r = await post('/api/otp/login', { mobile: M, code: '12' }); ok('otp short code', r.s === 400 && r.j.field === 'code', r);
   r = await post('/api/otp/login', { mobile: M, code: '000000' }); ok('otp wrong code shows tries left', r.s === 400 && r.j.field === 'code' && /tries left/.test(r.j.error), r);
-  r = await post('/api/otp/login', { mobile: M2, code: '000000' }); ok('otp new user needs name', r.j.needName === true, r);
-  r = await post('/api/otp/login', { mobile: M2, code: '000000', name: '1' }); ok('otp new user bad name', r.s === 400 && r.j.field === 'name', r);
+  r = await post('/api/otp/login', { mobile: M2, code: '000000' }); ok('otp new user: no code sent, no name step', r.s === 400 && r.j.field === 'code', r);
+  await post('/api/otp/send', { mobile: M2, purpose: 'login' }); await new Promise(z => setTimeout(z, 300));
+  const c2 = (() => { const m = [...fs.readFileSync('/tmp/mpt3/log.txt', 'utf8').matchAll(new RegExp('OTP for ' + M2 + ': (\\d{6})', 'g'))]; return m.length ? m[m.length - 1][1] : ''; })();
+  r = await post('/api/otp/login', { mobile: M2, code: '000000' }); ok('otp new user: wrong code refused before name', r.s === 400 && r.j.field === 'code', r);
+  r = await post('/api/otp/login', { mobile: M2, code: c2 }); ok('otp new user needs name', r.j.needName === true, r);
+  r = await post('/api/otp/login', { mobile: M2, code: c2, name: '1' }); ok('otp new user bad name', r.s === 400 && r.j.field === 'name', r);
+  r = await post('/api/otp/login', { mobile: M2, code: c2, name: 'Neha Shah' }); ok('otp new user: same code still works with the name', r.s === 200 && r.j.token, r);
   r = await post('/api/otp/reset', { mobile: M, code: '123456', password: '1' }); ok('reset weak password', r.s === 400 && r.j.field === 'password', r);
   const logOtp = () => { const m = [...fs.readFileSync('/tmp/mpt3/log.txt', 'utf8').matchAll(new RegExp('OTP for ' + M + ': (\\d{6})', 'g'))]; return m.length ? m[m.length - 1][1] : ''; };
   r = await post('/api/otp/login', { mobile: M, code: logOtp() }); ok('otp correct code signs in', r.s === 200 && r.j.token, r);

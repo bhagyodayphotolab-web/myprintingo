@@ -1,4 +1,5 @@
 # Help number, logo, brand line, address state, sign-up email, bill choice, help box, hover zoom, Posts & videos page.
+from uilogin import code_login
 import json, time, re, urllib.request, base64
 from playwright.sync_api import sync_playwright
 B='http://localhost:3922'; P=0; F=[]
@@ -34,9 +35,7 @@ with sync_playwright() as p:
     ok('help box answers delivery without company names', 'Courier' in pg.text_content('#hbLog') or 'courier' in pg.text_content('#hbLog'), '')
     ok('no company names on the site', not re.search(r'Porter|Rapido|DTDC|Delhivery', pg.text_content('body')), re.findall(r'Porter|Rapido|DTDC|Delhivery', pg.text_content('body')))
     # address form has state and country
-    pg.goto(B+'/'); pg.wait_for_timeout(800); pg.click('#openAcc'); pg.wait_for_timeout(200)
-    if pg.locator('[data-am="login"]').count(): pg.click('[data-am="login"]')
-    pg.fill('#aMob',mob); pg.fill('#aPw','secret12'); pg.click('#aGo'); pg.wait_for_timeout(1200); pg.keyboard.press('Escape')
+    pg.goto(B+'/'); pg.wait_for_timeout(800); code_login(pg, mob)
     pg.click('#openAcc'); pg.click('[data-am2="addr"]'); pg.wait_for_timeout(800)
     if pg.locator('[data-new]').count(): pg.click('[data-new]'); pg.wait_for_timeout(400)
     if pg.locator('[data-how="type"]').count(): pg.click('[data-how="type"]')

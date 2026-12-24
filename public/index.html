@@ -36,7 +36,7 @@ a{color:var(--c)}
 .btn{min-height:44px;padding:10px 22px;border-radius:999px;border:2px solid var(--k);background:var(--k);color:var(--pan);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn.cta{background:var(--m);border-color:var(--m);color:#fff}
-.btn.blue{background:var(--c);border-color:var(--c);color:#fff}
+.btn.blue{background:var(--c);border-color:var(--c);color:#fff}.btn.wa{background:#1E9E4A;border-color:#1E9E4A;color:#fff}.btn.wa:hover{background:#178A3F}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .nw{white-space:nowrap}
 .hint{font-size:14px;color:var(--mut)}
@@ -1004,7 +1004,7 @@ const svg=k=>`<svg class="art" viewBox="${cropOf(ART[k]?k:'photo')}" aria-hidden
 const PHOTOS=P.some(p=>Array.isArray(p.images))?Object.fromEntries(P.filter(p=>p.images&&p.images.length).map(p=>[p.id,p.images])):{frame:['img/frame-desk.jpg','img/frame-wall.jpg','img/frame-set.jpg'],acrylic:['img/acrylic.jpg']};
 const pic=p=>PHOTOS[p.id]?`<img class="pimg" src="${PHOTOS[p.id][0]}" alt="" loading="lazy">`:p.id==='cframe'&&CFTHUMB?`<img class="pimg" src="${CFTHUMB}" alt="">`:svg(p.ic);
 let CFTHUMB='';
-const IC2={user:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',
+const IC2={wa:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z" fill="currentColor" stroke="none"/></svg>',user:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',
  eye:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  phone:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><rect x="9" y="17" width="6" height="2" rx="1" fill="#fff"/></svg>',
  heart:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 5.8-8 11-8 11z"/></svg>'};
@@ -1101,7 +1101,7 @@ const API={srv:false,pay:false,otp:false,demoOtp:{},tok:store.get('mp_tok',''),
  async googleFinish(o){return this.json('/google/finish',o)},
  async otpSend(mobile,purpose){if(this.srv)return this.json('/otp/send',{mobile,purpose});if(purpose==='signup'&&store.get('mp_users',{})[mobile])throw new AppErr('This mobile number already has an account. Please sign in, or use “Forgot password?”.',{field:'mobile'});if(purpose==='reset'&&!store.get('mp_users',{})[mobile])throw new AppErr('There is no account with this mobile number. Please check the number, or create a new account.',{field:'mobile'});const c=String(100000+Math.floor(Math.random()*900000));this.demoOtp[mobile+purpose]=c;return{ok:true,demo:c}},
  async otpLogin(mobile,code,name){if(this.srv){const j=await this.json('/otp/login',{mobile,code,name});if(j.needName)return{needName:true};return{user:this.keep(j)}}
-  const U=store.get('mp_users',{});if(!U[mobile]&&!name)return{needName:true};if(this.demoOtp[mobile+'login']!==String(code).trim())throw new AppErr('This code is not correct. Please check the SMS and try again.',{field:'code'});delete this.demoOtp[mobile+'login'];
+  const U=store.get('mp_users',{});if(this.demoOtp[mobile+'login']!==String(code).trim())throw new AppErr('This code is not correct. Please check the message and try again.',{field:'code'});if(!U[mobile]&&!name)return{needName:true};delete this.demoOtp[mobile+'login'];
   if(!U[mobile]){const salt=lid();U[mobile]={name,salt,h:await hash(salt+':'+lid())};store.set('mp_users',U)}store.set('mp_sess',mobile);return{user:{name:U[mobile].name,mobile}}},
  async otpReset(mobile,code,pw){if(this.srv)return this.keep(await this.json('/otp/reset',{mobile,code,password:pw}));
   const U=store.get('mp_users',{});if(this.demoOtp[mobile+'reset']!==String(code).trim())throw new AppErr('This code is not correct. Please check the SMS and try again.',{field:'code'});delete this.demoOtp[mobile+'reset'];const salt=lid();U[mobile].salt=salt;U[mobile].h=await hash(salt+':'+pw);store.set('mp_users',U);store.set('mp_sess',mobile);return{name:U[mobile].name,mobile}},
@@ -1229,12 +1229,13 @@ const drawAcc=msg=>{
  const A=$('accIn');clearInterval(trackT);
  if(accView==='fav'){drawFav();return}
  if(!user){
-  const M=accMode,otpOK=API.otpOK(),hd=`<div class="mh"><h3 id="accT">${{login:'Welcome back',signup:'Create your account',otp:'Sign in with OTP',forgot:'Reset your password',google:'Almost done'}[M]||'Sign in'}</h3><button class="x" data-ax aria-label="Close">×</button></div><p class="msg">${esc(msg)}</p>`;
+  const otpOK=API.otpOK(),noPw=otpOK&&['login','signup','forgot'].includes(accMode),M=noPw?(API.gid?'start':'otp'):accMode,wa=API.via!=='sms',chan=wa?'WhatsApp':'SMS',hd=`<div class="mh"><h3 id="accT">${{start:'Sign in or create account',login:'Welcome back',signup:'Create your account',otp:acc.needName?'Create your account':acc.sent?'Enter the code':'Sign in with mobile',forgot:'Reset your password',google:'Almost done'}[M]||'Sign in'}</h3><button class="x" data-ax aria-label="Close">×</button></div><p class="msg">${esc(msg)}</p>`;
   const mobIn=`<label>Mobile number<input id="aMob" data-v="mobile" type="tel" inputmode="numeric" aria-required="true" autocomplete="tel" placeholder="10 digit mobile" value="${esc(acc.mob||'')}"></label>`;
   const pwIn=(id,lab,ac,ph,rule)=>`<label>${lab}<span class="pwin"><input id="${id}" data-v="${rule}" type="password" maxlength="64" aria-required="true" autocomplete="${ac}" placeholder="${ph||''}"><button type="button" class="eye" data-eye="${id}" aria-label="Show password">${IC2.eye}</button></span></label>`;
   const consent='<p class="hint fine2">By continuing you agree that MYPRINTINGO may contact you by SMS or WhatsApp about your orders.</p>';
   let body='';
-  const gBlk=API.gid&&(M==='login'||M==='signup')?`<div class="gwrap"><div id="gBtn"></div></div><div class="orline"><span>or</span></div>`:'';
+  const gBlk=API.gid&&(M==='login'||M==='signup'||M==='start')?`<div class="gwrap"><div id="gBtn"></div></div><div class="orline"><span>or</span></div>`:'';
+  if(M==='start')body=gBlk+`<button type="button" class="btn ${wa?'wa':'blue'} wide" data-am="otp">${wa?IC2.wa:IC2.phone} Continue with ${wa?'WhatsApp':'mobile number'}</button>${MPCAT.WELCOME&&MPCAT.WELCOME.on?`<p class="welp">🎁 ${esc(welText())}</p>`:''}<p class="hint" style="text-align:center;margin:2px 0 0">New here? Your account is made when you sign in.</p>${consent}`;
   if(M==='login')body=gBlk+`${otpOK?`<button type="button" class="btn blue wide" data-am="otp">${IC2.phone} ${API.via==='sms'?'Sign in with OTP':'Sign in with WhatsApp OTP'}</button><div class="orline"><span>Or sign in with password</span></div>`:''}
    <form class="af" id="af" data-f="login" novalidate>${mobIn}${pwIn('aPw','Password','current-password','','loginpw')}<button type="button" class="linkb" data-am="forgot" style="justify-self:end">Forgot password?</button><p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Sign in</button></form>
    <div class="orline"><span>New to MYPRINTINGO?</span></div>${MPCAT.WELCOME&&MPCAT.WELCOME.on?`<p class="welp">🎁 ${esc(welText())}</p>`:''}<button type="button" class="btn ghost wide" data-am="signup">Create an account</button>${consent}`;
@@ -1247,7 +1248,13 @@ const drawAcc=msg=>{
     <p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">${otpOK?'Verify mobile number':'Create account'}</button></form>`;
    if(!(acc.sent&&su.mob))body=gBlk+body;
    body+=`<div class="orline"><span>Already have an account?</span></div><button type="button" class="btn ghost wide" data-am="login">Sign in</button>${consent}`}
-  if(M==='otp'||M==='forgot'){const reset=M==='forgot';
+  if(M==='otp'){const back=API.gid?`<button type="button" class="btn ghost wide" data-am="login">Back</button>`:'';
+   if(!acc.sent)body=`<form class="af" id="af" data-f="otp" novalidate><p class="hint" style="margin:0">We will send a 6 digit code ${wa?'on WhatsApp':'by SMS'} to this number.</p>${mobIn}<p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Send code${wa?' on WhatsApp':''}</button></form>${back}${consent}`;
+   else if(acc.needName)body=`<form class="af" id="af" data-f="otp" novalidate><div class="vbox"><b>Welcome to MYPRINTINGO</b><span>New account for <b class="nw">+91 ${esc(acc.mob)}</b></span></div><label>Your name<input id="aName" data-v="name" maxlength="60" aria-required="true" autocomplete="name" placeholder="First and last name"></label><p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Create account and sign in</button></form>${back}`;
+   else body=`<form class="af" id="af" data-f="otp" novalidate><div class="vbox"><b>Code sent ${wa?'on WhatsApp':'by SMS'}</b><span>to <b class="nw">+91 ${esc(acc.mob)}</b> <button type="button" class="linkb" data-suedit>Change</button></span></div>
+    <label>6 digit code from ${chan}<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label>
+    <button type="button" class="linkb" data-resend style="justify-self:start">Send the code again</button><p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Verify and sign in</button></form>${back}`}
+  if(M==='forgot'){const reset=true;
    if(reset&&!otpOK)body=`<p>To reset your password, call or WhatsApp us on <b class="nw">+91 96874 24555</b> from your registered mobile number.</p><button type="button" class="btn ghost wide" data-am="login">Back to sign in</button>`;
    else body=`<form class="af" id="af" data-f="${M}" novalidate>${mobIn}
     ${acc.sent?`<label>6 digit code from ${API.via==='sms'?'SMS':'WhatsApp'}<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label>
@@ -1260,8 +1267,8 @@ const drawAcc=msg=>{
   if(M==='google'){const g=acc.g||{},gm=`<div class="vbox"><b>Signed in with Google</b><span>${esc(g.email||'')}</span></div>`;
    if(g.stage==='code')body=`<form class="af" id="af" data-f="google" novalidate>${gm}<div class="vbox"><b>Verify your mobile number</b><span>We sent a 6 digit code to <b class="nw">+91 ${esc(g.mob)}</b>.</span></div>
     <label>Enter the code<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label><button type="button" class="linkb" data-resend style="justify-self:start">Send the code again</button><p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Create your account</button></form>`;
-   else if(g.stage==='prove')body=`<form class="af" id="af" data-f="google" novalidate>${gm}<div class="vbox"><b>+91 ${esc(g.mob)} already has an account</b><span>To connect Google to ${esc(g.uname||'this account')}, ${g.sent?'enter the SMS code':'type its password'+(g.otp?' or get an SMS code':'')}. You do this only once.</span></div>
-    ${g.sent?`<label>6 digit code from ${API.via==='sms'?'SMS':'WhatsApp'}<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label><button type="button" class="linkb" data-resend style="justify-self:start">Send the code again</button>`:pwIn('aPw','Password of this account','current-password','','loginpw')+(g.otp?'<button type="button" class="linkb" data-gsms style="justify-self:start">Get an SMS code instead</button>':'')}
+   else if(g.stage==='prove')body=`<form class="af" id="af" data-f="google" novalidate>${gm}<div class="vbox"><b>+91 ${esc(g.mob)} already has an account</b><span>To connect Google to ${esc(g.uname||'this account')}, ${g.sent?'enter the code we sent':g.otp?`get a code ${wa?'on WhatsApp':'by SMS'}`:'type its password'}. You do this only once.</span></div>
+    ${g.sent?`<label>6 digit code from ${API.via==='sms'?'SMS':'WhatsApp'}<input id="aCode" data-v="otp" inputmode="numeric" maxlength="6" aria-required="true" autocomplete="one-time-code" placeholder="••••••" class="otpin"></label><button type="button" class="linkb" data-resend style="justify-self:start">Send the code again</button>`:g.otp?`<button type="button" class="btn ${wa?'wa':'blue'} wide" data-gsms>Send code${wa?' on WhatsApp':''}</button>`:pwIn('aPw','Password of this account','current-password','','loginpw')}
     <p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Connect Google and sign in</button></form>`;
    else body=`<form class="af" id="af" data-f="google" novalidate>${gm}<p class="hint" style="margin:0">Add your mobile number for delivery and order updates. You do this only once.</p><label>Your name<input id="aName" data-v="name" maxlength="60" aria-required="true" autocomplete="name" value="${esc(g.name||'')}"></label>${mobIn}<p class="err" id="aErr" role="alert"></p><button class="btn cta wide" id="aGo">Continue</button></form>`;
    body+=`<button type="button" class="btn ghost wide" data-am="login">Cancel</button>${consent}`}
@@ -1321,7 +1328,7 @@ $('acc').addEventListener('click',async e=>{
  if(e.target.id==='acc'||e.target.closest('[data-ax]'))return closeAcc();
  if(e.target.closest('[data-back]')){accView='orders';drawAcc('');return}
  const rt=e.target.closest('[data-retry]');if(rt){drawAcc('');return}
- if(e.target.closest('[data-suedit]')){acc.sent=false;acc.mob=acc.su?acc.su.mob:acc.mob;drawAcc('');return}
+ if(e.target.closest('[data-suedit]')){acc.sent=false;acc.needName=false;acc.mob=acc.su?acc.su.mob:acc.mob;drawAcc('');return}
  const m=e.target.closest('[data-am]');if(m){const mb2=$('aMob');if(mb2)acc.mob=mb2.value.replace(/\D/g,'');accMode=m.dataset.am;acc.sent=false;acc.needName=false;acc.su=null;drawAcc('');const f=$('aMob');if(f)f.focus();return}
  const gs=e.target.closest('[data-gsms]');if(gs){const done=busyOn(gs,'Sending…');try{const r=await API.otpSend(acc.g.mob,'login');acc.g.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}.`:`We sent a 6 digit code to ${acc.g.mob} ${viaTxt(r)}.`);otpWait();$('aCode').focus()}catch(x){done();$('aErr').textContent=x.message}return}
  const ey=e.target.closest('[data-eye]');if(ey){const i=$(ey.dataset.eye);i.type=i.type==='password'?'text':'password';ey.setAttribute('aria-label',i.type==='password'?'Show password':'Hide password');return}
@@ -1367,13 +1374,13 @@ $('accIn').addEventListener('submit',async e=>{
    const em=$('aEmail')?$('aEmail').value.trim():'';
    if(!API.otpOK())return done(await API.signup(nm,mob,pw,em),'Account created. Welcome!');
    acc.su={name:nm,mob,pw,email:em};const r=await API.otpSend(mob,'signup');acc.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}. On your live website it comes ${viaTxt(r)}.`:'');otpWait();$('aCode').focus();return}
-  if(!acc.sent){const r=await API.otpSend(mob,f==='forgot'?'reset':'login');acc.sent=true;drawAcc(r.demo?`Demo: your code is ${r.demo}. On your live website it comes ${viaTxt(r)}.`:`We sent a 6 digit code to ${mob} ${viaTxt(r)}. It works for 10 minutes.`);otpWait();$('aCode').focus();return}
-  const code=$('aCode').value.trim();
+  if(!acc.sent){const r=await API.otpSend(mob,f==='forgot'?'reset':'login');acc.sent=true;acc.needName=false;drawAcc(r.demo?`Demo: your code is ${r.demo}. On your live website it comes ${viaTxt(r)}.`:f==='forgot'?`We sent a 6 digit code to ${mob} ${viaTxt(r)}. It works for 10 minutes.`:'The code works for 10 minutes.');otpWait();$('aCode').focus();return}
+  const code=$('aCode')?$('aCode').value.trim():acc.code;
   if(f==='forgot')return done(await API.otpReset(mob,code,pw),'Password changed. You are signed in.');
   const r=await API.otpLogin(mob,code,nm);
-  if(r.needName){acc.needName=true;drawAcc('New here? Add your name to create your account.');$('aCode').value=code;$('aName').focus();return}
+  if(r.needName){acc.needName=true;acc.code=code;drawAcc('');$('aName').focus();return}
   done(r.user,'Welcome!');
- }catch(x){free();showErr(x,FMAP,err)}
+ }catch(x){free();if(f==='otp'&&acc.needName&&x.field==='code'){acc.needName=false;drawAcc('');const e2=$('aErr');if(e2)e2.textContent=x.message;return}showErr(x,FMAP,err)}
 });
 /* after a code is sent, "Send the code again" waits 45 seconds (the server allows one code every 45 seconds) */
 let otpT=0;
