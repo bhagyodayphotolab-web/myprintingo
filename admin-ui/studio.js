@@ -9,7 +9,7 @@
   const S = { tpl: 'spotlight', size: 'post', theme: 'navy', pid: '', cat: '', fest: 'diwali', head: '', sub: '', price: true, phone: true };
   const rs = n => '₹' + Number(n).toLocaleString('en-IN');
   const minP = p => Math.min(...p.q.map(q => +q[1] || Infinity));
-  const NOAD = /(^|\/)(ts-1|choco-wrap|mug-plastic-1|mug-tea-1|nameplate|badge-|idcard|canopy|mug-couple-1|bedsheet-3|mobile-cover-1)/;
+  const NOAD = /(^|\/)(choco-wrap|mug-tea-1|nameplate|badge-|idcard|canopy|bedsheet-3|mobile-cover-1)/;
   const adImg = p => (p.images || []).find(u => !NOAD.test(u));
   const withPics = () => C.P.filter(p => adImg(p) && !p.oos);
   const prod = () => withPics().find(p => p.id === S.pid) || withPics()[0];
