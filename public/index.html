@@ -57,7 +57,7 @@ a{color:var(--c)}
 @keyframes mpspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.btn.busy::before{animation-duration:2.4s}}
 #toast{max-width:min(92vw,560px);width:max-content;text-align:center;line-height:1.4;border-radius:16px;align-items:center;justify-content:center;gap:12px}
-#toast.ok{background:#0a5a35}#toast.warn{background:#7a4a00}#toast.err{background:#8a0036}
+#toast.ok{background:#0a5a35}#toast.warn{background:#7a4a00}#toast,#toast.ok,#toast.warn,#toast.err{color:#fff!important}#toast.err{background:#8a0036}
 #toast .tact{background:#fff;color:#111;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
 .netbar{position:fixed;left:0;right:0;top:0;z-index:80;background:#7a4a00;color:#fff;text-align:center;padding:8px 12px;font-weight:700;font-size:14px}
 .errbox{display:grid;gap:8px;justify-items:start}.errbox .err{margin:0}
