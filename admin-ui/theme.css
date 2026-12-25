@@ -1,0 +1,94 @@
+/* MYPRINTINGO admin 2026 — the same look as the website: deep navy + orange, Figtree / Archivo,
+   soft rounded cards, glass top bar. Loaded after app.css; it only changes the look, never the layout logic. */
+:root{
+ --nav:#0A1630;--nav2:#13294B;--nav3:#1d3762;--navt:#b9c4dc;--navh:#ffffff;
+ --bg:#F4F6FB;--card:#ffffff;--line:#E6E8EF;--line2:#D6DBE6;--ink:#0E1528;--mut:#5E667B;--mut2:#8A92A6;
+ --pri:#E0700F;--pri2:#C8640C;--pri0:#FFF3E6;--navy:#13294B;
+ --ok:#11804F;--ok0:#E3F6EC;--warn:#A85A00;--warn0:#FFF4E0;--bad:#C2253B;--bad0:#FDECEE;--info:#1F5FA8;--info0:#E6F0FB;
+ --r:12px;--r2:18px;
+ --sh:0 1px 2px rgba(14,21,40,.05),0 4px 14px -6px rgba(14,21,40,.08);--sh2:0 24px 60px -20px rgba(14,21,40,.38);
+ --grad:linear-gradient(135deg,#FFA448 0%,#F28C28 42%,#E0700F 100%);--ease:cubic-bezier(.2,.8,.2,1);
+ --f:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif
+}
+body{font-size:14.5px;background:var(--bg);text-rendering:optimizeLegibility}
+h1,h2,h3,.ph h1,.kpi .v{font-family:Archivo,Figtree,sans-serif;letter-spacing:-.02em}
+a{color:var(--navy);font-weight:600}a:hover{color:var(--pri2)}
+:focus-visible{outline:3px solid #F28C28;outline-offset:2px}
+::selection{background:#FFD9B3}
+
+/* ---------- side bar: deep navy with an orange glow ---------- */
+.side{background:radial-gradient(120% 60% at 0% 0%,#1b3766 0%,transparent 60%),linear-gradient(180deg,#0E1E3D 0%,#0A1630 100%);border-right:1px solid rgba(255,255,255,.04)}
+.brand{padding:20px 18px 16px}
+.brand .lg{border-radius:12px;box-shadow:0 8px 20px -8px rgba(242,140,40,.6)}
+.brand small{color:#8fa0c4;letter-spacing:.14em}
+.navg>button{color:#7f8fb3;letter-spacing:.12em;font-weight:700}
+.navl a{border-radius:12px;margin:1px 10px;padding-left:12px;color:var(--navt);font-weight:600;transition:background .18s var(--ease),color .18s,transform .18s var(--ease)}
+.navl a:hover{background:rgba(255,255,255,.06);color:#fff;text-decoration:none;transform:translateX(2px)}
+.navl a.on{background:linear-gradient(90deg,rgba(242,140,40,.22),rgba(242,140,40,.06));color:#fff;box-shadow:inset 3px 0 0 #F28C28}
+.navl a.on svg{color:#FFB066}
+.navl .cnt{background:var(--grad);color:#fff;font-weight:800;box-shadow:0 4px 10px -4px rgba(242,140,40,.8)}
+.sidefoot{border-top:1px solid rgba(255,255,255,.06)}.sidefoot a{color:#FFB066}
+
+/* ---------- glass top bar ---------- */
+.top{background:color-mix(in srgb,#fff 80%,transparent);backdrop-filter:saturate(1.8) blur(16px);-webkit-backdrop-filter:saturate(1.8) blur(16px);border-bottom:1px solid var(--line);box-shadow:0 10px 30px -24px rgba(14,21,40,.4)}
+.gs input{border-radius:14px;background:#EEF1F6;border:1.5px solid transparent;transition:border-color .2s,box-shadow .2s,background .2s}
+.gs input:focus{background:#fff;border-color:#F28C28;box-shadow:0 0 0 4px rgba(242,140,40,.16)}
+.iconb{border-radius:12px;transition:background .18s}
+.iconb .dot{background:var(--grad);box-shadow:0 0 0 2px #fff}
+.av{background:linear-gradient(135deg,#13294B,#2c4f8a);color:#fff}
+.ubtn{border-radius:14px}
+.drop,.npanel,.gsr{border-radius:16px;box-shadow:var(--sh2);border:1px solid var(--line)}
+
+/* ---------- page heading ---------- */
+.crumbs{color:var(--mut2)}.crumbs a{color:var(--mut);font-weight:600}
+.ph h1{font-size:28px;font-weight:900;color:var(--ink)}
+
+/* ---------- buttons ---------- */
+.b{border-radius:12px;font-weight:700;border-color:var(--line2);transition:transform .18s var(--ease),box-shadow .18s var(--ease),background .18s,border-color .18s}
+.b:hover{border-color:var(--ink);text-decoration:none}
+.b.p{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 10px 22px -12px rgba(242,140,40,.85),inset 0 1px 0 rgba(255,255,255,.25)}
+.b.p:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 26px -12px rgba(242,140,40,.9),inset 0 1px 0 rgba(255,255,255,.25);border-color:transparent}
+.b.p:active:not(:disabled){transform:scale(.98)}
+.b.d{border-radius:12px}
+
+/* ---------- form fields ---------- */
+.in,.sel,.ta{border-radius:12px;border:1.5px solid var(--line2);background:#fff;transition:border-color .18s,box-shadow .18s}
+.in:hover,.sel:hover,.ta:hover{border-color:#b9c1d1}
+.in:focus,.sel:focus,.ta:focus{border-color:#F28C28;box-shadow:0 0 0 4px rgba(242,140,40,.15)}
+.tog input:checked{background:var(--grad)}
+.chk input,input[type=checkbox],input[type=radio]{accent-color:#E0700F}
+
+/* ---------- cards, KPIs, tables ---------- */
+.card{border-radius:var(--r2);border:1px solid var(--line);box-shadow:var(--sh)}
+.card>.hd{border-bottom:1px solid var(--line)}
+.kpi{border-radius:var(--r2);border:1px solid var(--line);box-shadow:var(--sh);transition:transform .2s var(--ease),box-shadow .2s var(--ease);position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;inset:auto -30% -60% auto;width:140px;height:140px;border-radius:50%;background:radial-gradient(closest-side,rgba(242,140,40,.12),transparent);pointer-events:none}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 18px 40px -22px rgba(14,21,40,.35)}
+.kpi .k i{background:var(--pri0);color:var(--pri2);border-radius:10px}
+.kpi .v{font-weight:900}
+.chart .bar{fill:#F7A85A}.chart .bar:hover{fill:#E0700F}.chart .area{fill:rgba(242,140,40,.14)}.chart .ln{stroke:#E0700F}.chart .pt{fill:#E0700F}
+.t th{background:#F7F8FC;color:var(--mut);font-weight:700;letter-spacing:.02em}
+.t tr:hover td{background:#FBFBFE}
+.t tr.selr td{background:#FFF7EE}
+.chipf{border-radius:999px;font-weight:600}
+.chipf[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.tabs a{border-radius:12px;font-weight:700}
+.tabs a.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pager .pg{border-radius:10px}
+.bdg{border-radius:999px;font-weight:700}
+.thumb,.imgs img{border-radius:12px}
+.alert{border-radius:14px}
+.empty{color:var(--mut)}
+
+/* ---------- dialogs and messages ---------- */
+.modal{background:rgba(10,22,48,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mbox{border-radius:22px;box-shadow:var(--sh2);border:1px solid var(--line)}
+.toast{border-radius:16px;box-shadow:var(--sh2)}
+.toast.ok{background:#0b5d39}
+
+/* ---------- sign in page: the website's navy hero ---------- */
+.lside{background:radial-gradient(80% 60% at 20% 10%,rgba(242,140,40,.28),transparent 60%),radial-gradient(70% 60% at 90% 90%,rgba(80,130,230,.25),transparent 60%),linear-gradient(160deg,#13294B,#0A1630);color:#d5deef}
+.lside h2{font-family:Archivo,Figtree,sans-serif;font-weight:900;letter-spacing:-.03em}
+.lform form{border-radius:22px}
+
+@media (prefers-reduced-motion:reduce){.navl a,.b,.kpi{transition:none}.navl a:hover,.kpi:hover,.b.p:hover{transform:none}}

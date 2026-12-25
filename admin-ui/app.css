@@ -1,4 +1,4 @@
-/* MYPRINTINGO admin panel — its own design system (navy + indigo, IBM Plex), separate from the customer website */
+/* MYPRINTINGO admin panel — base styles. The 2026 look (navy + orange, same as the website) is in theme.css, loaded after this file. */
 :root{
  --nav:#0b1220;--nav2:#121b2e;--nav3:#1c2742;--navt:#a8b3cf;--navh:#ffffff;
  --bg:#f1f4f9;--card:#ffffff;--line:#e3e8f0;--line2:#cfd7e3;--ink:#0f172a;--mut:#5b6678;--mut2:#8a94a6;
