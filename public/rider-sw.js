@@ -1,6 +1,6 @@
 /* Rider app: keeps the rider page openable when the network is weak, and shows new-order notifications
    even when the app is in the background. Orders always come fresh from the shop. */
-const C = 'mp-rider-3';
+const C = 'mp-rider-4';
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(['rider.html', 'img/rider-192.png'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
