@@ -1089,7 +1089,7 @@ cart=cart.filter(l=>{const p=l&&P.find(x=>x.id===l.id);return p&&Number.isIntege
 const cartGone=cartWas-cart.length;
 /* one key per checkout attempt: if the same order is sent twice (double tap, internet drop), the server keeps only one */
 let ckey=store.get('mp_ckey','');
-const save=()=>{ckey='';store.set('mp_ckey','');store.set('mp_cart',cart.map(l=>({uid:l.uid,id:l.id,qi:l.qi,fi:l.fi,txt:l.txt,n:l.n,sz:l.sz,k:qk(P.find(x=>x.id===l.id),l.qi)})))};
+const save=()=>{ckey='';store.set('mp_ckey','');store.set('mp_cart',cart.map(l=>({uid:l.uid,id:l.id,qi:l.qi,fi:l.fi,txt:l.txt,n:l.n,sz:l.sz,kid:l.kid,k:qk(P.find(x=>x.id===l.id),l.qi)})))};
 
 const hash=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}};
 let user=null;
@@ -1098,9 +1098,9 @@ const API={srv:false,pay:false,otp:false,demoOtp:{},tok:store.get('mp_tok',''),
  async init(){try{const r=await fetch('/api/ping',{cache:'no-store'});const j=await r.json();this.srv=!!(j&&j.app==='myprinting');this.pay=!!(j&&j.pay);this.otp=!!(j&&j.otp);this.gid=(j&&j.google)||'';this.via=(j&&j.otpVia)||'sms'}catch(e){this.srv=false}},
  otpOK(){return this.srv?this.otp:true},
  async google(credential){return this.json('/google',{credential})},
- async googleFinish(o){return this.json('/google/finish',Object.assign({adult:!!window.MP_ADULT},o))},
+ async googleFinish(o){return this.json('/google/finish',Object.assign(window.MP_SIGNUP(),o))},
  async otpSend(mobile,purpose){if(this.srv)return this.json('/otp/send',{mobile,purpose});if(purpose==='signup'&&store.get('mp_users',{})[mobile])throw new AppErr('This mobile number already has an account. Please sign in, or use “Forgot password?”.',{field:'mobile'});if(purpose==='reset'&&!store.get('mp_users',{})[mobile])throw new AppErr('There is no account with this mobile number. Please check the number, or create a new account.',{field:'mobile'});const c=String(100000+Math.floor(Math.random()*900000));this.demoOtp[mobile+purpose]=c;return{ok:true,demo:c}},
- async otpLogin(mobile,code,name){if(this.srv){const j=await this.json('/otp/login',Object.assign({mobile,code,name},name?{adult:!!window.MP_ADULT}:{}));if(j.needName)return{needName:true};return{user:this.keep(j)}}
+ async otpLogin(mobile,code,name){if(this.srv){const j=await this.json('/otp/login',Object.assign({mobile,code,name},name?window.MP_SIGNUP():{}));if(j.needName)return{needName:true};return{user:this.keep(j)}}
   const U=store.get('mp_users',{});if(this.demoOtp[mobile+'login']!==String(code).trim())throw new AppErr('This code is not correct. Please check the message and try again.',{field:'code'});if(!U[mobile]&&!name)return{needName:true};delete this.demoOtp[mobile+'login'];
   if(!U[mobile]){const salt=lid();U[mobile]={name,salt,h:await hash(salt+':'+lid())};store.set('mp_users',U)}store.set('mp_sess',mobile);return{user:{name:U[mobile].name,mobile}}},
  async otpReset(mobile,code,pw){if(this.srv)return this.keep(await this.json('/otp/reset',{mobile,code,password:pw}));
@@ -1116,7 +1116,7 @@ const API={srv:false,pay:false,otp:false,demoOtp:{},tok:store.get('mp_tok',''),
  json(path,body,method){return this.call(path,{method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})},
  keep(j){this.tok=j.token;store.set('mp_tok',j.token);return j.user},
  payOK(){return this.srv?this.pay:true},
- async signup(name,mobile,pw,email,code){if(this.srv)return this.keep(await this.json('/signup',Object.assign({name,mobile,password:pw,email:email||'',adult:!!window.MP_ADULT},code!=null?{code}:{})));
+ async signup(name,mobile,pw,email,code){if(this.srv)return this.keep(await this.json('/signup',Object.assign({name,mobile,password:pw,email:email||''},window.MP_SIGNUP(),code!=null?{code}:{})));
   const U=store.get('mp_users',{});if(U[mobile])throw new AppErr('This mobile number already has an account. Please sign in, or use “Forgot password?”.',{field:'mobile'});if(code!=null){if(this.demoOtp[mobile+'signup']!==String(code).trim())throw new AppErr('This code is not correct. Please check the SMS and try again.',{field:'code'});delete this.demoOtp[mobile+'signup']}const salt=lid();U[mobile]={name,salt,h:await hash(salt+':'+pw)};store.set('mp_users',U);store.set('mp_sess',mobile);return{name,mobile}},
  async login(mobile,pw){if(this.srv)return this.keep(await this.json('/login',{mobile,password:pw}));
   const u=store.get('mp_users',{})[mobile];if(!u)throw new AppErr('There is no account with this mobile number. Please check it, or create an account.',{field:'mobile'});if(u.h!==await hash(u.salt+':'+pw))throw new AppErr('The password is not correct. Please try again, or use “Forgot password?”.',{field:'password'});store.set('mp_sess',mobile);return{name:u.name,mobile}},
@@ -1227,9 +1227,25 @@ const etaText=(o,v)=>v.st==='delivered'?`${o.delivery==='pickup'?'Picked up':'De
 
 /* business, grievance and privacy details shown as the e-commerce rules and the data protection law ask; filled from Admin › Settings › Website and brand */
 function LG(){const L=MPCAT.LEGAL||{},B=MPCAT.BRAND||{},S=MPCAT.SITE||{},g=L.grievance||{};return{legal:L.legal||B.legal||B.name||'MYPRINTINGO',owner:L.owner||'',gstin:L.gstin||B.gstin||'',address:L.address||B.address||S.address||'',email:L.email||S.email||'',phone:L.phone||S.phone||'',g:{name:g.name||L.owner||'',email:g.email||L.email||S.email||'',phone:g.phone||L.phone||S.phone||''}}}
-function ADULT(){return `<label class="adult"><input type="checkbox" id="aAdult"${window.MP_ADULT?' checked':''}><span>I am 18 years or older</span></label><p class="hint adh">Under 18? Please ask your parent or guardian to sign in and order for you.</p>`}
-document.addEventListener('change',e=>{if(e.target.id==='aAdult'){window.MP_ADULT=e.target.checked;const er=document.getElementById('aErr');if(er&&e.target.checked&&/18 or older/.test(er.textContent))er.textContent=''}});
-document.addEventListener('submit',e=>{const a=document.getElementById('aAdult');if(e.target.id==='af'&&a&&!a.checked&&[...e.target.querySelectorAll('input[aria-required=true]')].every(i=>i.value.trim())){e.preventDefault();e.stopImmediatePropagation();const er=document.getElementById('aErr');if(er)er.textContent='Please confirm that you are 18 or older. If you are under 18, please ask your parent or guardian to sign in and order for you.';a.focus()}},true);
+/* date of birth at sign up: the age is counted by itself; accounts are for 18+ (DPDP Act). Birthday wishes only if ticked. */
+window.MP_DOB=window.MP_DOB||{d:'',m:'',y:''};
+const MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dobAge(o){o=o||window.MP_DOB;if(!o.d||!o.m||!o.y)return null;const d=+o.d,m=+o.m,y=+o.y,dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return -1;const n=new Date();if(dt>n)return -1;let a=n.getFullYear()-y;if(n.getMonth()<m-1||(n.getMonth()===m-1&&n.getDate()<d))a--;return a}
+const dobStr=()=>{const o=window.MP_DOB;return o.d&&o.m&&o.y?`${o.y}-${String(o.m).padStart(2,'0')}-${String(o.d).padStart(2,'0')}`:''};
+window.MP_SIGNUP=()=>({dob:dobStr(),bdayOk:!!window.MP_BDAY});
+function dobChip(){const a=dobAge(),c=document.getElementById('dobAge'),h=document.getElementById('dobMsg'),b=document.getElementById('aGo');window.MP_ADULT=a!=null&&a>=18;if(!c)return;
+ c.className='agechip'+(a==null?'':a<0?' bad':a<18?' bad':' ok');c.textContent=a==null?'Age: —':a<0?'Please check the date':`Age ${a} years · counted by itself`;
+ const kid=a!=null&&a>=0&&a<18;if(h){h.hidden=!kid;}if(b)b.disabled=kid;const bd=document.getElementById('bdayRow');if(bd)bd.hidden=kid}
+function ADULT(){const o=window.MP_DOB,y=new Date().getFullYear(),sel=(id,lab,opts,v)=>`<select id="${id}" aria-label="${lab}"><option value="">${lab}</option>${opts.map(([k,l])=>`<option value="${k}"${String(v)===String(k)?' selected':''}>${l}</option>`).join('')}</select>`;
+ return `<fieldset class="dob" id="aAdult" tabindex="-1"><legend>Date of birth</legend><div class="dobsel">${sel('dobD','Day',Array.from({length:31},(_,i)=>[i+1,i+1]),o.d)}${sel('dobM','Month',MONS.map((n,i)=>[i+1,n]),o.m)}${sel('dobY','Year',Array.from({length:100},(_,i)=>[y-i,y-i]),o.y)}</div>
+ <span class="agechip" id="dobAge" aria-live="polite">Age: —</span>
+ <p class="kidmsg" id="dobMsg" role="alert" hidden><b>Accounts are for people aged 18 or older.</b> Please ask your parent or guardian to sign in with their own number and order for you — choose “For my child” on exam and passport photos.</p></fieldset>
+ <label class="adult" id="bdayRow"><input type="checkbox" id="aBday"${window.MP_BDAY?' checked':''}><span>Send me birthday wishes and offers on WhatsApp <small>(optional · stop any time)</small></span></label>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='aBday'){window.MP_BDAY=t.checked;return}if(/^dob[DMY]$/.test(t.id)){window.MP_DOB[{dobD:'d',dobM:'m',dobY:'y'}[t.id]]=t.value;dobChip();const er=document.getElementById('aErr');if(er&&/date of birth|18 or older/.test(er.textContent))er.textContent=''}});
+new MutationObserver(()=>{const c=document.getElementById('dobAge');if(c&&!c.dataset.on){c.dataset.on=1;dobChip()}}).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('submit',e=>{const f=document.getElementById('aAdult');if(e.target.id!=='af'||!f||![...e.target.querySelectorAll('input[aria-required=true]')].every(i=>i.value.trim()))return;const a=dobAge(),er=document.getElementById('aErr');let m='';
+ if(a==null)m='Please choose your date of birth: day, month and year.';else if(a<0)m='This date of birth does not look right. Please check the day, month and year.';else if(a<18)m='Accounts are only for people aged 18 or older. Please ask your parent or guardian to sign in and order for you.';
+ if(m){e.preventDefault();e.stopImmediatePropagation();if(er)er.textContent=m;(document.getElementById(a==null&&!window.MP_DOB.d?'dobD':a==null&&!window.MP_DOB.m?'dobM':'dobY')||f).focus()}},true);
 function pgLink(s){return MPCAT.CONTENT&&MPCAT.CONTENT.pages&&MPCAT.CONTENT.pages.length?'/'+s:'#page-'+s}
 function grvHTML(){const g=LG().g;return `<b>Grievance Officer</b>${g.name?esc(g.name)+' · ':''}Grievance Officer · <a href="tel:${esc(g.phone.replace(/[^\d+]/g,''))}">${esc(g.phone)}</a>${g.email?' · <a href="mailto:'+esc(g.email)+'">'+esc(g.email)+'</a>':''}`}
 function legalHTML(){const L=LG();return `<div><b>Seller and business details</b>${esc(L.legal)}${L.owner?' (Proprietor: '+esc(L.owner)+')':''}${L.address?'<br>'+esc(L.address):''}${L.gstin?'<br>GSTIN: '+esc(L.gstin):''}<br>Customer care: <a href="tel:${esc(L.phone.replace(/[^\d+]/g,''))}">${esc(L.phone)}</a>${L.email?' · <a href="mailto:'+esc(L.email)+'">'+esc(L.email)+'</a>':''}<br>Country of origin of our products: India</div>
@@ -1373,7 +1389,7 @@ $('accIn').addEventListener('submit',async e=>{
  const n=checkForm(form);if(n){err.textContent=summary(n);return}
  if(b.disabled)return;
  const mob=acc.mob,pw=$('aPw')?$('aPw').value:'',nm=$('aName')?V.squash($('aName').value):'';
- const FMAP={mobile:'aMob',password:'aPw',name:'aName',code:'aCode',email:'aEmail',adult:'aAdult'};
+ const FMAP={mobile:'aMob',password:'aPw',name:'aName',code:'aCode',email:'aEmail',adult:'aAdult',dob:'aAdult'};
  const done=signedIn;
  const free=busyOn(b,f==='login'||f==='signup'?(f==='login'?'Signing in…':'Creating account…'):acc.sent?'Checking the code…':'Sending the code…');
  try{
@@ -1790,6 +1806,7 @@ const renderProduct=id=>{
    <div class="orow"><b>Finish</b><div class="opts">${FIN.map((f,i)=>`<button class="opt" data-pf="${i}" aria-pressed="${i===fi}">${f}</button>`).join('')}</div></div>`
    :`<div class="orow"><b>${p.sqft?'Material':bySize(p)?(sizeLike(p)?'Size':'Option'):'Pack'}</b><div class="opts">${p.q.map((t,i)=>`<button class="opt" data-pq="${i}" aria-pressed="${i===qi}">${t[2]||uL(p,t)}</button>`).join('')}</div></div>`}
    ${MPCAT.STUDENT&&MPCAT.STUDENT.on&&MPCAT.studentItem({id:p.id})&&!MPCAT.studentWhy([{id:p.id,qi:0,n:500}])?`<p class="stupill">🎓 ${esc(stuTxt())} · choose “I am a student” at checkout</p>`:''}
+   ${KIDP.includes(p.id)?kidForm():''}
    ${p.sqft?sqForm(p):''}
    ${bR&&u!==u0?`<p class="bizpill">🏫 Your business price${p.sqft?'':' for '+qty+' '+unitWord(p,qty)} · normal ${rs(u0)}</p>`:''}
    <div class="pbig">${rs(u)}<small>${p.sqft?'per banner'+(pv.sz.ds?` + ${rs(MPCAT.sqOf(p).design)} design`:''):p.fin?'per print':bySize(p)?'each':'per pack'} · GST extra</small></div>
@@ -1823,6 +1840,7 @@ $('v-product').addEventListener('click',e=>{
   if(badF.length){pv.err=['Please fix the highlighted details before adding to cart.'];const box=scope.querySelector('.upw [role="alert"]');if(box)box.innerHTML=`<p class="err">${esc(pv.err[0])}</p>`;badF[0].focus();badF[0].scrollIntoView({block:'center',behavior:'smooth'});return}
   if(pv.pick.some(x=>x.dim===null)){toast('Please wait a moment, we are still checking your photos.','warn');return}
   if(p.sqft){const m=MPCAT.sqCheck(p,pv.sz)||(pv.sz.ey==null?'Do you want eyelets (metal rings to tie the banner)? Please choose Yes or No.':'');if(m){pv.err=[m];const box=scope.querySelector('.upw [role="alert"]');if(box)box.innerHTML=`<p class="err">${esc(m)}</p>`;const sb=$('sqBox');if(sb){sb.querySelector('.sqerr').textContent=m;sb.scrollIntoView({block:'center',behavior:'smooth'})}return}}
+  const KID=kidCheck();if(KID===false)return;
   if(p.id==='exam'){const m=!pv.pick.length?'Please add your photo first.':MPEXAM.checkName(EX.name)||MPEXAM.checkDate(EX.date);if(m){pv.err=[m];const box=scope.querySelector('.upw [role="alert"]');if(box)box.innerHTML=`<p class="err">${esc(m)}</p>`;const f=!pv.pick.length?$('pFile'):MPEXAM.checkName(EX.name)?$('exName'):$('exDate');if(f&&f.id!=='pFile')f.focus();else box&&box.scrollIntoView({block:'center',behavior:'smooth'});return}
    pv.txt=[MPEXAM.toText({exam:EX.exam,name:V.squash(EX.name),date:EX.date}),V.squash($('pTxt')?$('pTxt').value:'')].filter(Boolean).join(' · ')}
   if(!pv.pick.length&&!p.sqft&&p.id!=='mug'&&p.id!=='cframe'&&p.id!=='shr'){const same=cart.find(l=>l.id===p.id&&l.qi===pv.qi&&(l.fi||0)===pv.fi&&l.txt===pv.txt&&!l.files.length);if(same){same.n+=pv.qty;save();toast(`${pv.qty} × ${p.n} added to cart`);pv=null;go('cart');return}}
@@ -1830,8 +1848,9 @@ $('v-product').addEventListener('click',e=>{
   if(p.id!=='shr'&&themesFor(p).length){const T=themesFor(p),t=T[Math.min(pv.ft||0,T.length-1)];pv.txt=['Frame theme: '+t.name,pv.txt].filter(Boolean).join(' · ')}
   if(CYL[p.id]){const dn=MUG.des===-1?'Design: your photo':'Design: '+DESIGNS[MUG.des].name;pv.txt=[dn,pv.txt].filter(Boolean).join(' · ')}
   if(pv.txt.length>LIM.itemText){pv.txt=V.squash($('pTxt')?$('pTxt').value:'');pv.err=[`Your details and note together are too long (${LIM.itemText} characters at most). Please shorten the note.`];renderProduct(p.id);return}
+  if(KID)pv.txt=[`For my child: ${KID.name}, class ${KID.cls}${KID.school?', '+KID.school:''} (parent consent given)`,pv.txt].filter(Boolean).join(' · ').slice(0,LIM.itemText);
   FB[uid]=pv.pick.map(x=>x.f);
-  cart.push({uid,id:p.id,qi:pv.qi,fi:pv.fi,txt:pv.txt,sz:p.sqft?{w:+pv.sz.w,h:+pv.sz.h,ey:!!pv.sz.ey,ds:!!pv.sz.ds}:undefined,n:p.id==='exam'||p.sqft?pv.qty:Math.max(pv.qty,pv.pick.length),files:pv.pick.map(x=>({name:x.f.name,size:x.f.size,warn:warnOf(p,pv.qi,x.dim)}))});
+  cart.push({uid,kid:KID||undefined,id:p.id,qi:pv.qi,fi:pv.fi,txt:pv.txt,sz:p.sqft?{w:+pv.sz.w,h:+pv.sz.h,ey:!!pv.sz.ey,ds:!!pv.sz.ds}:undefined,n:p.id==='exam'||p.sqft?pv.qty:Math.max(pv.qty,pv.pick.length),files:pv.pick.map(x=>({name:x.f.name,size:x.f.size,warn:warnOf(p,pv.qi,x.dim)}))});
   save();toast(`${p.id==='exam'||p.sqft?pv.qty:Math.max(pv.qty,pv.pick.length)} × ${p.n} added to cart`);pv=null;go('cart');
  }
 });
@@ -2023,7 +2042,7 @@ const placeOrder=async()=>{
  const urgNow=!pk&&how==='local'&&speed==='urgent'&&!MPCAT.urgentWhy(cart,a,Date.now());
  if(!ckey){ckey=lid()+lid();store.set('mp_ckey',ckey)}
  const order={key:ckey,name:user.name,mobile:user.mobile,email:CO_EMAIL||'',address:a,payMode:payMode==='credit'&&!(bizR()&&BIZ.biz.credit)?'cod':payMode,po:V.squash(BZPO),delivery:pk?'pickup':urgNow?'urgent':'standard',ship:pk?'':how,
-  items:cart.map(l=>({id:l.id,name:MPCAT.product(l.id).n,qi:l.qi,fi:l.fi||0,txt:l.txt,n:l.n,sz:l.sz,amount:lineP(l),files:l.files.map(x=>x.name)})),total:t.total,coupon:t.cdisc?coupon.code:'',welcome:!!t.wdisc,student:t.student?{name:V.squash(STU.name||user.name),school:V.squash(STU.school),cls:V.squash(STU.cls),city:V.squash(STU.city)}:null};
+  items:cart.map(l=>({id:l.id,name:MPCAT.product(l.id).n,qi:l.qi,fi:l.fi||0,txt:l.txt,n:l.n,sz:l.sz,kid:l.kid,amount:lineP(l),files:l.files.map(x=>x.name)})),total:t.total,coupon:t.cdisc?coupon.code:'',welcome:!!t.wdisc,student:t.student?{name:V.squash(STU.name||user.name),school:V.squash(STU.school),cls:V.squash(STU.cls),city:V.squash(STU.city)}:null};
  try{const res=await API.place(order,cart,pc=>{if(btn.isConnected)btn.textContent=pc<100?`Uploading photos… ${pc}%`:'Saving your order…'});
   cart.forEach(l=>delete FB[l.uid]);cart=[];save();busy=false;coupon=null;WEL={ok:false};STU.on=false;STU.card=null;store.set('mp_coupon',null);
   if(res.duplicate)toast('This order was already placed, so we did not create it again.','warn');
@@ -2352,14 +2371,39 @@ shrHomeDraw();(document.fonts?document.fonts.load('700 30px "Hind Vadodara"').ca
 /* favourites (kept on this device) */
 const favCount=()=>{$('favCount').textContent=FAV.length?FAV.length:''};
 /* Privacy and my data: what we keep, download it, delete the account */
+/* a parent orders exam / passport photos for a child: only the child's name, class and school, with the parent's consent (DPDP Act, Rule 10) */
+const KIDP=['pp','exam','visa'];
+const kidSt=()=>pv.kid||(pv.kid={on:false,name:'',cls:'',school:'',ok:false});
+function kidForm(){const k=kidSt();return `<div class="kidbox" id="kidBox"><b>Who is this photo for?</b><div class="opts"><button type="button" class="opt" data-kid="0" aria-pressed="${!k.on}">For me</button><button type="button" class="opt" data-kid="1" aria-pressed="${k.on}">For my child (under 18)</button></div>
+ ${k.on?`<div class="kidf"><label>Child's name<input id="kName" maxlength="60" value="${esc(k.name)}" autocomplete="off"></label><label>Class / standard<input id="kCls" maxlength="20" value="${esc(k.cls)}" placeholder="e.g. 12 Science"></label><label>School <small>(optional)</small><input id="kSchool" maxlength="80" value="${esc(k.school)}"></label>
+ <label class="adult"><input type="checkbox" id="kOk"${k.ok?' checked':''}><span>I am the parent or guardian of this child and I agree that MYPRINTINGO uses the child's photo and these details only to print this order.</span></label>
+ <p class="hint">We do not ask for the child's mobile, date of birth or Aadhaar. The child gets no messages or offers. The photo is deleted by itself ${KEEP} days after the order.</p><p class="err" id="kErr" role="alert"></p></div>`:''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-kid]');if(!b||!pv)return;kidSt().on=b.dataset.kid==='1';const y=scrollY;renderProduct(pv.p.id);scrollTo(0,y);const n=$('kName');if(kidSt().on&&n)n.focus()});
+document.addEventListener('input',e=>{if(!pv||!pv.kid)return;const m={kName:'name',kCls:'cls',kSchool:'school'}[e.target.id];if(m)pv.kid[m]=e.target.value});
+document.addEventListener('change',e=>{if(e.target.id==='kOk'&&pv&&pv.kid){pv.kid.ok=e.target.checked;const r=$('kErr');if(r)r.textContent=''}});
+function kidCheck(){const k=pv&&pv.kid;if(!k||!k.on||!KIDP.includes(pv.p.id))return null;const nm=V.squash(k.name),cl=V.squash(k.cls),sc=V.squash(k.school);let m='',f='kName';
+ if(!nm||nm.length<2)m="Please type the child's name.";else if(/[<>{}0-9]/.test(nm))m="The child's name can have letters only.";else if(!cl){m='Please type the class or standard.';f='kCls'}else if(/[<>{}]/.test(cl+sc)){m='Please remove < > { } from the details.';f='kCls'}else if(!k.ok){m='Please tick that you are the parent or guardian and agree.';f='kOk'}
+ if(m){const r=$('kErr');if(r)r.textContent=m;const el=$(f);if(el){el.focus();el.scrollIntoView({block:'center',behavior:'smooth'})}return false}
+ return {name:nm,cls:cl,school:sc,consent:true}}
 const openPriv=()=>{accView='priv';drawPriv();$('acc').classList.add('open')};
 const drawPriv=async(msg)=>{const A=$('accIn'),g=LG().g;
  A.innerHTML=`<div class="mh"><h3 id="accT">Privacy and my data</h3><button class="x" data-ax aria-label="Close">×</button></div>
  <div class="prv2"><p>Signed in as <b>${esc(user?user.name:'')}</b> · +91 ${esc(user?user.mobile:'')}</p>${privNotice()}
+ <div class="prvb bday" id="prvBday"><b>My birthday</b><p class="hint">Loading…</p></div>
  <div class="prvb"><button type="button" class="btn ghost wide" id="prvDl">Download my data</button><p class="hint">A file with your account, saved addresses and order history.</p></div>
  <div class="prvb del"><b>Delete my account</b><p class="hint">Your login, saved addresses and business account details are deleted. Bills of past orders are kept, because the tax law asks us to keep them. You can make a new account later with the same number.</p>
  <label>Type DELETE to confirm<input id="delConfirm" autocomplete="off" maxlength="10" placeholder="DELETE"></label><p class="err" id="aErr" role="alert">${msg?esc(msg):''}</p><button type="button" class="btn wide prvx" id="prvDel">Delete my account</button></div>
- <p class="hint">Complaint about your data? ${g.name?esc(g.name)+', ':''}Grievance Officer · ${esc(g.phone)}${g.email?' · '+esc(g.email):''}</p></div>`};
+ <p class="hint">Complaint about your data? ${g.name?esc(g.name)+', ':''}Grievance Officer · ${esc(g.phone)}${g.email?' · '+esc(g.email):''}</p></div>`;drawBday()};
+/* birthday and WhatsApp wishes: add the date, or switch the wishes on and off */
+const drawBday=async()=>{const B=$('prvBday');if(!B)return;let d;try{d=API.srv?await API.call('/me/birthday'):(store.get('mp_bday',{})[user&&user.mobile]||{dob:'',on:false})}catch(x){B.innerHTML='<b>My birthday</b><p class="hint">Could not load right now.</p>';return}
+ const [y,m,dd]=(d.dob||'').split('-'),yr=new Date().getFullYear(),opt=(n,l,v)=>`<option value="${n}"${String(+v)===String(n)?' selected':''}>${l}</option>`;
+ B.innerHTML=`<b>My birthday</b><p class="hint">We send a wish with a gift coupon on WhatsApp on your birthday, only if you switch it on. You can switch it off any time.</p>
+ <div class="dobsel"><select id="pbD" aria-label="Day"><option value="">Day</option>${Array.from({length:31},(_,i)=>opt(i+1,i+1,dd)).join('')}</select><select id="pbM" aria-label="Month"><option value="">Month</option>${MONS.map((n,i)=>opt(i+1,n,m)).join('')}</select><select id="pbY" aria-label="Year"><option value="">Year</option>${Array.from({length:100},(_,i)=>opt(yr-i,yr-i,y)).join('')}</select></div>
+ <label class="adult"><input type="checkbox" id="pbOn"${d.on?' checked':''}><span>Send me birthday wishes and offers on WhatsApp</span></label><p class="err" id="pbErr" role="alert"></p><button type="button" class="btn ghost wide" id="pbSave">Save</button>`};
+document.addEventListener('click',async e=>{if(!e.target.closest('#pbSave'))return;const b=e.target.closest('#pbSave'),er=$('pbErr'),o={d:$('pbD').value,m:$('pbM').value,y:$('pbY').value},a=dobAge(o),on=$('pbOn').checked;er.textContent='';
+ if((o.d||o.m||o.y)&&a==null){er.textContent='Please choose the day, month and year.';return}if(a!=null&&a<0){er.textContent='This date does not look right. Please check it.';return}if(on&&a==null){er.textContent='Please add your date of birth first.';$('pbD').focus();return}
+ const dob=a==null?'':`${o.y}-${String(o.m).padStart(2,'0')}-${String(o.d).padStart(2,'0')}`;b.disabled=true;
+ try{if(API.srv)await API.json('/me/birthday',{dob,on},'PUT');else{const S=store.get('mp_bday',{});S[user.mobile]={dob,on};store.set('mp_bday',S)}toast(on?'Saved. We will wish you on your birthday.':'Saved','ok')}catch(x){er.textContent=x.message||'Could not save right now.'}b.disabled=false});
 document.addEventListener('click',async e=>{
  if(e.target.closest('#prvDl')){const b=e.target.closest('#prvDl');b.disabled=true;try{const d=API.srv?await API.call('/me/data'):{account:user,addresses:store.get('mp_addr',{})[user&&user.mobile]||[],note:'Sample website: data is kept only in this browser.'};
   const u=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='myprintingo-my-data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Your data file is downloaded','ok')}catch(x){toast(x.message||'Could not download right now','warn')}b.disabled=false}
@@ -3075,6 +3119,10 @@ function closeZoom(){const z=document.querySelector('.zoomv');if(!z)return;z.rem
 .pnl{display:flex;gap:6px;margin-bottom:8px}.pnl button{border:1.5px solid var(--line);background:var(--pan,#fff);color:var(--ink);border-radius:9px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer}.pnl button[aria-pressed=true]{background:var(--ink2,#0A1630);border-color:var(--ink2,#0A1630);color:#fff}
 .prv2{display:grid;gap:12px}.prv2>p{margin:0}.prvb{padding:14px;border:1px solid var(--line);border-radius:16px;display:grid;gap:8px}.prvb .hint{margin:0}.prvb.del{border-color:#f0c9c4}.prvb label{display:grid;gap:6px;font-weight:700;font-size:14px}.prvb input{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px}
 .adult{display:flex!important;gap:10px;align-items:flex-start;font-weight:700;font-size:14.5px;cursor:pointer}.adult input{width:20px;height:20px;margin-top:1px;accent-color:#E0700F;flex:none}.adh{margin:-6px 0 0!important;font-size:12.5px}
+.dob{border:0;padding:0;margin:0;display:grid;gap:8px}.dob legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}.dobsel{display:grid;grid-template-columns:1fr 1.2fr 1.3fr;gap:8px}.dobsel select{width:100%;min-height:46px;border:1.5px solid #d6dbe6;border-radius:12px;padding:0 10px;font:inherit;background:#fff}
+.agechip{justify-self:start;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;background:#eef1f7;color:#46506a}.agechip.ok{background:#e3f6ec;color:#11683d}.agechip.bad{background:#fdecec;color:#a3261f}
+.kidmsg{margin:0;padding:10px 12px;border-radius:12px;background:#fff4e5;color:#6b3a00;font-size:13.5px;line-height:1.45}.adult small{font-weight:500;color:#6b7280}.adult[hidden],.kidmsg[hidden]{display:none!important}
+.kidbox{display:grid;gap:10px;margin:14px 0;padding:14px;border:1.5px solid #e4e8f0;border-radius:16px;background:#fafbfe}.kidf{display:grid;gap:10px}.kidf label{display:grid;gap:5px;font-weight:700;font-size:14px}.kidf input:not([type=checkbox]){min-height:44px;border:1.5px solid #d6dbe6;border-radius:12px;padding:0 12px;font:inherit}.kidf .adult{display:flex}
 .prvx{background:#b42318;color:#fff;border-color:#b42318}.prvx:hover{background:#962010}
 </style>
 <style id="premium">

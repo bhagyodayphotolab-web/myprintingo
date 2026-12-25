@@ -26,7 +26,7 @@ with sync_playwright() as p:
     w.fill('#aMob',m);w.click('#aGo');w.wait_for_timeout(1200)
     mm=re.search(r'code is (\d{6})',w.inner_text('#accIn'));c=mm.group(1) if mm else re.findall(r'OTP for '+m+r': (\d{6})',open('/tmp/mpt3/log.txt').read())[-1]
     w.fill('#aCode',c);w.click('#aGo');w.wait_for_timeout(1000)
-    if w.locator('#aName').count(): w.fill('#aName','Priya Test');w.check('#aAdult');w.click('#aGo');w.wait_for_timeout(1200)
+    if w.locator('#aName').count(): w.fill('#aName','Priya Test');w.select_option('#dobD','12');w.select_option('#dobM','5');w.select_option('#dobY','1990');w.click('#aGo');w.wait_for_timeout(1200)
     print('AFTER',w.inner_text('#accIn')[:200]);w.evaluate("document.getElementById('acc').classList.remove('open')");w.wait_for_timeout(300)
     w.goto(B+'/#product-mug');w.wait_for_timeout(1200);ok('seller line on product','Sold and printed by ADRITI' in w.inner_text('#v-product'))
     w.evaluate("document.getElementById('openAcc').click()");w.wait_for_timeout(300);w.click('[data-am2=priv]');w.wait_for_timeout(600)

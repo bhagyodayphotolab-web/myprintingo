@@ -21,6 +21,6 @@ def code_login(pg, mob, name='Test Customer', log=LOG):
     pg.fill('#aCode', code); pg.click('#aGo'); pg.wait_for_timeout(1200)
     if pg.locator('#aName').count():
         pg.fill('#aName', name)
-        if pg.locator('#aAdult').count(): pg.check('#aAdult')
+        if pg.locator('#dobD').count(): pg.select_option('#dobD','12'); pg.select_option('#dobM','5'); pg.select_option('#dobY','1990')
         pg.click('#aGo'); pg.wait_for_timeout(1200)
     pg.keyboard.press('Escape')

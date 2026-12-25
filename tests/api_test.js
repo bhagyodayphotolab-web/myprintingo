@@ -58,7 +58,7 @@ const addr = { label: 'Home', house: '12 Shiv Park', area: 'Wadhwan Road', pin: 
   const c2 = (() => { const m = [...fs.readFileSync('/tmp/mpt3/log.txt', 'utf8').matchAll(new RegExp('OTP for ' + M2 + ': (\\d{6})', 'g'))]; return m.length ? m[m.length - 1][1] : ''; })();
   r = await post('/api/otp/login', { mobile: M2, code: '000000' }); ok('otp new user: wrong code refused before name', r.s === 400 && r.j.field === 'code', r);
   r = await post('/api/otp/login', { mobile: M2, code: c2 }); ok('otp new user needs name', r.j.needName === true, r);
-  r = await post('/api/otp/login', { mobile: M2, code: c2, name: 'Neha Shah' }); ok('otp new user must confirm 18+', r.s === 400 && r.j.field === 'adult', r);
+  r = await post('/api/otp/login', { mobile: M2, code: c2, name: 'Neha Shah' }); ok('otp new user must confirm 18+', r.s === 400 && r.j.field === 'dob', r);
   r = await post('/api/otp/login', { mobile: M2, code: c2, name: '1', adult: true }); ok('otp new user bad name', r.s === 400 && r.j.field === 'name', r);
   r = await post('/api/otp/login', { mobile: M2, code: c2, name: 'Neha Shah', adult: true }); ok('otp new user: same code still works with the name', r.s === 200 && r.j.token, r);
   r = await post('/api/otp/reset', { mobile: M, code: '123456', password: '1' }); ok('reset weak password', r.s === 400 && r.j.field === 'password', r);

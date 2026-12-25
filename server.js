@@ -186,7 +186,7 @@ function setStatus(id, status, extra) {
 }
 const PAY = require('./payments')({ db, J, RZP });
 const OM = require('./ordermail')({ db, J, store, CAT, orderOut }); // order emails to customers
-let BES = null, RID = null; // set below, once the card maker and riders are mounted
+let BES = null, RID = null, BDAY = null; // set below, once the card maker and riders are mounted
 function markPaid(id, paymentId) {
   const r = db.prepare('SELECT * FROM orders WHERE id=?').get(id);
   if (!r || r.pay_status === 'paid') return;
@@ -273,6 +273,15 @@ async function sendWaCode(mobile, code) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.return === false || j.status === false) throw new Error('WhatsApp failed: ' + (j.message || r.status));
 }
+/* any approved WhatsApp template (birthday wishes use this) */
+async function sendWa(mobile, template, vars) {
+  const n = cfg('notify'); if (!n.waPhoneId) throw new Error('Add the WhatsApp phone number ID in Settings › Notifications.');
+  if (OTP_DEV && !SMS_KEY()) { console.log(`WhatsApp to ${mobile}: template ${template} · ${vars}`); return; }
+  const q = new URLSearchParams({ message_id: String(template), phone_number_id: String(n.waPhoneId), numbers: mobile, variables_values: String(vars || '') });
+  const r = await fetch(F2S + '/dev/whatsapp?' + q, { headers: { Authorization: SMS_KEY() }, signal: AbortSignal.timeout(15000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.return === false || j.status === false) throw new Error('WhatsApp failed: ' + (j.message || r.status));
+}
 async function sendSms(mobile, code) {
   const via = OTP_VIA();
   if (OTP_DEV && !SMS_KEY()) { console.log(`OTP for ${mobile}: ${code}`); return via === 'sms' ? 'sms' : 'whatsapp'; }
@@ -311,7 +320,7 @@ function checkOtp(mobile, purpose, code, keep) {
   return '';
 }
 /* DPDP Act: accounts are for adults (18+). A child's order is placed by a parent or guardian from their own account. */
-const adultOk = b => { if (!(b.adult === true || b.adult === 1 || b.adult === '1' || b.adult === 'true')) throw new UserError('Please confirm that you are 18 or older. If you are under 18, please ask your parent or guardian to sign in and order for you.', 'adult'); return Date.now(); };
+const adultOk = b => BDAY.adultFrom(b);
 app.post('/api/otp/login', limit('auth', 60, 15), (req, res) => {
   try {
     const b = body(req), mobile = V.mobileOf(b.mobile);
@@ -321,7 +330,8 @@ app.post('/api/otp/login', limit('auth', 60, 15), (req, res) => {
     if (!u && !V.squash(b.name)) { const e0 = checkOtp(mobile, 'login', b.code, true); if (e0) throw new UserError(e0, 'code'); return res.json({ needName: true }); }
     let adult = null; if (!u) { check(V.name(b.name), 'name'); adult = adultOk(b); }
     const err = checkOtp(mobile, 'login', b.code); if (err) throw new UserError(err, 'code');
-    if (!u) db.prepare('INSERT INTO users (mobile, name, hash, created, adult) VALUES (?,?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10), Date.now(), adult);
+    if (!u) db.prepare('INSERT INTO users (mobile, name, hash, created, adult) VALUES (?,?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10), Date.now(), adult.at);
+    if (!u) BDAY.saveSignup(mobile, adult);
     res.json({ token: startSession(mobile), user: { name: u ? u.name : V.squash(b.name), mobile } });
   } catch (e) { send(res, e); }
 });
@@ -349,7 +359,8 @@ app.post('/api/signup', limit('signup', 40, 60), (req, res) => {
     /* like Amazon: the mobile number is checked with an SMS code (required once SMS is set up) */
     let verified = 0;
     if (SMS_KEY() || b.code != null) { check(V.otp(b.code), 'code'); const m = checkOtp(mobile, 'signup', b.code); if (m) throw new UserError(m, 'code'); verified = 1; }
-    db.prepare('INSERT INTO users (mobile, name, hash, created, email, verified, adult) VALUES (?,?,?,?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(String(b.password), 10), Date.now(), email || null, verified, adult);
+    db.prepare('INSERT INTO users (mobile, name, hash, created, email, verified, adult) VALUES (?,?,?,?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(String(b.password), 10), Date.now(), email || null, verified, adult.at);
+    BDAY.saveSignup(mobile, adult);
     res.json({ token: startSession(mobile), user: { name: V.squash(b.name), mobile, email } });
   } catch (e) { send(res, e); }
 });
@@ -406,7 +417,7 @@ app.get('/api/me/data', auth, (req, res) => {
   const orders = db.prepare('SELECT id, created, status, total, data FROM orders WHERE mobile=? ORDER BY created DESC').all(m).map(o => { const d = J(o.data, {}); return { id: o.id, date: new Date(o.created).toISOString(), status: o.status, total: o.total, items: (d.items || []).map(i => ({ name: i.name || i.id, qty: i.qty || i.n || 1 })), deliverTo: d.addr ? [d.addr.line1, d.addr.area, d.addr.city, d.addr.pin].filter(Boolean).join(', ') : undefined }; });
   const addresses = db.prepare('SELECT data FROM addresses WHERE mobile=?').all(m).map(r => J(r.data, {}));
   const bz = db.prepare('SELECT data, status FROM biz WHERE mobile=?').get(m);
-  res.json({ made: new Date().toISOString(), account: { mobile: m, name: u.name, email: u.email || undefined, googleEmail: u.google_email || undefined, created: u.created ? new Date(u.created).toISOString() : undefined }, addresses, orders, business: bz ? Object.assign(J(bz.data, {}), { status: bz.status }) : undefined, photos: `Photos you upload are deleted automatically ${+(cfg('general').keepDays || 7)} days after the order.` });
+  res.json({ made: new Date().toISOString(), account: { mobile: m, name: u.name, email: u.email || undefined, googleEmail: u.google_email || undefined, created: u.created ? new Date(u.created).toISOString() : undefined, dateOfBirth: u.dob || undefined, birthdayWishes: u.bday_ok ? 'yes, agreed on ' + new Date(u.bday_ok).toISOString().slice(0, 10) : 'no' }, addresses, orders, business: bz ? Object.assign(J(bz.data, {}), { status: bz.status }) : undefined, photos: `Photos you upload are deleted automatically ${+(cfg('general').keepDays || 7)} days after the order.` });
 });
 app.post('/api/me/delete', auth, limit('delacc', 5, 60), (req, res) => {
   try {
@@ -540,7 +551,16 @@ app.post('/api/orders', auth, (req, res) => {
         if (txt.length > LIM.itemText) throw new UserError(`The text for ${p.n} is too long. Please shorten it to under ${LIM.itemText} characters.`, 'cart');
         if (/[<>{}\u0000-\u001f]/.test(txt)) throw new UserError(`The text for ${p.n} has characters we cannot print: < > { }`, 'cart');
         let sz; if (p.sqft) { const z = i.sz || {}; sz = { w: Math.round(+z.w * 100) / 100, h: Math.round(+z.h * 100) / 100, ey: !!z.ey, ds: !!z.ds }; const m = CAT.sqCheck(p, sz); if (m) throw new UserError(`${p.n}: ${m}`, 'cart', 400, 'SIZE'); }
-        return Object.assign({ id: p.id, qi, fi, n, txt, files: (Array.isArray(i.files) ? i.files : []).slice(0, MAX_FILES).map(x => clean(x, 120)) }, sz ? { sz } : {});
+        /* a parent ordering for a child: only name, class and school, with the parent's consent (DPDP Rule 10) */
+        let kid = null;
+        if (i.kid && typeof i.kid === 'object' && ['pp', 'exam', 'visa'].includes(p.id)) {
+          const kn = V.squash(i.kid.name).slice(0, 60), kc = V.squash(i.kid.cls).slice(0, 20), ks = V.squash(i.kid.school).slice(0, 80);
+          if (kn.length < 2 || /[<>{}0-9]/.test(kn)) throw new UserError(`${at}: please type the child's name (letters only).`, 'cart');
+          if (!kc || /[<>{}]/.test(kc + ks)) throw new UserError(`${at}: please type the child's class or standard.`, 'cart');
+          if (i.kid.consent !== true) throw new UserError(`${at}: please tick that you are the parent or guardian and agree.`, 'cart');
+          kid = { name: kn, cls: kc, school: ks, consent: Date.now() };
+        }
+        return Object.assign({ id: p.id, qi, fi, n, txt, files: (Array.isArray(i.files) ? i.files : []).slice(0, MAX_FILES).map(x => clean(x, 120)) }, sz ? { sz } : {}, kid ? { kid } : {});
       });
       const C = store.getConfig(), BZ = bizOf(req.user.mobile), BR = bizRules(BZ);
       items.forEach(i => { const p = CAT.product(i.id); if (p && p.vis === 'groups' && !(BR && (p.groups || []).includes(BR.id))) throw new UserError(`${p.n} is not available for your account.`, 'cart', 400, 'GONE'); });
@@ -704,11 +724,12 @@ housekeeping();
 setInterval(housekeeping, 60 * 60 * 1000);
 
 // ---------- admin panel (/admin): separate app with its own login, roles and permissions ----------
-RID = require('./riders')(app, { db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA, limit, checkOtp, otpOn: OTP_ON });
-const GOO = require('./google')(app, { db, bad, body, store, startSession, checkOtp, otpOn: OTP_ON, limit, V, bcrypt, UserError, send, check, newToken, cfg });
+BDAY = require('./birthday')(app, { db, store, J, UserError, sendWa, smsKey: () => SMS_KEY() || (OTP_DEV ? 'dev' : '') });
+RID = require('./riders')(app, { BDAY, db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA, limit, checkOtp, otpOn: OTP_ON });
+const GOO = require('./google')(app, { BDAY, db, bad, body, store, startSession, checkOtp, otpOn: OTP_ON, limit, V, bcrypt, UserError, send, check, newToken, cfg });
 const SMP = require('./samples')(app, { db, J, bad, body, V, UPLOADS, orderOut, store }); // samples to customers on WhatsApp
 BES = require('./besnu')(app, { db, store, auth, bad, body, clean, J, RZP, safeEq, DATA, cfg, PAY });
-require('./admin')(app, { SMP, OM, PAY, BES, RID, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });
+require('./admin')(app, { SMP, OM, PAY, BES, RID, BDAY, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });
 
 // ---------- website ----------
 if (PHOTOS) app.use('/img/p', express.static(PHOTOS, { maxAge: '1h' }));

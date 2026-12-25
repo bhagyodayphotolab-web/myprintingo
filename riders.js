@@ -251,7 +251,10 @@ module.exports = function riders(app, X) {
     const em = mob(b.emergency); if (b.emergency && !/^[6-9]\d{9}$/.test(em)) return e('Please type a 10 digit number for the emergency contact.', 'emergency');
     if (em && em === m) return e('The emergency contact should be another person’s number.', 'emergency');
     const shift = SHIFT[b.shift] ? b.shift : 'full', lang = LANGS.includes(b.lang) ? b.lang : 'gu';
-    if (!(b.adult === true || b.adult === 'true' || b.adult === '1' || b.adult === 'on')) return e('Riders must be 18 years or older. Please tick to confirm.', 'adult');
+    /* riders give a date of birth; the age is worked out and must be 18+ (older apps may still send the tick) */
+    let dob = '', bdayOk = false;
+    if (b.dob) { let r; try { r = X.BDAY.checkDob(b.dob); } catch (er) { return e(er.message, 'dob'); } if (r.age < 18) return e(`You are ${r.age}. Riders must be 18 years or older.`, 'dob'); dob = r.dob; bdayOk = b.bdayOk === true || b.bdayOk === 'true' || b.bdayOk === '1' || b.bdayOk === 'on'; }
+    else if (!(b.adult === true || b.adult === 'true' || b.adult === '1' || b.adult === 'on')) return e('Please choose your date of birth. Riders must be 18 years or older.', 'dob');
     if (!(b.agree === true || b.agree === 'true' || b.agree === '1' || b.agree === 'on')) return e('Please tick that you agree to the rider rules.', 'agree');
     const img = f => f && /^image\/(jpeg|png|webp)$/.test(f.mimetype);
     const sf = (F.selfie || [])[0], df = (F.dl || [])[0], idf = (F.idproof || [])[0];
@@ -264,7 +267,7 @@ module.exports = function riders(app, X) {
     const now = Date.now();
     /* one open application per number: a new one replaces the old */
     for (const old of db.prepare("SELECT id FROM rider_apps WHERE mobile=? AND status='pending'").all(m)) { db.prepare("UPDATE rider_apps SET status='replaced', updated=? WHERE id=?").run(now, old.id); }
-    const data = { area, vehicleType: vt, vehicleNo: vno, dlNo: dl, upi, emergency: em || '', shift, lang, verified, docs: {} };
+    const data = { area, vehicleType: vt, vehicleNo: vno, dlNo: dl, upi, emergency: em || '', shift, lang, verified, docs: {}, dob, bdayOk };
     const t = tok(), r = db.prepare("INSERT INTO rider_apps (mobile, name, data, status, token, created, updated) VALUES (?,?,?, 'pending', ?,?,?)").run(m, name, JSON.stringify(data), t, now, now), id = r.lastInsertRowid;
     for (const [k, f] of [['selfie', sf], ['dl', df], ['idproof', idf]]) if (f) { const n = `app${id}-${k}${docExt(f.mimetype)}`; fs.writeFileSync(path.join(DOCS, n), f.buffer); data.docs[k] = n; }
     db.prepare('UPDATE rider_apps SET data=? WHERE id=?').run(JSON.stringify(data), id);
@@ -346,7 +349,7 @@ module.exports = function riders(app, X) {
     }));
 
     /* people who applied in the rider app */
-    const appOut = a => { const d = J(a.data, {}); return { id: a.id, mobile: a.mobile, name: a.name, status: a.status, reason: a.reason || '', created: a.created, updated: a.updated, rider: a.rider, area: d.area, vehicleType: d.vehicleType, vehicle: VEH[d.vehicleType] || '', vehicleNo: d.vehicleNo, dlNo: d.dlNo, upi: d.upi, emergency: d.emergency, shift: SHIFT[d.shift] || '', lang: d.lang, verified: !!d.verified, docs: Object.keys(d.docs || {}), already: isRider(a.mobile) }; };
+    const appOut = a => { const d = J(a.data, {}); return { id: a.id, mobile: a.mobile, name: a.name, status: a.status, reason: a.reason || '', created: a.created, updated: a.updated, rider: a.rider, area: d.area, vehicleType: d.vehicleType, vehicle: VEH[d.vehicleType] || '', vehicleNo: d.vehicleNo, dlNo: d.dlNo, upi: d.upi, emergency: d.emergency, shift: SHIFT[d.shift] || '', lang: d.lang, verified: !!d.verified, docs: Object.keys(d.docs || {}), already: isRider(a.mobile), age: d.dob ? (() => { try { return X.BDAY.checkDob(d.dob).age; } catch (e) { return null; } })() : null }; };
     R.get('/riders/applications', need('orders', 'view'), (req, res) => {
       const st = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
       res.json({ rows: db.prepare('SELECT * FROM rider_apps WHERE status=? ORDER BY created DESC LIMIT 200').all(st).map(appOut), pending: db.prepare("SELECT COUNT(*) n FROM rider_apps WHERE status='pending'").get().n });
@@ -360,7 +363,7 @@ module.exports = function riders(app, X) {
       const a = db.prepare('SELECT * FROM rider_apps WHERE id=?').get(+req.params.id); if (!a) throw new UserError('This application was not found.', null, 404, 'NOT_FOUND');
       if (a.status !== 'pending') throw new UserError('This application is already ' + a.status + '.', null, 400, 'DONE');
       if (isRider(a.mobile)) throw new UserError('A working rider already has this mobile number.', null, 409, 'EXISTS');
-      const d = J(a.data, {}), rd = { vehicle: [VEH[d.vehicleType], d.vehicleNo].filter(Boolean).join(' · '), vehicleType: d.vehicleType, vehicleNo: d.vehicleNo, dlNo: d.dlNo, area: d.area, upi: d.upi, emergency: d.emergency, shift: d.shift, lang: d.lang, appId: a.id, branch: req.admin.branch || null, note: '' };
+      const d = J(a.data, {}), rd = { dob: d.dob || '', bdayOk: !!d.bdayOk, vehicle: [VEH[d.vehicleType], d.vehicleNo].filter(Boolean).join(' · '), vehicleType: d.vehicleType, vehicleNo: d.vehicleNo, dlNo: d.dlNo, area: d.area, upi: d.upi, emergency: d.emergency, shift: d.shift, lang: d.lang, appId: a.id, branch: req.admin.branch || null, note: '' };
       const old = db.prepare('SELECT * FROM riders WHERE mobile=?').get(a.mobile); let id;
       if (old) { id = old.id; db.prepare('UPDATE riders SET name=?, data=?, active=1, token=? WHERE id=?').run(a.name, JSON.stringify(Object.assign(J(old.data, {}), rd, { push: [], online: false })), tok(), id); }
       else id = db.prepare('INSERT INTO riders (name, mobile, data, active, token, created) VALUES (?,?,?,1,?,?)').run(a.name, a.mobile, JSON.stringify(rd), tok(), now()).lastInsertRowid;

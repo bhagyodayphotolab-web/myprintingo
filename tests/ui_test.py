@@ -56,8 +56,14 @@ def run(p):
     ok('name with digits: live error', 'only letters' in ferr(pg, '#aName'), ferr(pg, '#aName'))
     pg.fill('#aName', 'Ravi Patel'); ok('error clears as soon as fixed', ferr(pg, '#aName') == '', ferr(pg, '#aName'))
     pg.click('#aGo'); pg.wait_for_timeout(500)
-    ok('18+ must be ticked', '18 or older' in (pg.text_content('#aErr') or ''), pg.text_content('#aErr'))
-    pg.check('#aAdult'); pg.click('#aGo'); pg.wait_for_timeout(1200)
+    ok('date of birth needed', 'date of birth' in (pg.text_content('#aErr') or ''), pg.text_content('#aErr'))
+    import datetime; ky = str(datetime.date.today().year - 15)
+    pg.select_option('#dobD','1'); pg.select_option('#dobM','1'); pg.select_option('#dobY', ky); pg.wait_for_timeout(200)
+    ok('under 18: age shown, parent message, button off', 'Age 15' in pg.inner_text('#dobAge') and pg.is_visible('#dobMsg') and pg.is_disabled('#aGo') and not pg.is_visible('#aBday'), [pg.inner_text('#dobAge'), pg.is_disabled('#aGo')])
+    pg.check('#aBday') if pg.is_visible('#aBday') else None
+    pg.select_option('#dobD','12'); pg.select_option('#dobM','5'); pg.select_option('#dobY','1990'); pg.wait_for_timeout(200)
+    ok('adult: age counted, button on, wishes box shown', 'counted by itself' in pg.inner_text('#dobAge') and not pg.is_disabled('#aGo') and pg.is_visible('#aBday'), pg.inner_text('#dobAge'))
+    pg.check('#aBday'); pg.click('#aGo'); pg.wait_for_timeout(1200)
     ok('account made and signed in', 'Welcome' in (pg.text_content('#accIn') or '') + toast(pg) and 'ok' in toast(pg), toast(pg))
     pg.click('[data-ax]'); pg.wait_for_timeout(200)
 

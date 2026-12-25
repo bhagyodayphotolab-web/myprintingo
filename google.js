@@ -75,12 +75,13 @@ module.exports = function google(app, X) {
         pending.delete(String(b.ticket)); return res.json({ token: startSession(mobile), user: userOut(Object.assign({}, u, { email: u.email || g.email })), joined: true });
       }
       const name = V.squash(b.name || g.name); check(V.name(name), 'name');
-      if (!(b.adult === true || b.adult === 1 || b.adult === '1' || b.adult === 'true')) throw new UserError('Please confirm that you are 18 or older. If you are under 18, please ask your parent or guardian to sign in and order for you.', 'adult');
+      const adult = X.BDAY ? X.BDAY.adultFrom(b) : { at: Date.now() };
       let verified = 0;
       if (otpOn() && (b.code == null || !String(b.code).trim())) return res.json({ need: 'code', ticket: b.ticket, otp: true });
       if (otpOn()) { check(V.otp(b.code), 'code'); const m = checkOtp(mobile, 'signup', b.code); if (m) throw new UserError(m, 'code'); verified = 1; }
       /* no password: the customer signs in with Google (or sets a password later with "Forgot password?") */
-      db.prepare('INSERT INTO users (mobile, name, hash, created, email, verified, google_sub, google_email, last_login, adult) VALUES (?,?,?,?,?,?,?,?,?,?)').run(mobile, name, bcrypt.hashSync(newToken(), 10), Date.now(), g.email || null, verified, g.sub, g.email, Date.now(), Date.now());
+      db.prepare('INSERT INTO users (mobile, name, hash, created, email, verified, google_sub, google_email, last_login, adult) VALUES (?,?,?,?,?,?,?,?,?,?)').run(mobile, name, bcrypt.hashSync(newToken(), 10), Date.now(), g.email || null, verified, g.sub, g.email, Date.now(), adult.at);
+      if (X.BDAY) X.BDAY.saveSignup(mobile, adult);
       pending.delete(String(b.ticket)); res.json({ token: startSession(mobile), user: { name, mobile, email: g.email }, created: true });
     } catch (e) { send(res, e); }
   });

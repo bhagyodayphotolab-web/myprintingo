@@ -21,7 +21,7 @@ const form = (o, files) => { const f = new FormData(); for (const [k, v] of Obje
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: '000000' }), ['selfie', 'dl', 'idproof'])); ok('wrong code refused', r.s === 400 && r.j.field === 'code', r.j);
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1 }), ['dl', 'idproof'])); ok('selfie needed', r.s === 400 && r.j.field === 'selfie', r.j);
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1, vehicleNo: 'XX' }), ['selfie', 'dl', 'idproof'])); ok('vehicle number checked', r.s === 400 && r.j.field === 'vehicleNo', r.j);
-  r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1, adult: 'false' }), ['selfie', 'dl', 'idproof'])); ok('riders must be 18+', r.s === 400 && r.j.field === 'adult', r.j);
+  r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1, adult: 'false' }), ['selfie', 'dl', 'idproof'])); ok('riders must be 18+', r.s === 400 && r.j.field === 'dob', r.j);
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1, agree: 'false' }), ['selfie', 'dl', 'idproof'])); ok('rules must be accepted', r.s === 400 && r.j.field === 'agree', r.j);
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1 }), ['selfie', 'dl', 'idproof'])); ok('application sent', r.s === 200 && r.j.app.length >= 20, r.j); const a1 = r.j.app;
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1 }), ['selfie', 'dl', 'idproof'])); ok('code works only once', r.s === 400 && r.j.field === 'code', r.j);

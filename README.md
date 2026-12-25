@@ -344,3 +344,24 @@ Filled from **Admin › Settings › Website and brand** (legal name, owner, GST
 2. **Without delay:** tell the Data Protection Board of India and every affected customer in plain words: what happened, what data, what they should do, and who to contact (Grievance Officer).
 3. **Within 72 hours:** send the Board a full report: what happened, when, how many people, what was done, and the steps taken so it does not happen again.
 4. Keep the Admin › Activity log and server logs; do not delete anything.
+
+## Birthday wishes (WhatsApp) and orders for children
+
+**Sign up asks for the date of birth** (website, Google sign up and rider app). The age is counted by itself.
+Under 18 cannot make an account: the page asks a parent or guardian to sign in and order for the child.
+An optional tick, "Send me birthday wishes and offers on WhatsApp", is the customer's consent (DPDP Act 2023).
+Existing customers can add their birthday and switch wishes on or off in Account › Privacy and my data.
+
+**Admin › Marketing › Birthday wishes**
+- Switch on, choose the send time (Indian time), discount %, days valid, minimum order and most discount.
+- Add the ID of a **Marketing** WhatsApp template approved in Fast2SMS, and its values, e.g. `{name}|{pct}|{code}|{days}`.
+- Every day from that hour, each customer who agreed and has a birthday today gets one wish with a personal
+  one-time coupon (`BDAY-NAME123`). The coupon works only on that customer's own account. One wish per year.
+  People born on 29 Feb are wished on 28 Feb in other years. A failed message is tried again (3 times a day).
+- Riders who agreed in the rider app get a greeting (their own template, no coupon).
+- "Send a test" and "Send now" buttons; the last 30 messages are listed with the reason when one fails.
+- Wishes go **only** to people who ticked the box. Nobody under 18 has an account, so children never get offers.
+
+**For my child** (passport, exam and visa photos): the parent picks "For my child (under 18)" and types only
+the child's name, class and school, and ticks the parent consent. No child mobile, date of birth or Aadhaar.
+The details and consent are saved on the order (shown in the item text in admin).

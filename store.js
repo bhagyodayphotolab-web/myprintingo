@@ -325,6 +325,8 @@ module.exports = function makeStore(db, CAT) {
     if (d.start && now < new Date(d.start + 'T00:00:00').getTime()) return { error: `Coupon ${code} starts on ${d.start}.` };
     if (d.end && now > new Date(d.end + 'T23:59:59').getTime()) return { error: `Coupon ${code} has expired.` };
     if (d.limit && r.used >= d.limit) return { error: `Coupon ${code} has been fully used.` };
+    /* a personal coupon (birthday gift) works only for that customer's account */
+    if (d.only) { if (!mobile) return { error: `Coupon ${code} is a personal gift. Please sign in with the mobile number it was sent to.` }; if (String(mobile) !== String(d.only)) return { error: `Coupon ${code} is a personal gift for another customer.` }; }
     if (mobile && d.perUser) { const n = db.prepare('SELECT COUNT(*) n FROM coupon_uses WHERE code=? AND mobile=?').get(code, mobile).n; if (n >= d.perUser) return { error: `You have already used coupon ${code}.` }; }
     if (sub != null && sub < (d.min || 0)) return { error: `Coupon ${code} works on orders of ₹${d.min} or more (before GST). Add ₹${d.min - sub} more.` };
     return { coupon: { code, type: d.type === 'pct' ? 'pct' : 'flat', value: +d.value, max: +d.max || 0, min: +d.min || 0, desc: d.desc || '' } };
