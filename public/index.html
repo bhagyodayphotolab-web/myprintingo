@@ -471,6 +471,8 @@ body.hasbar .fab{bottom:88px}
 .wsl img{width:100%;height:100%;object-fit:cover;display:block}
 .wsl figcaption{position:absolute;left:12px;bottom:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(17,17,20,.78);backdrop-filter:blur(6px);color:#fff;border-radius:14px;padding:10px 12px;font-weight:700}
 .wsl figcaption a{background:var(--y);color:#111114;border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:800;font-size:14px}
+.wsl figcaption{flex-wrap:nowrap!important;background:linear-gradient(90deg,rgba(10,22,48,.82),rgba(10,22,48,.62))!important;backdrop-filter:blur(10px)}.wsl figcaption span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wsl figcaption a{flex:none}
+@media (max-width:640px){.wsl figcaption{left:8px;right:8px;bottom:8px;padding:6px 6px 6px 12px;border-radius:12px;font-size:13.5px}.wsl figcaption a{padding:5px 11px;font-size:12.5px}}
 .wdots{position:absolute;right:12px;top:12px;display:flex;gap:6px;z-index:3}
 .wdots button{width:12px;height:12px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.45)}
 .wdots button[aria-pressed=true]{background:var(--y);width:26px;border-radius:999px}
@@ -1681,7 +1683,7 @@ $('szGo').addEventListener('click',()=>{pv={p:PRT,qi:szi,fi:szf,qty:1,pick:[],tx
 if(window.ResizeObserver){const wallRO=new ResizeObserver(()=>szWall());wallRO.observe($('wall'))}
 
 /* size explorer: real frame photos fade in turn, and the frame on the wall changes photo */
-const WSL=MPCAT.CONTENT&&MPCAT.CONTENT.slides&&MPCAT.CONTENT.slides.length?MPCAT.CONTENT.slides:[{src:'img/frame-set.jpg',t:'A set of frames for your home',l:'#product-frame'},{src:'img/acrylic.jpg',t:'Acrylic glass frame',l:'#product-acrylic'},{src:'img/frame-wall.jpg',t:'Photo frames on your wall',l:'#product-frame'},{src:'img/frame-desk.jpg',t:'Table photo frame',l:'#product-frame'}];
+const WSL=MPCAT.CONTENT&&MPCAT.CONTENT.slides&&MPCAT.CONTENT.slides.length?MPCAT.CONTENT.slides:[{src:'img/slide-frame-set.jpg',t:'A set of frames for your home',l:'#product-frame'},{src:'img/slide-acrylic.jpg',t:'Acrylic glass frame',l:'#product-acrylic'},{src:'img/slide-frame-wall.jpg',t:'Photo frames on your wall',l:'#product-frame'},{src:'img/slide-frame-desk.jpg',t:'Table photo frame',l:'#product-frame'}];
 let wsi=0,wHold=0;
 $('wSlides').innerHTML=WSL.map((s,i)=>`<figure data-ws="${i}"><img src="${s.src}" alt="${esc(s.t)}"${i?' loading="lazy"':''}><figcaption><span>${esc(s.t)}</span><a href="${s.l}">Shop now</a></figcaption></figure>`).join('');
 const wShow=i=>{wsi=i;document.querySelectorAll('#wSlides figure').forEach(f=>f.classList.toggle('on',+f.dataset.ws===i));$('wDots').innerHTML=WSL.map((s,k)=>`<button type="button" data-wd="${k}" aria-pressed="${k===i}" aria-label="${esc(s.t)}"></button>`).join('')};

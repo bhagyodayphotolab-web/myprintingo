@@ -35,7 +35,7 @@ const CONTENT_DEF = {
   topbar: '',
   hero: { pill: '', title: 'Your photos, printed and at your door today.', lead: 'Passport photos, prints up to 30×40, mugs, t-shirts and banners. Upload from your phone, pay by UPI or cash, and track your order live.' },
   marquee: ['Passport and stamp photos', 'Urgent passport in about 30 min', 'Urgent shraddhanjali photo', 'Photo prints 4×6 to 30×40', 'Glass frames and lamination', 'Photo mugs', 'Custom t-shirts and caps', 'Tote bags', 'Flex banners and standees', '₹20 delivery in Surendranagar'],
-  slides: [{ src: 'img/frame-set.jpg', t: 'A set of frames for your home', l: '#product-frame' }, { src: 'img/acrylic.jpg', t: 'Acrylic glass frame', l: '#product-acrylic' }, { src: 'img/frame-wall.jpg', t: 'Photo frames on your wall', l: '#product-frame' }, { src: 'img/frame-desk.jpg', t: 'Table photo frame', l: '#product-frame' }]
+  slides: [{ src: 'img/slide-frame-set.jpg', t: 'A set of frames for your home', l: '#product-frame' }, { src: 'img/slide-acrylic.jpg', t: 'Acrylic glass frame', l: '#product-acrylic' }, { src: 'img/slide-frame-wall.jpg', t: 'Photo frames on your wall', l: '#product-frame' }, { src: 'img/slide-frame-desk.jpg', t: 'Table photo frame', l: '#product-frame' }]
 };
 const PAGES_OLD = [
   ['about-us', 'About us', ABOUT_US],
@@ -229,6 +229,12 @@ module.exports = function makeStore(db, CAT) {
       const cp = db.prepare("SELECT data FROM pages WHERE slug='contact-us'").get();
       if (cp) { const d = J(cp.data, {}); if (/Monday to Saturday, 10 am to 8 pm\./.test(d.body || '')) { d.body = d.body.replace('Monday to Saturday, 10 am to 8 pm.', 'Monday to Saturday, 9:30 am to 8 pm.'); db.prepare("UPDATE pages SET data=? WHERE slug='contact-us'").run(JSON.stringify(d)); } }
       setS('seed_details1', 1);
+    }
+    /* one time (25 Dec 2026): the home slideshow uses wide 3:2 pictures, so nothing is cut and they stay sharp */
+    if (!getS('seed_slides_wide', null)) {
+      const NEW = { 'img/frame-set.jpg': 'img/slide-frame-set.jpg', 'img/acrylic.jpg': 'img/slide-acrylic.jpg', 'img/frame-wall.jpg': 'img/slide-frame-wall.jpg', 'img/frame-desk.jpg': 'img/slide-frame-desk.jpg' };
+      for (const r of db.prepare("SELECT id, data FROM masters WHERE type='slide'").all()) { const d = J(r.data, {}); if (NEW[d.src]) { d.src = NEW[d.src]; db.prepare('UPDATE masters SET data=? WHERE id=?').run(JSON.stringify(d), r.id); } }
+      setS('seed_slides_wide', 1);
     }
     /* one time: the rest, chosen for the owner on 21 Dec 2026 (he asked us to decide) */
     if (!getS('seed_details2', null)) {
