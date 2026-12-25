@@ -192,7 +192,7 @@ module.exports = function makeStore(db, CAT) {
         porterCos: ['Porter', 'Rapido', 'Uber Connect'], courierCos: ['DTDC = https://www.dtdc.in/trace.asp', 'Delhivery = https://www.delhivery.com/track/package/{no}', 'India Post = https://www.indiapost.gov.in', 'Blue Dart = https://www.bluedart.com', 'Shree Maruti Courier', 'ST Courier'] },
       site: { name: CAT.BRAND.name, tagline: CAT.BRAND.tag, by: CAT.BRAND.by, legal: CAT.BRAND.legal, gstin: CAT.BRAND.gstin, web: CAT.BRAND.web, logo: '' },
       contact: { phone: CAT.SITE.phone, whatsapp: CAT.SITE.whatsapp, email: CAT.SITE.email, address: CAT.STUDIO.address + ', Gujarat', hoursText: CAT.SITE.hoursText },
-      social: { facebook: '', instagram: '', youtube: '', x: '', linkedin: '' },
+      social: { google: '', facebook: '', instagram: '', youtube: '', x: '', linkedin: '' },
       shipping: { home: true, fee: CAT.DELIVERY, pickup: true, urgent: true, urgentKm: CAT.URGENT.km, urgentMins: CAT.URGENT.mins, zoneName: CAT.ZONE.name, zoneLat: CAT.ZONE.lat, zoneLng: CAT.ZONE.lng, zoneKm: CAT.ZONE.km, pin: CAT.ZONE.pin, studioLat: CAT.STUDIO.lat, studioLng: CAT.STUDIO.lng, studioAddress: CAT.STUDIO.address, open: CAT.HOURS.open, close: CAT.HOURS.close, areas: CAT.SITE.areas },
       payment: { online: true, cod: true, studio: true, rzpKey: process.env.RAZORPAY_KEY_ID || '', rzpSecret: process.env.RAZORPAY_KEY_SECRET || '', rzpWebhook: process.env.RAZORPAY_WEBHOOK_SECRET || '', pendingHours: 24 },
       tax: { gst: CAT.GST * 100, hsn: '4911', inclusive: false },

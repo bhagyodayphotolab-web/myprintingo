@@ -313,3 +313,12 @@ When sign-in codes can be sent (Fast2SMS key saved), the website has no password
 
 Existing customers who made a password before sign in with a code on the same mobile number; their orders stay. Google joining an existing number also uses a code.
 If codes cannot be sent (no Fast2SMS key) but Google sign in is on, customers see only **Continue with Google**. Only when neither codes nor Google are set up do the old password screens come back, so the shop is never fully locked.
+
+## Website design (2026)
+
+Navy #13294B + orange #F28C28, floating glass header, deep navy hero with a search box and a moving wall of real product photos, bento categories, How it works, Why choose us, Google reviews / Instagram / WhatsApp offers cards.
+- **Phones:** bottom tab bar (Home, Categories, Search, Cart, Account) and a price + Add to cart bar on product pages.
+- **Photos:** drag and drop on the product picture, and **Crop / rotate** for each added photo (print-size shape, original, square, 4:3; rotate; zoom; drag). The edited photo replaces the original in the order and the "may print blurry" check updates live.
+- **Recently viewed:** kept only in the customer's browser, with a Clear button.
+- **Google reviews link:** Admin › Settings › Website and brand › Social media links. The reviews and Instagram cards show only when a link is saved.
+- All styles are in `<style id="premium">`, the extra behaviour in `#premium-js` and `#future-js` at the end of `public/index.html`. Motion turns off when the phone asks for reduced motion.
