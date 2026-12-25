@@ -13,8 +13,8 @@ def api(path, body, tok=None, method='POST'):
     try: return json.loads(urllib.request.urlopen(urllib.request.Request(B+path, json.dumps(body).encode() if body is not None else None, h, method=method)).read())
     except urllib.error.HTTPError as e: return dict(json.loads(e.read()), _s=e.code)
 mob='9'+str(int(time.time()))[-9:]
-r=api('/api/signup',{'name':'Mail Buyer','mobile':mob,'password':'secret12','email':'bad@'}); ok('signup bad email', r.get('field')=='email', r)
-r=api('/api/signup',{'name':'Mail Buyer','mobile':mob,'password':'secret12','email':'buyer@gmail.com'}); tok=r.get('token'); ok('signup with email', tok and r['user']['email']=='buyer@gmail.com', r)
+r=api('/api/signup',{'adult':True,'name':'Mail Buyer','mobile':mob,'password':'secret12','email':'bad@'}); ok('signup bad email', r.get('field')=='email', r)
+r=api('/api/signup',{'adult':True,'name':'Mail Buyer','mobile':mob,'password':'secret12','email':'buyer@gmail.com'}); tok=r.get('token'); ok('signup with email', tok and r['user']['email']=='buyer@gmail.com', r)
 r=api('/api/addresses',{'label':'Home','house':'5 Tower','area':'Nariman Point','pin':'400021','city':'Mumbai','state':'Gujarat','how':'type'},tok); ok('state must match Gujarat pin rule', r.get('field')=='state', r)
 r=api('/api/addresses',{'label':'Home','house':'5 Tower','area':'Nariman Point','pin':'400021','city':'Mumbai','state':'Narnia','how':'type'},tok); ok('unknown state refused', r.get('field')=='state', r)
 r=api('/api/addresses',{'label':'Home','house':'5 Tower','area':'Nariman Point','pin':'400021','city':'Mumbai','how':'type'},tok); ok('state filled from pincode', r.get('address',{}).get('state')=='Maharashtra' and r['address']['country']=='India', r)

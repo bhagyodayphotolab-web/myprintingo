@@ -11,7 +11,7 @@ def api(path, body, tok=None):
     if tok: h['Authorization'] = 'Bearer ' + tok
     return json.loads(urllib.request.urlopen(urllib.request.Request(B + path, json.dumps(body).encode(), h)).read())
 mob = '9' + str(int(time.time()))[-9:]
-tok = api('/api/signup', {'name': 'Courier Buyer', 'mobile': mob, 'password': 'secret12'})['token']
+tok = api('/api/signup', {'adult':True,'name': 'Courier Buyer', 'mobile': mob, 'password': 'secret12'})['token']
 with sync_playwright() as p:
     br = p.chromium.launch(); pg = br.new_page(viewport={'width': 1300, 'height': 950}); pg.set_default_timeout(6000)
     pg.goto(B + '/admin'); pg.wait_for_timeout(900)

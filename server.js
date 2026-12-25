@@ -70,7 +70,7 @@ db.exec('CREATE TABLE IF NOT EXISTS branches (id INTEGER PRIMARY KEY AUTOINCREME
 for (const c of ['refunds TEXT', 'notes TEXT', 'ikey TEXT', 'pay_mode TEXT', "pay_status TEXT", 'rzp_order TEXT', 'rzp_payment TEXT', "history TEXT", 'partner TEXT', 'eta INTEGER', 'branch INTEGER']) {
   try { db.exec('ALTER TABLE orders ADD COLUMN ' + c); } catch (e) { /* already there */ }
 }
-for (const c of ['blocked INTEGER NOT NULL DEFAULT 0', 'note TEXT', 'last_login INTEGER', 'email TEXT', 'verified INTEGER NOT NULL DEFAULT 0']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch (e) { } }
+for (const c of ['blocked INTEGER NOT NULL DEFAULT 0', 'note TEXT', 'last_login INTEGER', 'email TEXT', 'verified INTEGER NOT NULL DEFAULT 0', 'adult INTEGER']) { try { db.exec('ALTER TABLE users ADD COLUMN ' + c); } catch (e) { } }
 db.exec('CREATE TABLE IF NOT EXISTS quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER NOT NULL, name TEXT, mobile TEXT, email TEXT, product TEXT, qty INTEGER, note TEXT, done INTEGER NOT NULL DEFAULT 0)');
 try { db.exec("ALTER TABLE quotes ADD COLUMN status TEXT NOT NULL DEFAULT 'new'"); } catch (e) { }
 try { db.exec('ALTER TABLE quotes ADD COLUMN admin_note TEXT'); } catch (e) { }
@@ -87,6 +87,12 @@ const PENDING_NOW = () => Math.min(168, Math.max(1, +cfg('payment').pendingHours
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+/* security headers (DPDP Rule 6: reasonable security safeguards) */
+app.use((req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=(self "https://checkout.razorpay.com" "https://api.razorpay.com")' });
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  next();
+});
 
 // ---------- helpers ----------
 const SESSION_DAYS = 60;
@@ -304,6 +310,8 @@ function checkOtp(mobile, purpose, code, keep) {
   if (!keep) db.prepare('DELETE FROM otps WHERE mobile=? AND purpose=?').run(mobile, purpose);
   return '';
 }
+/* DPDP Act: accounts are for adults (18+). A child's order is placed by a parent or guardian from their own account. */
+const adultOk = b => { if (!(b.adult === true || b.adult === 1 || b.adult === '1' || b.adult === 'true')) throw new UserError('Please confirm that you are 18 or older. If you are under 18, please ask your parent or guardian to sign in and order for you.', 'adult'); return Date.now(); };
 app.post('/api/otp/login', limit('auth', 60, 15), (req, res) => {
   try {
     const b = body(req), mobile = V.mobileOf(b.mobile);
@@ -311,9 +319,9 @@ app.post('/api/otp/login', limit('auth', 60, 15), (req, res) => {
     const u = db.prepare('SELECT * FROM users WHERE mobile=?').get(mobile);
     if (u && u.blocked) throw new UserError(`Your account is on hold. Please call us on ${cfg('contact').phone || 'our shop number'}.`, 'mobile', 403, 'BLOCKED');
     if (!u && !V.squash(b.name)) { const e0 = checkOtp(mobile, 'login', b.code, true); if (e0) throw new UserError(e0, 'code'); return res.json({ needName: true }); }
-    if (!u) check(V.name(b.name), 'name');
+    let adult = null; if (!u) { check(V.name(b.name), 'name'); adult = adultOk(b); }
     const err = checkOtp(mobile, 'login', b.code); if (err) throw new UserError(err, 'code');
-    if (!u) db.prepare('INSERT INTO users (mobile, name, hash, created) VALUES (?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10), Date.now());
+    if (!u) db.prepare('INSERT INTO users (mobile, name, hash, created, adult) VALUES (?,?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10), Date.now(), adult);
     res.json({ token: startSession(mobile), user: { name: u ? u.name : V.squash(b.name), mobile } });
   } catch (e) { send(res, e); }
 });
@@ -336,11 +344,12 @@ app.post('/api/signup', limit('signup', 40, 60), (req, res) => {
     const b = body(req), mobile = V.mobileOf(b.mobile);
     check(V.name(b.name), 'name'); check(V.mobile(b.mobile), 'mobile'); check(V.password(b.password, mobile), 'password');
     const email = String(b.email || '').trim().toLowerCase(); if (email) check(V.email(email), 'email');
+    const adult = adultOk(b);
     if (db.prepare('SELECT 1 FROM users WHERE mobile=?').get(mobile)) throw new UserError('This mobile number already has an account. Please sign in, or use “Forgot password?”.', 'mobile', 409, 'EXISTS');
     /* like Amazon: the mobile number is checked with an SMS code (required once SMS is set up) */
     let verified = 0;
     if (SMS_KEY() || b.code != null) { check(V.otp(b.code), 'code'); const m = checkOtp(mobile, 'signup', b.code); if (m) throw new UserError(m, 'code'); verified = 1; }
-    db.prepare('INSERT INTO users (mobile, name, hash, created, email, verified) VALUES (?,?,?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(String(b.password), 10), Date.now(), email || null, verified);
+    db.prepare('INSERT INTO users (mobile, name, hash, created, email, verified, adult) VALUES (?,?,?,?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(String(b.password), 10), Date.now(), email || null, verified, adult);
     res.json({ token: startSession(mobile), user: { name: V.squash(b.name), mobile, email } });
   } catch (e) { send(res, e); }
 });

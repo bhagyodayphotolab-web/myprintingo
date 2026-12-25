@@ -11,7 +11,7 @@ function admin() { let ck = ''; const call = async (method, p, body) => { const 
 (async () => {
   const db = new Database('/tmp/mpt3/data/myprinting.db');
   const setN = o => { const r = db.prepare("SELECT value FROM settings WHERE key='notify'").get(); const v = Object.assign(JSON.parse(r.value), o); db.prepare("UPDATE settings SET value=? WHERE key='notify'").run(JSON.stringify(v)); };
-  const signup = async (mob, email) => { const r = await (await fetch(B + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Mail Tester', mobile: mob, password: 'secret123', email }) })).json(); return r.token; };
+  const signup = async (mob, email) => { const r = await (await fetch(B + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ adult: true, name: 'Mail Tester', mobile: mob, password: 'secret123', email }) })).json(); return r.token; };
   const place = async (tok, extra) => { const C = require('/tmp/mpt3/public/catalog.js'); const t0 = await (await fetch(B + '/conf.js')).text(); C.configure(JSON.parse(t0.slice(t0.indexOf('=') + 1).replace(/;\s*$/, ''))); const items = [{ id: 'mug', qi: 1, n: 1 }]; const o = Object.assign({ items, total: C.totals(items, { pickup: true }).total, payMode: 'cod', delivery: 'pickup' }, extra || {}); const fd = new FormData(); fd.append('order', JSON.stringify(o)); const r = await fetch(B + '/api/orders', { method: 'POST', headers: { authorization: 'Bearer ' + tok }, body: fd }); return { s: r.status, j: await r.json() }; };
 
   // no SMTP → no email, order still fine

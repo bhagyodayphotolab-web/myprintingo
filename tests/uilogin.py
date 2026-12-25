@@ -19,5 +19,8 @@ def code_login(pg, mob, name='Test Customer', log=LOG):
         except FileNotFoundError: pass
         if not code: time.sleep(.2)
     pg.fill('#aCode', code); pg.click('#aGo'); pg.wait_for_timeout(1200)
-    if pg.locator('#aName').count(): pg.fill('#aName', name); pg.click('#aGo'); pg.wait_for_timeout(1200)
+    if pg.locator('#aName').count():
+        pg.fill('#aName', name)
+        if pg.locator('#aAdult').count(): pg.check('#aAdult')
+        pg.click('#aGo'); pg.wait_for_timeout(1200)
     pg.keyboard.press('Escape')

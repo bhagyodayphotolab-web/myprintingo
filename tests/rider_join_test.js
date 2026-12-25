@@ -17,10 +17,11 @@ const form = (o, files) => { const f = new FormData(); for (const [k, v] of Obje
   let r = await call('GET', '/api/rider/join-info'); ok('join info: sign-up open, SMS on, pay shown', r.j.signup === true && r.j.otp === true && r.j.pay.base > 0, r.j);
   r = await call('POST', '/api/otp/send', { mobile: m1, purpose: 'rider' }); ok('SMS code sent for joining', r.s === 200, r.j);
   const c1 = await codeFor(m1); ok('code in the log', /^\d{6}$/.test(c1), c1);
-  const base = { mobile: m1, name: 'Ramesh Kumar', area: 'Wadhwan', vehicleType: 'scooter', vehicleNo: 'gj13 ab 1234', dlNo: 'GJ13 20190012345', upi: 'ramesh@okaxis', emergency: '9876543210', shift: 'evening', lang: 'hi', agree: 'true' };
+  const base = { adult: 'true', mobile: m1, name: 'Ramesh Kumar', area: 'Wadhwan', vehicleType: 'scooter', vehicleNo: 'gj13 ab 1234', dlNo: 'GJ13 20190012345', upi: 'ramesh@okaxis', emergency: '9876543210', shift: 'evening', lang: 'hi', agree: 'true' };
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: '000000' }), ['selfie', 'dl', 'idproof'])); ok('wrong code refused', r.s === 400 && r.j.field === 'code', r.j);
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1 }), ['dl', 'idproof'])); ok('selfie needed', r.s === 400 && r.j.field === 'selfie', r.j);
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1, vehicleNo: 'XX' }), ['selfie', 'dl', 'idproof'])); ok('vehicle number checked', r.s === 400 && r.j.field === 'vehicleNo', r.j);
+  r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1, adult: 'false' }), ['selfie', 'dl', 'idproof'])); ok('riders must be 18+', r.s === 400 && r.j.field === 'adult', r.j);
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1, agree: 'false' }), ['selfie', 'dl', 'idproof'])); ok('rules must be accepted', r.s === 400 && r.j.field === 'agree', r.j);
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1 }), ['selfie', 'dl', 'idproof'])); ok('application sent', r.s === 200 && r.j.app.length >= 20, r.j); const a1 = r.j.app;
   r = await call('POST', '/api/rider/apply', form(Object.assign({}, base, { code: c1 }), ['selfie', 'dl', 'idproof'])); ok('code works only once', r.s === 400 && r.j.field === 'code', r.j);
@@ -61,7 +62,7 @@ const form = (o, files) => { const f = new FormData(); for (const [k, v] of Obje
 
   /* cycle riders need no licence; sign-up can be closed */
   await call('POST', '/api/otp/send', { mobile: m2, purpose: 'rider' }); const c4 = await codeFor(m2);
-  r = await call('POST', '/api/rider/apply', form({ mobile: m2, code: c4, name: 'Suresh Patel', area: 'Joravarnagar', vehicleType: 'cycle', shift: 'weekend', lang: 'gu', agree: 'on' }, ['selfie', 'idproof'])); ok('cycle rider without licence', r.s === 200, r.j);
+  r = await call('POST', '/api/rider/apply', form({ mobile: m2, code: c4, name: 'Suresh Patel', area: 'Joravarnagar', vehicleType: 'cycle', shift: 'weekend', lang: 'gu', agree: 'on', adult: 'on' }, ['selfie', 'idproof'])); ok('cycle rider without licence', r.s === 200, r.j);
   await call('PUT', '/admin/api/riders/settings', { signup: false });
   r = await call('GET', '/api/rider/join-info'); ok('join info shows closed', r.j.signup === false);
   r = await call('POST', '/api/rider/apply', form({ mobile: '7000000001', name: 'X Y Z' }, [])); ok('closed sign-up refused', r.s === 403, r.j);

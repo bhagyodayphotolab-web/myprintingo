@@ -331,3 +331,16 @@ Filled from **Admin › Settings › Website and brand** (legal name, owner, GST
 - **Sign in** (DPDP Act 2023 / DPDP Rules 2025): an itemised notice of what is collected and why, in English, Gujarati and Hindi, with the Privacy Policy link, rights and the grievance contact.
 - **Account › Privacy and my data:** download my data (JSON) and delete my account (`GET /api/me/data`, `POST /api/me/delete` with `{confirm:'DELETE'}`). Delete is refused while an order is open or a business bill is unpaid; bills of past orders are kept for tax records.
 - **Rider app:** joining and Profile show what rider data is collected and why, masked Aadhaar advice, independent partner / e-Shram note, safety lines, grievance contact and a "Stop working and delete my data" WhatsApp button. When an application is rejected, the licence and ID proof files are deleted at once.
+
+## Data protection safeguards (DPDP Act 2023, Rules 2025: in force from 13 May 2027)
+
+- **Adults only (Section 9 / Rule 10):** a new customer account (code, Google or password) needs "I am 18 years or older" ticked; the server refuses without it (`adult` field) and saves when it was confirmed (`users.adult`). Under 18s are told to ask a parent or guardian to sign in and order. Riders must also confirm 18+.
+- **No trackers:** the website loads no advertising or analytics trackers. Do not add any (Google Analytics, Meta Pixel and so on) without a cookie consent banner, and never for children.
+- **Secrets stay on the server:** Razorpay Key Secret, webhook secret, Fast2SMS key, Gmail app password and VAPID keys live only in `settings.env` / the server database; `conf.js` and the website never carry them, and admin shows saved secrets as dots. `settings.env`, `.env` and `data/` are in `.gitignore`. Checked: no secret in the code or git history.
+- **Security headers:** `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and HSTS on HTTPS.
+
+### If customer data leaks (Rule 7: 72 hours)
+1. **At once:** stop the leak (change the admin password, the Razorpay and Fast2SMS keys, and `SESSION_SECRET`; restart the server so everyone is signed out).
+2. **Without delay:** tell the Data Protection Board of India and every affected customer in plain words: what happened, what data, what they should do, and who to contact (Grievance Officer).
+3. **Within 72 hours:** send the Board a full report: what happened, when, how many people, what was done, and the steps taken so it does not happen again.
+4. Keep the Admin › Activity log and server logs; do not delete anything.

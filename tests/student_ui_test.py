@@ -11,7 +11,7 @@ def api(path, body, tok=None):
     h={'Content-Type':'application/json'}
     if tok: h['Authorization']='Bearer '+tok
     return json.loads(urllib.request.urlopen(urllib.request.Request(B+path, json.dumps(body).encode(), h)).read())
-mob='9'+str(int(time.time()))[-9:]; api('/api/signup',{'name':'Ui Student','mobile':mob,'password':'secret12'})
+mob='9'+str(int(time.time()))[-9:]; api('/api/signup',{'adult':True,'name':'Ui Student','mobile':mob,'password':'secret12'})
 with sync_playwright() as p:
     br=p.chromium.launch(); ctx=br.new_context(viewport={'width':1280,'height':900}); errs=[]
     a=ctx.new_page(); a.on('pageerror',lambda e:errs.append(str(e)))

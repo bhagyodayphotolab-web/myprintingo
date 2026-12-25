@@ -54,7 +54,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/home/claude/rj-5-step3.png',full_page=True)
     pg.click('#jNext'); pg.wait_for_timeout(400); ok('step 4',"પગલું 4 / 4" in pg.inner_text('body'))
     pg.fill('#j_upi','ramesh@okaxis'); pg.click('[data-shift=evening]'); pg.click('#jNext'); pg.wait_for_timeout(200); ok('rules must be ticked','ટિક કરો' in pg.inner_text('body'))
-    pg.check('#j_agree'); pg.screenshot(path='/home/claude/rj-6-step4.png',full_page=True)
+    pg.check('#j_adult'); pg.check('#j_agree'); pg.screenshot(path='/home/claude/rj-6-step4.png',full_page=True)
     pg.click('#jNext'); pg.wait_for_timeout(1800)
     ok('waiting screen','તમારી અરજી મળી ગઈ' in pg.inner_text('body'),pg.inner_text('body')[:300])
     pg.screenshot(path='/home/claude/rj-7-wait.png')

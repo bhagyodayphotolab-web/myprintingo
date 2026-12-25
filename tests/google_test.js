@@ -37,10 +37,10 @@ const srv = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'ap
   const m1 = '9' + String(Date.now()).slice(-9);
   r = await call('POST', '/api/google', { credential: token({}) }); ok('new Google customer asked for mobile', r.j.need === 'mobile' && r.j.ticket && r.j.name === 'Ravi Shah' && r.j.email === 'ravi@gmail.com', r.j); let T = r.j.ticket;
   r = await call('POST', '/api/google/finish', { ticket: 'nope', mobile: m1 }); ok('unknown ticket refused', r.s === 400 && r.j.code === 'GOOGLE_TIMEOUT', r.j);
-  r = await call('POST', '/api/google/finish', { ticket: T, mobile: m1, name: 'Ravi Shah' }); ok('asks for SMS code', r.j.need === 'code', r.j);
+  r = await call('POST', '/api/google/finish', { adult: true, ticket: T, mobile: m1, name: 'Ravi Shah' }); ok('asks for SMS code', r.j.need === 'code', r.j);
   await call('POST', '/api/otp/send', { mobile: m1, purpose: 'signup' }); const c1 = await codeFor(m1);
-  r = await call('POST', '/api/google/finish', { ticket: T, mobile: m1, name: 'Ravi Shah', code: '000000' }); ok('wrong code refused', r.s === 400 && r.j.field === 'code', r.j);
-  r = await call('POST', '/api/google/finish', { ticket: T, mobile: m1, name: 'Ravi Shah', code: c1 }); ok('account made and signed in', r.s === 200 && r.j.token && r.j.created && r.j.user.email === 'ravi@gmail.com', r.j);
+  r = await call('POST', '/api/google/finish', { adult: true, ticket: T, mobile: m1, name: 'Ravi Shah', code: '000000' }); ok('wrong code refused', r.s === 400 && r.j.field === 'code', r.j);
+  r = await call('POST', '/api/google/finish', { adult: true, ticket: T, mobile: m1, name: 'Ravi Shah', code: c1 }); ok('account made and signed in', r.s === 200 && r.j.token && r.j.created && r.j.user.email === 'ravi@gmail.com', r.j);
   const t1 = r.j.token; r = await call('GET', '/api/me', undefined, t1); ok('session works', r.j.user && r.j.user.mobile === m1, r.j);
   r = await call('POST', '/api/google', { credential: token({}) }); ok('next time Google signs in directly', r.s === 200 && r.j.token && r.j.user.mobile === m1, r.j);
   r = await call('POST', '/api/login', { mobile: m1, password: 'anything12' }); ok('no guessable password on a Google account', r.s === 401, r.j);
@@ -48,7 +48,7 @@ const srv = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'ap
   /* existing account: joined only with its password or SMS code */
   const m2 = '8' + String(Date.now() + 3).slice(-9);
   await call('POST', '/api/otp/send', { mobile: m2, purpose: 'signup' }); const c2 = await codeFor(m2);
-  r = await call('POST', '/api/signup', { name: 'Mehul Patel', mobile: m2, password: 'secret12', code: c2 }); ok('normal account made', r.s === 200, r.j);
+  r = await call('POST', '/api/signup', { adult: true, name: 'Mehul Patel', mobile: m2, password: 'secret12', code: c2 }); ok('normal account made', r.s === 200, r.j);
   r = await call('POST', '/api/google', { credential: token({ sub: '2002', email: 'mehul@gmail.com', name: 'Mehul P' }) }); T = r.j.ticket;
   r = await call('POST', '/api/google/finish', { ticket: T, mobile: m2 }); ok('existing number: must prove it', r.j.need === 'prove' && r.j.name === 'Mehul Patel' && !r.j.token, r.j);
   r = await call('POST', '/api/google/finish', { ticket: T, mobile: m2, password: 'wrongpass' }); ok('wrong password refused', r.s === 401 && r.j.field === 'password', r.j);
@@ -60,7 +60,7 @@ const srv = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'ap
   r = await call('POST', '/api/google/finish', { ticket: r.j.ticket, mobile: m2, password: 'secret12' }); ok('number already joined to another Google account', r.s === 409 && r.j.code === 'GOOGLE_OTHER', r.j);
   /* joining with an SMS code */
   const m3 = '7' + String(Date.now() + 9).slice(-9);
-  await call('POST', '/api/otp/send', { mobile: m3, purpose: 'signup' }); const c3 = await codeFor(m3); await call('POST', '/api/signup', { name: 'Kiran Joshi', mobile: m3, password: 'secret12', code: c3 });
+  await call('POST', '/api/otp/send', { mobile: m3, purpose: 'signup' }); const c3 = await codeFor(m3); await call('POST', '/api/signup', { adult: true, name: 'Kiran Joshi', mobile: m3, password: 'secret12', code: c3 });
   r = await call('POST', '/api/google', { credential: token({ sub: '4004', email: 'kiran@gmail.com' }) }); T = r.j.ticket;
   await wait(46000); await call('POST', '/api/otp/send', { mobile: m3, purpose: 'login' }); const c4 = await codeFor(m3);
   r = await call('POST', '/api/google/finish', { ticket: T, mobile: m3, code: c4 }); ok('joined with an SMS code', r.s === 200 && r.j.joined, r.j);

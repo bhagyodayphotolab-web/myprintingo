@@ -18,7 +18,7 @@ const cap = (oid, pid, amount, event) => ({ event: event || 'payment.captured', 
   r = await call('PUT', '/admin/api/settings/payment', Object.assign({}, pay, { online: true, rzpKey: 'rzp_test_abcdefgh12', rzpSecret: SEC, rzpWebhook: WH })); ok('razorpay test keys saved', r.s === 200, r.j);
   const cf = JSON.parse((await (await fetch(B + '/conf.js')).text()).replace(/^window\.MPCONF=/, '').replace(/;$/, '')); C.configure(cf);
   ok('brand is MYPRINTINGO', cf.BRAND.name === 'MYPRINTINGO' && /myprintingo\.com/.test(cf.BRAND.web), cf.BRAND);
-  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { name: 'Pay Customer', mobile: mob, password: 'secret12' })).j.token;
+  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { adult: true, name: 'Pay Customer', mobile: mob, password: 'secret12' })).j.token;
   const items = [{ id: 'mug', qi: 0, n: 1 }], t = C.totals(items, { pin: '363001', method: 'local' });
   const mk = async () => { const fd = new FormData(); fd.append('order', JSON.stringify({ items, total: t.total, payMode: 'online', delivery: 'standard', address: { label: 'Home', house: '12 Shiv Park', area: 'Main Road', pin: '363001', how: 'type', city: 'Surendranagar', state: 'Gujarat' } })); const x = await call('POST', '/api/orders', fd, tok); return x.j.order && x.j.order.id; };
   const o1 = await mk(), o2 = await mk(), o3 = await mk(); ok('3 online orders', o1 && o2 && o3);

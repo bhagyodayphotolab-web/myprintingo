@@ -12,7 +12,7 @@ const card = (D, opt) => { opt = opt || {}; const fd = new FormData(); fd.append
   let r = await call('GET', '/api/besnu/config'); ok('config', r.s === 200 && r.j.price === 49 && r.j.lock === true && r.j.on === true && /PREVIEW/.test(r.j.wm), r.j);
   r = await call('GET', '/besnu.html'); ok('card page is served', r.s === 200 && /શ્રદ્ધાંજલિ/.test(r.j));
   r = await call('GET', '/img/besnu/o-rose.webp'); ok('frame picture is served', r.s === 200);
-  const mob = '9' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { name: 'Card Buyer', mobile: mob, password: 'secret12' }); const tok = r.j.token; ok('customer signed up', !!tok, r.j);
+  const mob = '9' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { adult: true, name: 'Card Buyer', mobile: mob, password: 'secret12' }); const tok = r.j.token; ok('customer signed up', !!tok, r.j);
   r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: 'રમેશભાઈ પટેલ', death: '2026-12-12' }, { photo })); ok('needs sign in', r.s === 401, r.j);
   r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: '', death: '2026-12-12' }), tok); ok('name needed', r.s === 400 && r.j.field === 'name', r.j);
   r = await call('POST', '/api/besnu/cards', card({ pre: 'સ્વ. શ્રી', name: 'રમેશભાઈ', death: '2026-12-12' }, { photo: Buffer.from('not a picture at all') }), tok); ok('only real photos', r.s === 400 && r.j.field === 'photo', r.j);
@@ -20,7 +20,7 @@ const card = (D, opt) => { opt = opt || {}; const fd = new FormData(); fd.append
   ok('card saved, not paid', r.s === 200 && /^BES-/.test(id) && r.j.card.status === 'unpaid' && r.j.card.amount === 49 && r.j.card.hasPhoto, r.j);
   r = await call('GET', '/api/besnu/cards', undefined, tok); ok('my cards', r.j.cards.length === 1 && r.j.cards[0].id === id && !r.j.cards[0].paid, r.j);
   r = await call('GET', `/api/besnu/cards/${id}/photo`, undefined, tok); ok('my photo', r.s === 200 && /image/.test(r.ct), r.ct);
-  const mob2 = '8' + String(Date.now()).slice(-9); const tok2 = (await call('POST', '/api/signup', { name: 'Other', mobile: mob2, password: 'secret12' })).j.token;
+  const mob2 = '8' + String(Date.now()).slice(-9); const tok2 = (await call('POST', '/api/signup', { adult: true, name: 'Other', mobile: mob2, password: 'secret12' })).j.token;
   r = await call('GET', `/api/besnu/cards/${id}`, undefined, tok2); ok('others cannot open it', r.s === 404, r.j);
   r = await call('GET', `/api/besnu/cards/${id}/photo`, undefined, tok2); ok('others cannot see the photo', r.s === 404);
   r = await call('POST', '/api/besnu/pay/start', { id }, tok); ok('online pay tries Razorpay (no internet here)', r.s === 502 || r.s === 400, r.j);

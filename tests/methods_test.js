@@ -24,7 +24,7 @@ const order = async (tok, o) => { const fd = new FormData(); fd.append('order', 
   C.configure(cf);
   // customer
   const mob = '9' + String(Date.now()).slice(-9);
-  r = await call('POST', '/api/signup', { name: 'Test Buyer', mobile: mob, password: 'secret12' }); const tok = r.j.token; ok('signup', !!tok, r.j);
+  r = await call('POST', '/api/signup', { adult: true, name: 'Test Buyer', mobile: mob, password: 'secret12' }); const tok = r.j.token; ok('signup', !!tok, r.j);
   const items = [{ id: 'mug', qi: 0, n: 1 }], sub = C.totals(items, {}).sub;
   const A = pin => ({ label: 'Home', house: '12 Shiv Park', area: 'Main Road', pin, city: pin.startsWith('363') ? '' : 'Mumbai', how: 'type' });
   const go = (pin, ship, pay, extra) => { const t = C.totals(items, { pin, method: ship }); return order(tok, Object.assign({ items, total: t.total, payMode: pay || 'cod', delivery: 'standard', address: A(pin), ship }, extra || {})); };

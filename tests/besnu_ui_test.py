@@ -26,7 +26,7 @@ def ok(n,c,i=''):
     if c: P+=1
     else: F.append(f'{n} -> {str(i)[:200]}')
 import time
-mob='7'+str(int(time.time()))[-9:]; tok=api('POST','/api/signup',{'name':'UI Buyer','mobile':mob,'password':'secret12'})['token']
+mob='7'+str(int(time.time()))[-9:]; tok=api('POST','/api/signup',{'adult':True,'name':'UI Buyer','mobile':mob,'password':'secret12'})['token']
 with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':1300,'height':900},accept_downloads=True); ctx.route(re.compile(r'https://(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|checkout\.razorpay\.com)/.*'),route)
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept())

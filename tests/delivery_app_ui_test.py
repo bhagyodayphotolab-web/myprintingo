@@ -32,7 +32,7 @@ api('PUT','/riders/settings',{'auto':True,'offerAt':'ready','acceptSecs':40,'upi
 rid=api('POST','/riders',{'name':'Raju Rider','mobile':'9825099999','vehicle':'Activa GJ13 AB 1234'})['id']
 link=[r for r in api('GET','/riders')['rows'] if r['id']==rid][0]['link']
 mob='98'+str(int(time.time()))[-8:]
-tok=api('POST','/signup',{'name':'Mohit Patel','mobile':mob,'password':'secret12'},pre='/api')['token']
+tok=api('POST','/signup',{'adult':True,'name':'Mohit Patel','mobile':mob,'password':'secret12'},pre='/api')['token']
 # place a cash order with a map pin (multipart)
 import uuid
 bd='----x'+uuid.uuid4().hex; od={'items':[{'id':'mug','qi':0,'n':1}],'payMode':'cod','delivery':'standard','ship':'local','address':{'label':'Home','house':'12 Shanti Nagar','area':'Wadhwan Road','pin':'363001','how':'map','lat':22.708,'lng':71.66}}

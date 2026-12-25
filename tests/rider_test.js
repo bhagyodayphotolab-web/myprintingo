@@ -13,7 +13,7 @@ const C = require('/tmp/mpt3/public/catalog.js');
   r = await call('GET', '/admin/api/riders'); const R1 = r.j.rows.find(x => x.id === rid); ok('rider listed with link', R1 && /^\/rider\.html\?k=/.test(R1.link), r.j); const K = R1.link.split('k=')[1];
   r = await call('GET', '/rider.html'); ok('rider page served', r.s === 200 && /Live location/.test(r.j));
   const cf = JSON.parse((await (await fetch(B + '/conf.js')).text()).replace(/^window\.MPCONF=/, '').replace(/;$/, '')); C.configure(cf);
-  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { name: 'Ride Customer', mobile: mob, password: 'secret12' })).j.token;
+  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { adult: true, name: 'Ride Customer', mobile: mob, password: 'secret12' })).j.token;
   const items = [{ id: 'mug', qi: 0, n: 1 }], t = C.totals(items, { pin: '363001', method: 'local' });
   const fd = new FormData(); fd.append('order', JSON.stringify({ items, total: t.total, payMode: 'cod', delivery: 'standard', address: { label: 'Home', house: '12 Shiv Park', area: 'Main Road', pin: '363001', how: 'type', lat: 22.72, lng: 71.64 }, ship: 'local' }));
   r = await call('POST', '/api/orders', fd, tok); ok('local COD order', r.s === 200, r.j); const oid = r.j.order && r.j.order.id;

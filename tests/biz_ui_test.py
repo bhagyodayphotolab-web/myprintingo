@@ -8,7 +8,7 @@ def ok(n,c,i=''):
     if c: P+=1
     else: F.append(f'{n} -> {str(i)[:300]}')
 mob='9'+str(int(time.time()))[-9:]
-urllib.request.urlopen(urllib.request.Request(B+'/api/signup',json.dumps({'name':'Ravi Shah','mobile':mob,'password':'secret12'}).encode(),{'Content-Type':'application/json'}))
+urllib.request.urlopen(urllib.request.Request(B+'/api/signup',json.dumps({'adult':True,'name':'Ravi Shah','mobile':mob,'password':'secret12'}).encode(),{'Content-Type':'application/json'}))
 with sync_playwright() as p:
     br=p.chromium.launch(); ctx=br.new_context(viewport={'width':1280,'height':900}); errs=[]
     a=ctx.new_page(); a.on('pageerror',lambda e:errs.append(str(e)))

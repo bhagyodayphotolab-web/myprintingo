@@ -15,7 +15,7 @@ const C = require('/tmp/mpt3/public/catalog.js');
   r = await call('POST', '/admin/api/users', { name: 'Mumbai Staff', username: 'mumbai1', role_id: role.id, password: 'Branch1234x', branch_id: bid }, 'own'); ok('branch staff added', r.s === 200, r.j);
   // customer orders
   const cf = JSON.parse((await (await fetch(B + '/conf.js')).text()).replace(/^window\.MPCONF=/, '').replace(/;$/, '')); C.configure(cf);
-  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { name: 'Branch Buyer', mobile: mob, password: 'secret12' })).j.token, me = { tok };
+  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { adult: true, name: 'Branch Buyer', mobile: mob, password: 'secret12' })).j.token, me = { tok };
   const items = [{ id: 'mug', qi: 0, n: 1 }], A = (pin, city) => ({ label: 'Home', house: '12 Shiv Park', area: 'Main Road', pin, city, how: 'type' });
   const order = (pin, city) => { const t = C.totals(items, { pin, method: 'courier' }); const fd = new FormData(); fd.append('order', JSON.stringify({ items, total: t.total, payMode: 'online', delivery: 'standard', address: A(pin, city), ship: 'courier', key: 'k' + pin + Math.random() })); return call('POST', '/api/orders', fd, me); };
   r = await order('400001', 'Mumbai'); ok("Mumbai pin order", r.s === 200, r.j); if (r.s !== 200) console.log(JSON.stringify(r.j)); const o1 = r.j.order && r.j.order.id;

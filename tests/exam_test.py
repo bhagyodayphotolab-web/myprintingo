@@ -35,7 +35,7 @@ with sync_playwright() as p:
     mob='9'+str(int(time.time()))[-9:]
     js=f"""
 const B='{B}';(async()=>{{const j=async(p,b,t)=>{{const r=await fetch(B+p,{{method:'POST',headers:Object.assign({{'Content-Type':'application/json'}},t?{{Authorization:'Bearer '+t}}:{{}}),body:JSON.stringify(b)}});return r.json()}};
-const s=await j('/api/signup',{{name:'Exam Buyer',mobile:'{mob}',password:'secret12'}});const C=require('/tmp/mpt3/public/catalog.js');
+const s=await j('/api/signup',{{adult:true,name:'Exam Buyer',mobile:'{mob}',password:'secret12'}});const C=require('/tmp/mpt3/public/catalog.js');
 const items=[{{id:'exam',qi:2,n:1,txt:'Exam: NEET (UG) · Name on photo: Ravi Patel · Photo date: 10.12.2026',files:['white.jpg']}}],t=C.totals(items,{{pickup:true}});
 const fd=new FormData();fd.append('order',JSON.stringify({{items,total:t.total,payMode:'cod',delivery:'pickup'}}));fd.append('files',new Blob([require('fs').readFileSync('/tmp/exin/white.jpg')],{{type:'image/jpeg'}}),'white.jpg');
 const r=await fetch(B+'/api/orders',{{method:'POST',headers:{{Authorization:'Bearer '+s.token}},body:fd}});const o=await r.json();console.log(JSON.stringify({{id:o.order&&o.order.id,total:o.order&&o.order.total,err:o.error}}))}})();"""

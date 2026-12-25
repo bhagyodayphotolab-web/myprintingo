@@ -35,8 +35,8 @@ const num = () => '9' + String(Date.now() + Math.floor(Math.random() * 1e5)).sli
   let h = last(); ok('went to WhatsApp API', h.path === '/dev/whatsapp' && h.auth === 'KEY123' && h.p.message_id === '9' && h.p.phone_number_id === '579519398574288' && h.p.numbers === m1, h);
   const c1 = codeOf(h); ok('code in both template values', /^\d{6}$/.test(c1) && h.p.variables_values === c1 + '|' + c1, h.p);
   ok('key not in the address', !JSON.stringify(h.p).includes('KEY123'), h.p);
-  r = await call('POST', '/api/otp/login', { mobile: m1, code: '000000', name: 'Asha Patel' }); ok('wrong code refused', r.s === 400 && /message/.test(r.j.error || r.j.message || ''), r.j);
-  r = await call('POST', '/api/otp/login', { mobile: m1, code: c1, name: 'Asha Patel' }); ok('signed in with WhatsApp code', r.s === 200 && r.j.token && r.j.user.mobile === m1, r.j);
+  r = await call('POST', '/api/otp/login', { adult: true, mobile: m1, code: '000000', name: 'Asha Patel' }); ok('wrong code refused', r.s === 400 && /message/.test(r.j.error || r.j.message || ''), r.j);
+  r = await call('POST', '/api/otp/login', { adult: true, mobile: m1, code: c1, name: 'Asha Patel' }); ok('signed in with WhatsApp code', r.s === 200 && r.j.token && r.j.user.mobile === m1, r.j);
   r = await call('POST', '/api/otp/login', { mobile: m1, code: c1 }); ok('code works once', r.s === 400, r.j);
   r = await call('POST', '/api/otp/send', { mobile: m1, purpose: 'login' }); ok('45 second wait', r.s === 429, r.j);
 
@@ -47,14 +47,14 @@ const num = () => '9' + String(Date.now() + Math.floor(Math.random() * 1e5)).sli
   /* WhatsApp failing */
   waFails = true; const m3 = num();
   r = await call('POST', '/api/otp/send', { mobile: m3, purpose: 'login' }); ok('WhatsApp failure told plainly', r.s === 502 && /WhatsApp/.test(r.j.error || r.j.message || ''), r.j);
-  r = await call('POST', '/api/otp/login', { mobile: m3, code: '123456', name: 'X Y' }); ok('no code saved after failure', r.s === 400, r.j);
+  r = await call('POST', '/api/otp/login', { adult: true, mobile: m3, code: '123456', name: 'X Y' }); ok('no code saved after failure', r.s === 400, r.j);
 
   /* WhatsApp, then SMS */
   r = await call('PUT', '/admin/api/settings/notify', { otpVia: 'wa_sms', waPhoneId: '579519398574288', waTemplate: '9', waVars: '{code}' }); ok('fallback saved, key kept', r.s === 200, r.j);
   const m4 = num(), before = hits.length;
   r = await call('POST', '/api/otp/send', { mobile: m4, purpose: 'login' }); ok('fell back to SMS', r.s === 200 && r.j.via === 'sms', r.j);
   h = last(); ok('tried WhatsApp then SMS', hits.length - before === 2 && hits[before].path === '/dev/whatsapp' && h.path === '/dev/bulkV2' && h.p.authorization === 'KEY123' && h.p.route === 'otp', hits.slice(before));
-  r = await call('POST', '/api/otp/login', { mobile: m4, code: codeOf(h), name: 'Ravi Shah' }); ok('SMS code works', r.s === 200 && r.j.token, r.j);
+  r = await call('POST', '/api/otp/login', { adult: true, mobile: m4, code: codeOf(h), name: 'Ravi Shah' }); ok('SMS code works', r.s === 200 && r.j.token, r.j);
   waFails = false; const m5 = num();
   r = await call('POST', '/api/otp/send', { mobile: m5, purpose: 'login' }); ok('WhatsApp used when it works', r.j.via === 'whatsapp' && last().p.variables_values.length === 6, r.j);
   smsFails = true; waFails = true; const m6 = num();

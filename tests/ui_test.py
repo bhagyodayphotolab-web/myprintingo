@@ -55,7 +55,9 @@ def run(p):
     pg.fill('#aName', 'R2D2'); pg.press('#aName', 'Tab')
     ok('name with digits: live error', 'only letters' in ferr(pg, '#aName'), ferr(pg, '#aName'))
     pg.fill('#aName', 'Ravi Patel'); ok('error clears as soon as fixed', ferr(pg, '#aName') == '', ferr(pg, '#aName'))
-    pg.click('#aGo'); pg.wait_for_timeout(1200)
+    pg.click('#aGo'); pg.wait_for_timeout(500)
+    ok('18+ must be ticked', '18 or older' in (pg.text_content('#aErr') or ''), pg.text_content('#aErr'))
+    pg.check('#aAdult'); pg.click('#aGo'); pg.wait_for_timeout(1200)
     ok('account made and signed in', 'Welcome' in (pg.text_content('#accIn') or '') + toast(pg) and 'ok' in toast(pg), toast(pg))
     pg.click('[data-ax]'); pg.wait_for_timeout(200)
 

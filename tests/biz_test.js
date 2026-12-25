@@ -9,7 +9,7 @@ const conf = async () => JSON.parse((await (await fetch(B + '/conf.js')).text())
 const C = require('/tmp/mpt3/public/catalog.js');
 (async () => {
   let r = await call('POST', '/admin/api/login', { username: 'admin', password: 'Admin1234' }); ok('admin login', r.s === 200);
-  const mob = '9' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { name: 'Ravi Shah', mobile: mob, password: 'secret12' }); const tok = r.j.token;
+  const mob = '9' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { adult: true, name: 'Ravi Shah', mobile: mob, password: 'secret12' }); const tok = r.j.token;
   r = await call('GET', '/api/biz/me', undefined, tok); ok('no business account yet', r.j.biz === null && r.j.types.includes('School'));
   r = await call('POST', '/api/biz/apply', { org: 'ab', type: 'School', contact: 'Ravi Shah', city: 'Wadhwan' }, tok); ok('name checked', r.s === 400 && r.j.field === 'bOrg', r.j);
   r = await call('POST', '/api/biz/apply', { org: 'Sun School', type: 'School', contact: 'Ravi Shah', city: 'Wadhwan', gstin: '12345' }, tok); ok('GSTIN checked', r.s === 400 && r.j.field === 'bGstin', r.j);
@@ -39,7 +39,7 @@ const C = require('/tmp/mpt3/public/catalog.js');
   r = await call('POST', `/admin/api/orders/${cid}/credit-paid`); ok('admin marks money received', r.s === 200, r.j);
   r = await call('GET', '/api/biz/me', undefined, tok); ok('limit free again', r.j.biz.used === 0, r.j.biz);
   // a normal customer
-  const mob2 = '8' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { name: 'Normal Buyer', mobile: mob2, password: 'secret12' }); const tok2 = r.j.token;
+  const mob2 = '8' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { adult: true, name: 'Normal Buyer', mobile: mob2, password: 'secret12' }); const tok2 = r.j.token;
   const fd = new FormData(); const it = [{ id: 'visa', qi: 0, n: 1, files: [] }]; fd.append('order', JSON.stringify({ items: it, total: 100, payMode: 'cod', delivery: 'pickup' }));
   r = await call('POST', '/api/orders', fd, tok2); ok('public cannot order business-only product', r.s === 400 && r.j.code === 'GONE', r.j);
   const fd2 = new FormData(); const it2 = [{ id: 'mug', qi: 0, n: 10, files: [] }]; fd2.append('order', JSON.stringify({ items: it2, total: C.totals(it2, { pickup: true, biz: rules }).total, payMode: 'cod', delivery: 'pickup' }));

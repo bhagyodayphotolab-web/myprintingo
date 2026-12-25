@@ -13,7 +13,7 @@ const C = require('/tmp/mpt3/public/catalog.js'), card = fs.readFileSync('/tmp/e
   r = await call('PUT', '/admin/api/student-offer', Object.assign({}, r.j.offer, { on: true, ids: [], cats: [] })); ok('on with nothing ticked = every product', r.s === 200, r.j);
   r = await call('PUT', '/admin/api/student-offer', { on: true, pct: 10, max: 15, min: 0, ids: ['exam'], cats: [], idCard: true, withCoupon: false, withOffer: true, perMonth: 2, from: '', to: '' }); ok('turn on', r.s === 200, r.j);
   const cf = await conf(); ok('website gets the offer', cf.STUDENT.on && cf.STUDENT.pct === 10 && cf.STUDENT.max === 15, cf.STUDENT); C.configure(cf);
-  const mob = '9' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { name: 'Stu Dent', mobile: mob, password: 'secret12' }); const tok = r.j.token;
+  const mob = '9' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { adult: true, name: 'Stu Dent', mobile: mob, password: 'secret12' }); const tok = r.j.token;
   const items = [{ id: 'exam', qi: 2, n: 2, txt: 'Exam: NEET (UG) · Name on photo: Stu Dent · Photo date: 10.12.2026', files: [] }, { id: 'mug', qi: 0, n: 1, files: [] }];
   const stu = { name: 'Stu Dent', school: 'Sir J. High School', cls: '12th Science', city: 'Surendranagar' };
   const place = (o, withCard) => { const fd = new FormData(); fd.append('order', JSON.stringify(o)); if (withCard) fd.append('files', new Blob([card], { type: 'image/jpeg' }), 'idcard__card.jpg'); return call('POST', '/api/orders', fd, tok); };

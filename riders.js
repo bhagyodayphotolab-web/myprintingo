@@ -251,6 +251,7 @@ module.exports = function riders(app, X) {
     const em = mob(b.emergency); if (b.emergency && !/^[6-9]\d{9}$/.test(em)) return e('Please type a 10 digit number for the emergency contact.', 'emergency');
     if (em && em === m) return e('The emergency contact should be another person’s number.', 'emergency');
     const shift = SHIFT[b.shift] ? b.shift : 'full', lang = LANGS.includes(b.lang) ? b.lang : 'gu';
+    if (!(b.adult === true || b.adult === 'true' || b.adult === '1' || b.adult === 'on')) return e('Riders must be 18 years or older. Please tick to confirm.', 'adult');
     if (!(b.agree === true || b.agree === 'true' || b.agree === '1' || b.agree === 'on')) return e('Please tick that you agree to the rider rules.', 'agree');
     const img = f => f && /^image\/(jpeg|png|webp)$/.test(f.mimetype);
     const sf = (F.selfie || [])[0], df = (F.dl || [])[0], idf = (F.idproof || [])[0];

@@ -12,7 +12,7 @@ def api(path, body, tok=None):
     if tok: h['Authorization'] = 'Bearer ' + tok
     return json.loads(urllib.request.urlopen(urllib.request.Request(B + path, json.dumps(body).encode(), h)).read())
 mob = '9' + str(int(time.time()))[-9:]
-tok = api('/api/signup', {'name': 'Ui Buyer', 'mobile': mob, 'password': 'secret12'})['token']
+tok = api('/api/signup', {'adult':True,'name': 'Ui Buyer', 'mobile': mob, 'password': 'secret12'})['token']
 a1 = api('/api/addresses', {'label': 'Home', 'house': '12 Shiv Park', 'area': 'Main Road', 'pin': '363001', 'how': 'type'}, tok)['address']['id']
 a2 = api('/api/addresses', {'label': 'Office', 'house': '5 Tower', 'area': 'Nariman Point', 'pin': '400021', 'city': 'Mumbai', 'how': 'type'}, tok)['address']['id']
 with sync_playwright() as p:

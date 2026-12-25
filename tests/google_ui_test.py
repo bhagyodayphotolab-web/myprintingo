@@ -24,7 +24,7 @@ GSI="""window.google={accounts:{id:{initialize(o){window.__g=o},renderButton(el)
 print('start',flush=True)
 api('POST','/login',{'username':'admin','password':'Admin1234'}); api('PUT','/settings/login',{'google':True,'googleId':CID})
 m1='97'+str(int(time.time()))[-8:]; m2='96'+str(int(time.time())+5)[-8:]
-api('POST','/otp/send',{'mobile':m2,'purpose':'signup'},pre='/api'); api('POST','/signup',{'name':'Mehul Patel','mobile':m2,'password':'secret12','code':code(m2)},pre='/api')
+api('POST','/otp/send',{'mobile':m2,'purpose':'signup'},pre='/api'); api('POST','/signup',{'adult':True,'name':'Mehul Patel','mobile':m2,'password':'secret12','code':code(m2)},pre='/api')
 print('accounts ready',flush=True)
 try:
   with sync_playwright() as p:
@@ -37,7 +37,7 @@ try:
       pg.evaluate(f"window.__cred={json.dumps(tok('5005','ravi@gmail.com','Ravi Shah'))}"); pg.click('#fakeG'); pg.wait_for_timeout(1200)
       t=pg.inner_text('#accIn'); ok('asks for mobile with Google name filled','Signed in with Google' in t and 'ravi@gmail.com' in t and pg.input_value('#aName')=='Ravi Shah',t[:300])
       pg.screenshot(path='/home/claude/g-2-mobile.png')
-      pg.fill('#aMob',m1); pg.click('#aGo'); pg.wait_for_timeout(1500); ok('SMS code step','Verify your mobile number' in pg.inner_text('#accIn'),pg.inner_text('#accIn')[:300])
+      pg.fill('#aMob',m1); pg.check('#aAdult'); pg.click('#aGo'); pg.wait_for_timeout(1500); ok('SMS code step','Verify your mobile number' in pg.inner_text('#accIn'),pg.inner_text('#accIn')[:300])
       cc=code(m1)
       pg.fill('#aCode',cc or '000000'); pg.click('#aGo'); pg.wait_for_timeout(1800); ok('signed in after Google + code','Account created' in pg.inner_text('body') or 'My orders' in pg.inner_text('#accIn'),pg.inner_text('#accIn')[:300])
       ok('account has Google email',any(True for _ in [1]) )
@@ -45,7 +45,7 @@ try:
       p2.goto(B+'/'); p2.wait_for_timeout(1500); p2.click('#openAcc'); p2.wait_for_timeout(800)
       ok('Google button on sign-in screen',p2.query_selector('#gBtn #fakeG') is not None)
       p2.evaluate(f"window.__cred={json.dumps(tok('6006','mehul@gmail.com','Mehul P'))}"); p2.click('#fakeG'); p2.wait_for_timeout(1200)
-      p2.fill('#aMob',m2); p2.click('#aGo'); p2.wait_for_timeout(1500); t=p2.inner_text('#accIn'); ok('existing number asks for proof','already has an account' in t and 'Mehul Patel' in t,t[:300])
+      p2.fill('#aMob',m2); p2.check('#aAdult'); p2.click('#aGo'); p2.wait_for_timeout(1500); t=p2.inner_text('#accIn'); ok('existing number asks for proof','already has an account' in t and 'Mehul Patel' in t,t[:300])
       p2.screenshot(path='/home/claude/g-3-prove.png')
       ok('no password asked',p2.locator('#aPw').count()==0)
       p2.click('[data-gsms]'); p2.wait_for_timeout(1500)

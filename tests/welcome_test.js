@@ -13,7 +13,7 @@ const C = require('/tmp/mpt3/public/catalog.js');
   r = await call('PUT', '/admin/api/welcome-offer', { on: true, pct: 80 }); ok('pct checked', r.s === 400 && r.j.field === 'pct', r.j);
   r = await call('PUT', '/admin/api/welcome-offer', { on: true, pct: 10, max: 25, min: 0, withCoupon: false }); ok('turned on', r.s === 200 && r.j.offer.on, r.j);
   const cf = await conf(); ok('website gets it', cf.WELCOME && cf.WELCOME.on && cf.WELCOME.pct === 10, cf.WELCOME); C.configure(cf);
-  const mob = '6' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { name: 'New Person', mobile: mob, password: 'secret12' }); const tok = r.j.token;
+  const mob = '6' + String(Date.now()).slice(-9); r = await call('POST', '/api/signup', { adult: true, name: 'New Person', mobile: mob, password: 'secret12' }); const tok = r.j.token;
   r = await call('GET', '/api/welcome', undefined, tok); ok('new customer can use it', r.j.ok === true, r.j);
   const items = [{ id: 'mug', qi: 0, n: 1, files: [] }], place = o => { const fd = new FormData(); fd.append('order', JSON.stringify(o)); return call('POST', '/api/orders', fd, tok); };
   const tw = C.totals(items, { pickup: true, welcome: true }); ok('10% capped at ₹25', tw.wdisc === 25, tw);

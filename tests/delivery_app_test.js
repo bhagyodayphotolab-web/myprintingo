@@ -28,7 +28,7 @@ const C = require('/tmp/mpt3/public/catalog.js');
   r = await call('GET', '/api/rider/me?k=' + A.k); ok('app gets studio, UPI, photo rule and push key', r.j.app && r.j.app.upi && r.j.app.upi.id === 'myprintingo@okaxis' && r.j.app.photo === 'required' && typeof r.j.app.push === 'string' && r.j.rider.online === true, r.j.app);
 
   const cf = JSON.parse((await (await fetch(B + '/conf.js')).text()).replace(/^window\.MPCONF=/, '').replace(/;$/, '')); C.configure(cf);
-  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { name: 'Track Customer', mobile: mob, password: 'secret12' })).j.token;
+  const mob = '9' + String(Date.now()).slice(-9), tok = (await call('POST', '/api/signup', { adult: true, name: 'Track Customer', mobile: mob, password: 'secret12' })).j.token;
   const items = [{ id: 'mug', qi: 0, n: 1 }], t = C.totals(items, { pin: '363001', method: 'local' });
   const order = async () => { const fd = new FormData(); fd.append('order', JSON.stringify({ items, total: t.total, payMode: 'cod', delivery: 'standard', address: { label: 'Home', house: '12 Shiv Park', area: 'Main Road', pin: '363001', how: 'map', lat: 22.70, lng: 71.66 }, ship: 'local' })); const x = await call('POST', '/api/orders', fd, tok); if (!x.j.order) console.log('order failed', x.s, x.j); return x.j.order && x.j.order.id; };
   const oid = await order(); ok('cash order placed', !!oid);
