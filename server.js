@@ -391,6 +391,30 @@ app.post('/api/biz/apply', auth, limit('biz', 10, 60), (req, res) => {
     res.json({ ok: true, status: 'pending' });
   } catch (e) { send(res, e); }
 });
+/* privacy: a customer can download their data or delete their account (DPDP Act). Orders and bills stay, as the tax law asks us to keep them. */
+app.get('/api/me/data', auth, (req, res) => {
+  const m = req.user.mobile, u = db.prepare('SELECT * FROM users WHERE mobile=?').get(m) || {};
+  const orders = db.prepare('SELECT id, created, status, total, data FROM orders WHERE mobile=? ORDER BY created DESC').all(m).map(o => { const d = J(o.data, {}); return { id: o.id, date: new Date(o.created).toISOString(), status: o.status, total: o.total, items: (d.items || []).map(i => ({ name: i.name || i.id, qty: i.qty || i.n || 1 })), deliverTo: d.addr ? [d.addr.line1, d.addr.area, d.addr.city, d.addr.pin].filter(Boolean).join(', ') : undefined }; });
+  const addresses = db.prepare('SELECT data FROM addresses WHERE mobile=?').all(m).map(r => J(r.data, {}));
+  const bz = db.prepare('SELECT data, status FROM biz WHERE mobile=?').get(m);
+  res.json({ made: new Date().toISOString(), account: { mobile: m, name: u.name, email: u.email || undefined, googleEmail: u.google_email || undefined, created: u.created ? new Date(u.created).toISOString() : undefined }, addresses, orders, business: bz ? Object.assign(J(bz.data, {}), { status: bz.status }) : undefined, photos: `Photos you upload are deleted automatically ${+(cfg('general').keepDays || 7)} days after the order.` });
+});
+app.post('/api/me/delete', auth, limit('delacc', 5, 60), (req, res) => {
+  try {
+    const m = req.user.mobile, b = body(req);
+    if (String(b.confirm || '').trim().toUpperCase() !== 'DELETE') throw new UserError('Please type DELETE to confirm.', 'delConfirm');
+    const open = db.prepare("SELECT COUNT(*) n FROM orders WHERE mobile=? AND status NOT IN ('delivered','cancelled')").get(m).n;
+    if (open) throw new UserError(`You have ${open} order${open > 1 ? 's' : ''} that ${open > 1 ? 'are' : 'is'} not delivered yet. Please delete your account after ${open > 1 ? 'they are' : 'it is'} delivered or cancelled.`, null, 409, 'OPEN_ORDERS');
+    if (bizUsed(m) > 0) throw new UserError('Your business account has an unpaid bill. Please pay it first, then delete your account.', null, 409, 'DUES');
+    db.transaction(() => {
+      for (const t of ['addresses', 'otps', 'otp_log', 'biz', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE mobile=?`).run(m);
+      try { db.prepare('DELETE FROM quotes WHERE mobile=?').run(m); db.prepare('DELETE FROM city_requests WHERE mobile=?').run(m); } catch (e) { }
+      db.prepare('DELETE FROM users WHERE mobile=?').run(m);
+    })();
+    console.log('Account deleted at the customer\'s request');
+    res.json({ ok: true });
+  } catch (e) { send(res, e); }
+});
 app.post('/api/logout', auth, (req, res) => { db.prepare('DELETE FROM sessions WHERE token=?').run(req.token); res.json({ ok: true }); });
 
 // ---------- saved addresses ----------

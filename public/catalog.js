@@ -487,6 +487,7 @@ CAT.configure = c => {
   if (c.STUDIO) STUDIO = Object.assign({}, STUDIO, c.STUDIO); if (c.URGENT) URGENT = Object.assign({}, URGENT, c.URGENT);
   if (c.BRAND) BRAND = Object.assign({}, BRAND, c.BRAND); if (c.SITE) SITE = Object.assign({}, SITE, c.SITE);
   if (c.CONTENT) CONTENT = c.CONTENT; if (c.SHIP) SHIP = Object.assign({}, SHIP, c.SHIP); if (c.PAY) PAY = Object.assign({}, PAY, c.PAY); if (c.BILL) BILL = Object.assign({}, BILL, c.BILL); if (c.STUDENT) STUDENT = Object.assign({}, STUDENT, c.STUDENT); if (c.WELCOME) WELCOME = Object.assign({}, WELCOME, c.WELCOME); if (Array.isArray(c.CATS)) CATS = c.CATS; if (Array.isArray(c.FRAMES)) FRAMES = c.FRAMES;
+  if (c.LEGAL) CAT.LEGAL = c.LEGAL;
   Object.assign(CAT, { AREAS, FRAMES, PR, FIN, P, DELIVERY, GST, OFFERS, ZONE, HOURS, STUDIO, URGENT, BRAND, SITE, CONTENT, SHIP, PAY, BILL, STUDENT, WELCOME, CATS });
 };
 if (root && root.MPCONF) CAT.configure(root.MPCONF);

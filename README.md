@@ -322,3 +322,12 @@ Navy #13294B + orange #F28C28, floating glass header, deep navy hero with a sear
 - **Recently viewed:** kept only in the customer's browser, with a Clear button.
 - **Google reviews link:** Admin › Settings › Website and brand › Social media links. The reviews and Instagram cards show only when a link is saved.
 - All styles are in `<style id="premium">`, the extra behaviour in `#premium-js` and `#future-js` at the end of `public/index.html`. Motion turns off when the phone asks for reduced motion.
+
+## Legal details shown (India)
+
+Filled from **Admin › Settings › Website and brand** (legal name, owner, GSTIN, grievance officer name, email and phone) and **Contact information** (address, phone, email). Not legal advice: have a lawyer check the policy pages.
+- **Website footer** (Consumer Protection (E-Commerce) Rules, 2020): seller legal name and proprietor, address, GSTIN if any, customer care, grievance officer with the 48 hours / one month promise, country of origin India, National Consumer Helpline 1915 / 1800-11-4000 / WhatsApp 8800001915.
+- **Product page:** "Sold and printed by … · Country of origin: India".
+- **Sign in** (DPDP Act 2023 / DPDP Rules 2025): an itemised notice of what is collected and why, in English, Gujarati and Hindi, with the Privacy Policy link, rights and the grievance contact.
+- **Account › Privacy and my data:** download my data (JSON) and delete my account (`GET /api/me/data`, `POST /api/me/delete` with `{confirm:'DELETE'}`). Delete is refused while an order is open or a business bill is unpaid; bills of past orders are kept for tax records.
+- **Rider app:** joining and Profile show what rider data is collected and why, masked Aadhaar advice, independent partner / e-Shram note, safety lines, grievance contact and a "Stop working and delete my data" WhatsApp button. When an application is rejected, the licence and ID proof files are deleted at once.

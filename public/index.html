@@ -219,7 +219,7 @@ header.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--b
    <label class="lgw" data-noi18n><span class="sr">Language / ભાષા</span><select id="langSel" aria-label="Language / ભાષા / भाषा"><option value="auto">🌐 Auto</option><option value="en">English</option><option value="gu">ગુજરાતી</option><option value="hi">हिन्दी</option></select></label>
    <div class="mdw"><button class="ib" id="modeBtn" aria-haspopup="true" aria-expanded="false" aria-label="Light or dark mode"><span class="mi-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></span><span class="mi-d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></span></button><div class="mdm" id="modeMenu" role="menu" hidden><p>Appearance</p><button role="menuitemradio" data-mode="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg><span>System</span><small>Same as your phone</small></button><button role="menuitemradio" data-mode="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><span>Light</span></button><button role="menuitemradio" data-mode="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><span>Dark</span></button></div></div><button class="ib" id="favBtn" aria-label="My favourites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 5.8-8 11-8 11z"/></svg><span class="cnt" id="favCount"></span></button>
    <span class="acw"><button class="acctbtn" id="openAcc">Sign in</button>
-   <div class="amenu" id="acctMenu" hidden><button data-am2="orders">My orders and tracking</button><button data-am2="addr">Saved addresses</button><button data-am2="fav">My favourites</button><button data-am2="biz">Business account</button><button data-am2="out" class="out">Sign out</button></div></span>
+   <div class="amenu" id="acctMenu" hidden><button data-am2="orders">My orders and tracking</button><button data-am2="addr">Saved addresses</button><button data-am2="fav">My favourites</button><button data-am2="biz">Business account</button><button data-am2="priv">Privacy and my data</button><button data-am2="out" class="out">Sign out</button></div></span>
    <button class="ib bkcart" id="cartBtn" aria-label="Cart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7V6a5 5 0 0110 0v1h2.2a1 1 0 011 .9l1 13A1 1 0 0120.2 22H3.8a1 1 0 01-1-1.1l1-13A1 1 0 014.8 7H7zm2 0h6V6a3 3 0 00-6 0v1z"/></svg><span class="bkct" id="cartTxt">My Cart</span><span class="cnt" id="cartCount"></span></button>
   </div>
   <nav class="mnav" id="mnav" aria-label="Our products"></nav>
@@ -802,6 +802,7 @@ footer{border-top:8px solid var(--m);margin-top:20px}
    <div id="ftVisit"><b>Visit</b>12, Print Market, Surendranagar, Gujarat 363001<br>Mon to Sat, 10 am to 8 pm</div>
    <div><b>Help</b><a href="#how">How it works</a> · <a href="#safe">Photo safety</a> · <a href="#bulk">Bulk orders</a><br><span id="ftDel">₹20 delivery, Surendranagar only</span><span id="ftPages"></span></div>
   </div>
+  <div class="ftlegal" id="ftLegal"></div>
   <p class="fine" id="ftSocial" hidden></p>
   <p class="fine" id="ftBrand"><b>MYPRINTINGO</b> · Online Printing &amp; E-commerce Brand</p>
   <p class="fine byline" id="ftBy">A Brand operated by ADRITI ENTERPRISE</p>
@@ -1177,7 +1178,7 @@ const dimErr=(f,d)=>d==='bad'?`“${f.name}” could not be opened. The file may
 let acc={mob:'',sent:false,needName:false},accMode='login',afterLogin=null,accView='orders',trackId='',ORD=[],trackT=0;
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'Account';
 const drawUser=()=>{const b=$('openAcc');b.classList.toggle('in',!user);b.innerHTML=user?`Hi, ${esc(firstName(user.name))} ${DN}`:`${IC2.user} Sign in`;$('acctMenu').hidden=true};
-const openAcc=(mode,msg)=>{accMode=mode||accMode;if(accView==='fav')accView='orders';if(!user){acc.sent=false;acc.needName=false}if(user&&mode!=='track')accView='orders';drawAcc(msg||'');$('acc').classList.add('open');const i=$('accIn').querySelector('input,button');if(i)i.focus()};
+const openAcc=(mode,msg)=>{accMode=mode||accMode;if(accView==='fav'||accView==='priv')accView='orders';if(!user){acc.sent=false;acc.needName=false}if(user&&mode!=='track')accView='orders';drawAcc(msg||'');$('acc').classList.add('open');const i=$('accIn').querySelector('input,button');if(i)i.focus()};
 window.MPAPP={get user(){return user},openAcc:(m,x)=>openAcc(m,x),keep:KEEP};
 document.head.insertAdjacentHTML('beforeend','<style>'+MPCAT.INV_CSS+MPCAT.THERM_CSS+'</style><style id="pgsz"></style>');
 let invO=null,invF='a4';
@@ -1224,14 +1225,28 @@ const stepName=(s,o)=>o.shipBy==='courier'&&s==='out'?'Sent by courier':o.delive
 const statusText=(o,v)=>v.st==='pending'?'Waiting for payment':v.st==='cancelled'?'Cancelled':stepName(v.st,o);
 const etaText=(o,v)=>v.st==='delivered'?`${o.delivery==='pickup'?'Picked up':'Delivered'} ${dayWord(v.reached.delivered)} at ${tm(v.reached.delivered)}`:o.delivery==='pickup'&&v.st==='out'?'Ready at our studio now':o.delivery==='pickup'&&v.st!=='cancelled'&&v.st!=='pending'?`Ready for pickup ${dayWord(v.eta)} by ${tm(v.eta)}`:v.st==='cancelled'?'Order cancelled':v.st==='pending'?'Pay to confirm your order':`Arriving ${dayWord(v.eta)} by ${tm(v.eta)}`;
 
+/* business, grievance and privacy details shown as the e-commerce rules and the data protection law ask; filled from Admin › Settings › Website and brand */
+function LG(){const L=MPCAT.LEGAL||{},B=MPCAT.BRAND||{},S=MPCAT.SITE||{},g=L.grievance||{};return{legal:L.legal||B.legal||B.name||'MYPRINTINGO',owner:L.owner||'',gstin:L.gstin||B.gstin||'',address:L.address||B.address||S.address||'',email:L.email||S.email||'',phone:L.phone||S.phone||'',g:{name:g.name||L.owner||'',email:g.email||L.email||S.email||'',phone:g.phone||L.phone||S.phone||''}}}
+function pgLink(s){return MPCAT.CONTENT&&MPCAT.CONTENT.pages&&MPCAT.CONTENT.pages.length?'/'+s:'#page-'+s}
+function grvHTML(){const g=LG().g;return `<b>Grievance Officer</b>${g.name?esc(g.name)+' · ':''}Grievance Officer · <a href="tel:${esc(g.phone.replace(/[^\d+]/g,''))}">${esc(g.phone)}</a>${g.email?' · <a href="mailto:'+esc(g.email)+'">'+esc(g.email)+'</a>':''}`}
+function legalHTML(){const L=LG();return `<div><b>Seller and business details</b>${esc(L.legal)}${L.owner?' (Proprietor: '+esc(L.owner)+')':''}${L.address?'<br>'+esc(L.address):''}${L.gstin?'<br>GSTIN: '+esc(L.gstin):''}<br>Customer care: <a href="tel:${esc(L.phone.replace(/[^\d+]/g,''))}">${esc(L.phone)}</a>${L.email?' · <a href="mailto:'+esc(L.email)+'">'+esc(L.email)+'</a>':''}<br>Country of origin of our products: India</div>
+ <div>${grvHTML()}<br>We confirm every complaint within 48 hours and resolve it within one month. <a href="${pgLink('grievance')}">Grievance policy</a></div>
+ <div><b>National Consumer Helpline</b>Call 1915 or 1800-11-4000 · WhatsApp 8800001915 · <a href="https://consumerhelpline.gov.in" target="_blank" rel="noopener">consumerhelpline.gov.in</a></div>`}
+const PN={en:{h:'What we collect and why',L:[['Mobile number','to sign you in with a code and to message you about your order and delivery'],['Name and email','to know who you are and to send your bill (email comes from Google only if you sign in with Google)'],['Delivery address and map pin','to deliver your order'],['Photos and files you upload','only to print your order; deleted automatically after {d} days'],['Order and payment record','for your bill, refunds and tax records the law asks us to keep; we never see your card number or UPI PIN']],r:'You can see, download or correct your data, withdraw your consent and delete your account at any time from “Privacy and my data” in your account menu. We do not sell your data.',c:'Questions or complaints:'},
+ gu:{h:'અમે શું માહિતી લઈએ છીએ અને શા માટે',L:[['મોબાઇલ નંબર','કોડથી લોગિન કરવા અને ઓર્ડર તથા ડિલિવરી વિશે મેસેજ કરવા'],['નામ અને ઇમેઇલ','તમને ઓળખવા અને બિલ મોકલવા (Google થી લોગિન કરો તો જ ઇમેઇલ Google પાસેથી આવે)'],['ડિલિવરી સરનામું અને મેપ પિન','ઓર્ડર પહોંચાડવા'],['તમે મોકલેલા ફોટા અને ફાઇલ','ફક્ત ઓર્ડર છાપવા માટે; {d} દિવસ પછી આપમેળે ડિલીટ'],['ઓર્ડર અને પેમેન્ટની વિગત','બિલ, રિફંડ અને કાયદા મુજબ ટેક્સ રેકોર્ડ માટે; અમે કાર્ડ નંબર કે UPI PIN ક્યારેય જોતા નથી']],r:'તમે તમારી માહિતી જોઈ, ડાઉનલોડ કે સુધારી શકો, સંમતિ પાછી ખેંચી શકો અને એકાઉન્ટ ડિલીટ કરી શકો, એકાઉન્ટ મેનુમાં “Privacy and my data” માંથી. અમે તમારી માહિતી વેચતા નથી.',c:'પ્રશ્ન કે ફરિયાદ માટે:'},
+ hi:{h:'हम क्या जानकारी लेते हैं और क्यों',L:[['मोबाइल नंबर','कोड से लॉगिन करने और ऑर्डर व डिलीवरी के बारे में मैसेज करने के लिए'],['नाम और ईमेल','आपको पहचानने और बिल भेजने के लिए (Google से लॉगिन करें तभी ईमेल Google से आता है)'],['डिलीवरी पता और मैप पिन','ऑर्डर पहुँचाने के लिए'],['आपकी भेजी फोटो और फाइलें','सिर्फ ऑर्डर छापने के लिए; {d} दिन बाद अपने आप डिलीट'],['ऑर्डर और पेमेंट की जानकारी','बिल, रिफंड और कानून के अनुसार टैक्स रिकॉर्ड के लिए; हम कार्ड नंबर या UPI PIN कभी नहीं देखते']],r:'आप अपनी जानकारी देख, डाउनलोड या सुधार सकते हैं, सहमति वापस ले सकते हैं और अकाउंट डिलीट कर सकते हैं, अकाउंट मेनू में “Privacy and my data” से। हम आपकी जानकारी नहीं बेचते।',c:'सवाल या शिकायत के लिए:'}};
+function privNotice(k){k=PN[k]?k:'en';const T=PN[k],d=(MPCAT.SITE&&MPCAT.SITE.keepDays)||7,g=LG().g;return `<div class="pnb" data-pnl="${k}"><div class="pnl">${[['en','English'],['gu','ગુજરાતી'],['hi','हिंदी']].map(([c,n])=>`<button type="button" data-pnk="${c}" aria-pressed="${c===k}">${n}</button>`).join('')}</div><b>${T.h}</b><ul>${T.L.map(([a,b])=>`<li><b>${a}</b>: ${b.replace('{d}',d)}</li>`).join('')}</ul><p>${T.r}</p><p>${T.c} ${g.name?esc(g.name)+', ':''}Grievance Officer · ${esc(g.phone)}${g.email?' · '+esc(g.email):''} · <a href="${pgLink('privacy')}" target="_blank" rel="noopener">Privacy Policy</a></p></div>`}
+Object.assign(window,{LG,pgLink,grvHTML,legalHTML,privNotice});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pnk]');if(!b)return;e.preventDefault();const box=b.closest('.pnb');if(box)box.outerHTML=privNotice(b.dataset.pnk)});
 const drawAcc=msg=>{
  const A=$('accIn');clearInterval(trackT);
  if(accView==='fav'){drawFav();return}
+ if(accView==='priv'){if(user)drawPriv();else{accView='orders'}return}
  if(!user){
   const otpOK=API.otpOK(),gOnly=!otpOK&&!!API.gid,noPw=(otpOK||gOnly)&&['login','signup','forgot'].includes(accMode),M=noPw?(API.gid?'start':'otp'):accMode,wa=API.via!=='sms',chan=wa?'WhatsApp':'SMS',hd=`<div class="mh"><h3 id="accT">${{start:'Sign in or create account',login:'Welcome back',signup:'Create your account',otp:acc.needName?'Create your account':acc.sent?'Enter the code':'Sign in with mobile',forgot:'Reset your password',google:'Almost done'}[M]||'Sign in'}</h3><button class="x" data-ax aria-label="Close">×</button></div><p class="msg">${esc(msg)}</p>`;
   const mobIn=`<label>Mobile number<input id="aMob" data-v="mobile" type="tel" inputmode="numeric" aria-required="true" autocomplete="tel" placeholder="10 digit mobile" value="${esc(acc.mob||'')}"></label>`;
   const pwIn=(id,lab,ac,ph,rule)=>`<label>${lab}<span class="pwin"><input id="${id}" data-v="${rule}" type="password" maxlength="64" aria-required="true" autocomplete="${ac}" placeholder="${ph||''}"><button type="button" class="eye" data-eye="${id}" aria-label="Show password">${IC2.eye}</button></span></label>`;
-  const consent='<p class="hint fine2">By continuing you agree that MYPRINTINGO may contact you by SMS or WhatsApp about your orders.</p>';
+  const consent=`<details class="pnot"><summary>By continuing you agree to our <a href="${pgLink('terms')}" target="_blank" rel="noopener">Terms</a> and <a href="${pgLink('privacy')}" target="_blank" rel="noopener">Privacy Policy</a>, and that we may message you by SMS or WhatsApp about your orders. <b>What we collect and why</b></summary>${privNotice()}</details>`;
   let body='';
   const gBlk=API.gid&&(M==='login'||M==='signup'||M==='start')?`<div class="gwrap"><div id="gBtn"></div></div>${M==='start'&&!otpOK?'':'<div class="orline"><span>or</span></div>'}`:'';
   if(M==='start')body=gBlk+(otpOK?`<button type="button" class="btn ${wa?'wa':'blue'} wide" data-am="otp">${wa?IC2.wa:IC2.phone} Continue with ${wa?'WhatsApp':'mobile number'}</button>`:'')+`${MPCAT.WELCOME&&MPCAT.WELCOME.on?`<p class="welp">🎁 ${esc(welText())}</p>`:''}<p class="hint" style="text-align:center;margin:2px 0 0">New here? Your account is made when you sign in.</p>${consent}`;
@@ -1386,7 +1401,7 @@ let otpT=0;
 const otpWait=()=>{clearInterval(otpT);let n=45;const tick=()=>{const b=document.querySelector('[data-resend]');if(!b){clearInterval(otpT);return}if(n<=0){b.disabled=false;b.textContent='Send the code again';clearInterval(otpT);return}b.disabled=true;b.textContent=`Send the code again in ${n--}s`};tick();otpT=setInterval(tick,1000)};
 $('openAcc').addEventListener('click',e=>{e.stopPropagation();if(!user)return openAcc('login');const m=$('acctMenu');m.hidden=!m.hidden});
 $('acctMenu').addEventListener('click',async e=>{const b=e.target.closest('[data-am2]');if(!b)return;$('acctMenu').hidden=true;const k=b.dataset.am2;
- if(k==='orders')openAcc();if(k==='addr')openAddr('manage');if(k==='fav')openFav();if(k==='biz')openBiz();
+ if(k==='orders')openAcc();if(k==='addr')openAddr('manage');if(k==='fav')openFav();if(k==='biz')openBiz();if(k==='priv')openPriv();
  if(k==='out'){await API.logout();user=null;BIZ=null;drawUser();drawBar();rerender();toast('You are signed out')}});
 document.addEventListener('click',e=>{if(!e.target.closest('#acctMenu,#openAcc'))$('acctMenu').hidden=true});
 
@@ -1779,7 +1794,7 @@ const renderProduct=id=>{
    <div class="savebox"><div class="sh">Choose your ${p.sqft?'material':p.fin?'finish':bySize(p)?optWord(p):'pack'}</div>${tiers}<div class="qtot"><span>Quantity: <b>${qty} ${unitWord(p,qty)}</b>${n?` · ${n} photo${n>1?'s':''} added`:''}</span><span>Total price: <b>${rs(u*qty)}</b></span></div></div>
    <div class="dline"><i>${IC.truck}</i><span>${p.id==='pp'||p.id==='shr'||p.id==='exam'?`<b>Urgent delivery in about ${U.mins} minutes</b> within ${U.km} km of our studio, or standard delivery by ${dayWord(std)} ${tm(std)}`:`<b>Delivery by ${dayWord(std)}, ${tm(std)}</b> if you order now · ${rs(MPCAT.DELIVERY)} in ${esc(MPCAT.ZONE.name)}`}${courierRange()?`<br><small>${esc(courierRange())}</small>`:''}</span></div>
    <div class="trust"><div><i>${IC.bin}</i>Photos deleted in 7 days</div><div><i>${IC.rupee}</i>₹20 delivery</div><div><i>${IC.redo}</i>Reprint if we make a mistake</div><div><i>${IC.chat}</i><a href="https://wa.me/${WA}" target="_blank" rel="noopener" style="color:inherit">Contact us</a></div></div>
-   <div class="about"><h3>About this item</h3><ul>${(p.about&&p.about.length?p.about:ABOUT[p.id]||[p.d]).map(x=>`<li>${esc(x)}</li>`).join('')}<li>Printed in-house at our own printing unit</li><li>Delivered for a flat ${rs(MPCAT.DELIVERY)} anywhere in ${esc(MPCAT.ZONE.name)}${(MPCAT.SHIP.courier||{}).on?', and by courier '+((MPCAT.SHIP.courier.cover==='gujarat')?'across Gujarat':'all over India'):''}</li></ul></div>
+   <div class="about"><h3>About this item</h3><ul>${(p.about&&p.about.length?p.about:ABOUT[p.id]||[p.d]).map(x=>`<li>${esc(x)}</li>`).join('')}<li>Printed in-house at our own printing unit</li><li>Sold and printed by ${esc(LG().legal)}, ${esc(MPCAT.ZONE.name)} · Country of origin: India</li><li>Delivered for a flat ${rs(MPCAT.DELIVERY)} anywhere in ${esc(MPCAT.ZONE.name)}${(MPCAT.SHIP.courier||{}).on?', and by courier '+((MPCAT.SHIP.courier.cover==='gujarat')?'across Gujarat':'all over India'):''}</li></ul></div>
   </div>
  </div>
  <div class="panel" style="margin-top:12px"><h2 class="ph">You may also like</h2><div class="sugg">${P.filter(x=>x.id!==id).map(cardHTML).join('')}</div></div>`;
@@ -2333,6 +2348,21 @@ const shrHomeDraw=async()=>{const c=$('shrHome');if(!(c&&c.getContext&&c.getCont
 shrHomeDraw();(document.fonts?document.fonts.load('700 30px "Hind Vadodara"').catch(()=>{}):Promise.resolve()).then(shrHomeDraw);
 /* favourites (kept on this device) */
 const favCount=()=>{$('favCount').textContent=FAV.length?FAV.length:''};
+/* Privacy and my data: what we keep, download it, delete the account */
+const openPriv=()=>{accView='priv';drawPriv();$('acc').classList.add('open')};
+const drawPriv=async(msg)=>{const A=$('accIn'),g=LG().g;
+ A.innerHTML=`<div class="mh"><h3 id="accT">Privacy and my data</h3><button class="x" data-ax aria-label="Close">×</button></div>
+ <div class="prv2"><p>Signed in as <b>${esc(user?user.name:'')}</b> · +91 ${esc(user?user.mobile:'')}</p>${privNotice()}
+ <div class="prvb"><button type="button" class="btn ghost wide" id="prvDl">Download my data</button><p class="hint">A file with your account, saved addresses and order history.</p></div>
+ <div class="prvb del"><b>Delete my account</b><p class="hint">Your login, saved addresses and business account details are deleted. Bills of past orders are kept, because the tax law asks us to keep them. You can make a new account later with the same number.</p>
+ <label>Type DELETE to confirm<input id="delConfirm" autocomplete="off" maxlength="10" placeholder="DELETE"></label><p class="err" id="aErr" role="alert">${msg?esc(msg):''}</p><button type="button" class="btn wide prvx" id="prvDel">Delete my account</button></div>
+ <p class="hint">Complaint about your data? ${g.name?esc(g.name)+', ':''}Grievance Officer · ${esc(g.phone)}${g.email?' · '+esc(g.email):''}</p></div>`};
+document.addEventListener('click',async e=>{
+ if(e.target.closest('#prvDl')){const b=e.target.closest('#prvDl');b.disabled=true;try{const d=API.srv?await API.call('/me/data'):{account:user,addresses:store.get('mp_addr',{})[user&&user.mobile]||[],note:'Sample website: data is kept only in this browser.'};
+  const u=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='myprintingo-my-data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Your data file is downloaded','ok')}catch(x){toast(x.message||'Could not download right now','warn')}b.disabled=false}
+ if(e.target.closest('#prvDel')){const b=e.target.closest('#prvDel'),v=($('delConfirm').value||'').trim().toUpperCase(),er=$('aErr');if(v!=='DELETE'){er.textContent='Please type DELETE to confirm.';$('delConfirm').focus();return}
+  b.disabled=true;b.textContent='Deleting…';try{if(API.srv)await API.json('/me/delete',{confirm:'DELETE'},'POST');else{const U=store.get('mp_users',{});delete U[user.mobile];store.set('mp_users',U)}
+   await API.logout();user=null;BIZ=null;drawUser();drawBar();rerender();$('acc').classList.remove('open');toast('Your account is deleted','ok')}catch(x){er.textContent=x.message||'Could not delete right now. Please try again.';b.disabled=false;b.textContent='Delete my account'}}});
 const drawFav=()=>{const A=$('accIn'),L=FAV.map(id=>MPCAT.product(id)).filter(Boolean);
  A.innerHTML=`<div class="mh"><h3 id="accT">My favourites</h3><button class="x" data-ax aria-label="Close">×</button></div>${L.length?`<ul class="flist2">${L.map(p=>`<li><i style="background-color:${p.bg}">${pic(p)}</i><span><b>${esc(p.n)}</b><small>${buyAt(p)}</small></span><span class="opts"><a class="btn cta" href="#product-${p.id}" data-ax>Order</a>${favBtn(p.id,'inl')}</span></li>`).join('')}</ul>`:'<p>No favourites yet. Tap the heart on any product to save it here.</p>'}<p class="hint" style="margin:0">Favourites are saved on this phone or computer.</p>`};
 const openFav=()=>{accView='fav';drawFav();$('acc').classList.add('open')};
@@ -2360,6 +2390,7 @@ const applySite=()=>{const S=SITE,C=MPCAT.CONTENT||{},tel=S.phone||'+91 96874 24
  const SO=Object.entries(S.social||{}).filter(([k,v])=>/^https:\/\//.test(v||''));set('ftSocial',el=>{el.hidden=!SO.length;el.innerHTML=SO.map(([k,v])=>`<a href="${esc(v)}" target="_blank" rel="noopener">${{google:'Google reviews',facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',x:'X',linkedin:'LinkedIn'}[k]||k}</a>`).join(' · ')});
  const B2=MPCAT.BRAND;set('ftBrand',el=>el.innerHTML=`<b>${esc(B2.name)}</b>${B2.tag?' · '+esc(B2.tag):''}`);set('ftBy',el=>{el.textContent=B2.by||'';el.hidden=!B2.by});
  set('ftCopy',el=>el.textContent=`© ${new Date().getFullYear()} ${B2.legal||B2.name}`);
+ set('ftLegal',el=>el.innerHTML=legalHTML());
  const H=C.hero||{};if(H.title)set('heroTitle',el=>el.textContent=H.title);if(H.lead)set('heroLead',el=>el.textContent=H.lead);
  set('heroPill',el=>el.lastChild.textContent=H.pill||`Printing in ${MPCAT.ZONE.name} · open ${MPCAT.hr?MPCAT.hr(MPCAT.HOURS.open)+' to '+MPCAT.hr(MPCAT.HOURS.close):'10 am to 8 pm'}`);
 };
@@ -3032,6 +3063,16 @@ function closeZoom(){const z=document.querySelector('.zoomv');if(!z)return;z.rem
 <script>(()=>{const c=document.getElementById('tbctl'),l=document.querySelector('.lgw'),m=document.querySelector('.mdw');if(c&&l&&m){c.appendChild(l);c.appendChild(m)}})()</script>
 <style>.logo img{display:block;height:40px;width:auto;max-width:56vw;object-fit:contain}#ftLogo img{height:36px}.logo .lgd{display:none}:root[data-mode=dark] .logo .lgl{display:none}:root[data-mode=dark] .logo .lgd{display:block}@media(max-width:700px){.logo img{height:32px}}</style>
 <style>.soon{margin-top:10px;border:1.5px dashed var(--orange,#F28C28);background:rgba(242,140,40,.07);border-radius:14px;padding:14px}.soonh{display:flex;gap:8px;align-items:center;font-size:17px;color:var(--navy,#13294B)}:root[data-mode=dark] .soonh{color:#fff}.soon p{margin:6px 0 10px}.soonb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.soonok{color:#15803d;font-weight:700}</style>
+<style id="legal-css">
+.ftlegal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 8px;padding:16px 0;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);font-size:13px;line-height:1.55;color:#b9c4da}
+.ftlegal b{display:block;color:#fff;margin-bottom:4px;font-size:13.5px}.ftlegal a{color:#FFB766}
+@media(max-width:780px){.ftlegal{grid-template-columns:1fr}}
+.pnot{margin-top:10px;font-size:12.5px;color:var(--mut);line-height:1.5}.pnot summary{cursor:pointer;list-style:none}.pnot summary::-webkit-details-marker{display:none}.pnot summary b{color:var(--or-d,#E0700F);white-space:nowrap}.pnot summary b::after{content:" ▾"}.pnot[open] summary b::after{content:" ▴"}
+.pnb{margin-top:8px;padding:12px 14px;border-radius:14px;background:var(--soft,#f3f5f9);color:var(--ink);font-size:13px;line-height:1.5}.pnb ul{margin:6px 0 6px 18px;padding:0}.pnb li{margin:3px 0}.pnb p{margin:6px 0 0}
+.pnl{display:flex;gap:6px;margin-bottom:8px}.pnl button{border:1.5px solid var(--line);background:var(--pan,#fff);color:var(--ink);border-radius:9px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer}.pnl button[aria-pressed=true]{background:var(--ink2,#0A1630);border-color:var(--ink2,#0A1630);color:#fff}
+.prv2{display:grid;gap:12px}.prv2>p{margin:0}.prvb{padding:14px;border:1px solid var(--line);border-radius:16px;display:grid;gap:8px}.prvb .hint{margin:0}.prvb.del{border-color:#f0c9c4}.prvb label{display:grid;gap:6px;font-weight:700;font-size:14px}.prvb input{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px}
+.prvx{background:#b42318;color:#fff;border-color:#b42318}.prvx:hover{background:#962010}
+</style>
 <style id="premium">
 /* ===== MYPRINTINGO 2026: navy #13294B + orange #F28C28. Deep navy hero, floating glass header, bento, app tabs on phones ===== */
 :root{--navy:#13294B;--ink2:#0A1630;--or:#F28C28;--or-d:#E0700F;--or-s:light-dark(#FFF3E6,#2a1a0c);
@@ -3252,6 +3293,8 @@ footer#contact{background:#0A1630!important;border-top:0!important;position:rela
 /* hero search, phone tab bar, recently viewed, photo editor (crop, rotate, zoom) */
 (()=>{const X=()=>window.MPX||{},$=id=>document.getElementById(id),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  /* hero search uses the shop's own search box */
+ /* the old How it works band is replaced by the new homepage section */
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href="#how"]');if(!a)return;e.preventDefault();const go=()=>{const h=document.querySelector('.phow');if(h)h.closest('section').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})};if(X().view!=='home'){location.hash='#home';setTimeout(go,400)}else go()});
  document.addEventListener('submit',e=>{if(e.target.id!=='fhS')return;e.preventDefault();const v=$('fhQ').value.trim(),q=$('q');if(!q)return;q.value=v;q.dispatchEvent(new Event('input',{bubbles:true}));const s=$('shop');if(s)s.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})});
  /* recently viewed, kept on this device only */
  const RK='mp_recent',rget=()=>{try{return JSON.parse(localStorage.getItem(RK)||'[]').filter(id=>MPCAT.product(id))}catch(_){return[]}},rput=L=>{try{localStorage.setItem(RK,JSON.stringify(L.slice(0,12)))}catch(_){}};

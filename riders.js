@@ -130,6 +130,7 @@ module.exports = function riders(app, X) {
   const rider = (req, res) => { const r = byKey(req.query.k || body(req).k); if (!r) bad(res, 401, 'This rider link is not valid any more. Please ask the shop for a new link.', null, 'RIDER'); return r; };
   const areaOf = a => [a.area, a.city || '', a.pin].filter(Boolean).join(', ');
   const riderOrder = (o, row) => { const a = o.address || {}; return { id: o.id, status: o.status, name: o.name, mobile: o.mobile, address: [a.house, a.area, a.landmark, a.city, a.pin].filter(Boolean).join(', '), lat: a.lat, lng: a.lng, items: (o.items || []).reduce((s, i) => s + (+i.n || 0), 0), total: o.total, collect: o.payStatus === 'paid' ? 0 : o.total, eta: o.eta, urgent: o.delivery === 'urgent', km: tripKm(o), earn: payFor(o), reached: !!row.rreach }; };
+  const legalOut = () => { const L = (store.getConfig() || {}).LEGAL || {}, g = L.grievance || {}; return { legal: L.legal || '', address: L.address || '', phone: g.phone || L.phone || '', email: g.email || L.email || '', name: g.name || L.owner || '', whatsapp: String(((store.getConfig() || {}).SITE || {}).whatsapp || '') }; };
   app.get('/api/rider/me', (req, res) => {
     const r = rider(req, res); if (!r) return; const c = cfg(), now = Date.now();
     const d = setData(r, x => { x.seen = now; });
@@ -140,7 +141,7 @@ module.exports = function riders(app, X) {
     let offer = null; const of = db.prepare("SELECT * FROM rider_offers WHERE rider=? AND status='offered' AND expires>? ORDER BY id DESC").get(r.id, now);
     if (of) { const row = db.prepare('SELECT * FROM orders WHERE id=?').get(of.oid); if (row) { const o = orderOut(row), a = o.address || {}; offer = { id: of.id, order: o.id, secs: Math.ceil((of.expires - now) / 1000), total: c.acceptSecs, earn: payFor(o, c), km: tripKm(o), toStudio: d.loc ? roadKm(d.loc, STUDIO()) : null, area: areaOf(a), lat: a.lat, lng: a.lng, collect: o.payStatus === 'paid' ? 0 : Math.round(+o.total || 0), urgent: o.delivery === 'urgent', items: (o.items || []).reduce((s, i) => s + (+i.n || 0), 0), status: o.status }; } }
     res.json({ rider: { name: r.name, mobile: r.mobile, vehicle: d.vehicle || '', online: !!d.online, lang: d.lang || '', photo: !!d.appId, area: d.area || '', upi: d.upi || '', shift: d.shift || '' }, orders: L, offer, today: { delivered: done.n, earned: done.s }, cash: { orders: cash.n, amount: cash.s },
-      app: { studio: STUDIO(), photo: c.photo, upi: c.upi ? { id: c.upi, name: c.upiName || 'MYPRINTINGO' } : null, locSecs: Math.max(5, Math.min(120, +c.locSecs || 15)), auto: !!c.auto, push: pushReady() ? vapid.publicKey : null, pay: { base: +c.payBase || 0, freeKm: +c.payFreeKm || 0, perKm: +c.payKm || 0, urgent: +c.payUrgent || 0 } } });
+      app: { studio: STUDIO(), legal: legalOut(), photo: c.photo, upi: c.upi ? { id: c.upi, name: c.upiName || 'MYPRINTINGO' } : null, locSecs: Math.max(5, Math.min(120, +c.locSecs || 15)), auto: !!c.auto, push: pushReady() ? vapid.publicKey : null, pay: { base: +c.payBase || 0, freeKm: +c.payFreeKm || 0, perKm: +c.payKm || 0, urgent: +c.payUrgent || 0 } } });
   });
   app.post('/api/rider/online', (req, res) => {
     const r = rider(req, res); if (!r) return; const on = !!body(req).on && body(req).on !== 'false';
@@ -234,7 +235,7 @@ module.exports = function riders(app, X) {
   const mob = m => String(m || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
   const docExt = t => t === 'image/png' ? '.png' : t === 'image/webp' ? '.webp' : '.jpg';
   const upDocs = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1048576, files: 3 } }).fields([{ name: 'selfie', maxCount: 1 }, { name: 'dl', maxCount: 1 }, { name: 'idproof', maxCount: 1 }]);
-  app.get('/api/rider/join-info', (req, res) => { const c = cfg(); res.json({ signup: !!c.signup, otp: otpOn(), pay: { base: c.payBase, freeKm: c.payFreeKm, perKm: c.payKm, urgent: c.payUrgent } }); });
+  app.get('/api/rider/join-info', (req, res) => { const c = cfg(); res.json({ signup: !!c.signup, otp: otpOn(), pay: { base: c.payBase, freeKm: c.payFreeKm, perKm: c.payKm, urgent: c.payUrgent }, legal: legalOut() }); });
   app.post('/api/rider/apply', limit('riderapply', 20, 60), (req, res, next) => upDocs(req, res, err => err ? bad(res, 400, err.code === 'LIMIT_FILE_SIZE' ? 'A photo is too big (12 MB at most).' : 'The photos could not be uploaded.', null, 'PHOTO') : next()), (req, res) => {
     const c = cfg(), b = body(req), F = req.files || {}, e = (msg, field) => bad(res, 400, msg, field, 'CHECK');
     if (!c.signup) return bad(res, 403, 'The shop is not taking new riders right now.', null, 'CLOSED');
@@ -369,7 +370,9 @@ module.exports = function riders(app, X) {
       const a = db.prepare('SELECT * FROM rider_apps WHERE id=?').get(+req.params.id); if (!a) throw new UserError('This application was not found.', null, 404, 'NOT_FOUND');
       if (a.status !== 'pending') throw new UserError('This application is already ' + a.status + '.', null, 400, 'DONE');
       const why = V.squash(body(req).reason).slice(0, 200); if (why.length < 3) throw new UserError('Please write the reason. The applicant will see it.', 'reason');
-      db.prepare("UPDATE rider_apps SET status='rejected', reason=?, updated=? WHERE id=?").run(why, now(), a.id);
+      /* not taken on: the licence and ID proof are deleted at once (only what is needed is kept) */
+      const ad = J(a.data, {}); for (const k of ['dl', 'idproof']) { const n = ad.docs && ad.docs[k]; if (n) { try { fs.rmSync(path.join(DOCS, path.basename(n)), { force: true }); } catch (e) { } delete ad.docs[k]; } }
+      db.prepare("UPDATE rider_apps SET status='rejected', reason=?, updated=?, data=? WHERE id=?").run(why, now(), JSON.stringify(ad), a.id);
       log(req, 'orders', 'edit', 'rider-app-' + a.id, `Rejected rider application of ${a.name}`); res.json({ ok: true });
     }));
     /* live map: riders and orders that are with riders or waiting for one */
