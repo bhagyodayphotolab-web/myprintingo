@@ -312,4 +312,4 @@ When sign-in codes can be sent (Fast2SMS key saved), the website has no password
 3. Code only → Verify and sign in. A new number is asked its name once, then the account is made.
 
 Existing customers who made a password before sign in with a code on the same mobile number; their orders stay. Google joining an existing number also uses a code.
-If no Fast2SMS key is saved, codes cannot be sent, so the old password screens come back by themselves and nobody is locked out.
+If codes cannot be sent (no Fast2SMS key) but Google sign in is on, customers see only **Continue with Google**. Only when neither codes nor Google are set up do the old password screens come back, so the shop is never fully locked.
