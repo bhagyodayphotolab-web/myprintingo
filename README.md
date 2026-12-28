@@ -365,3 +365,15 @@ Existing customers can add their birthday and switch wishes on or off in Account
 **For my child** (passport, exam and visa photos): the parent picks "For my child (under 18)" and types only
 the child's name, class and school, and ticks the parent consent. No child mobile, date of birth or Aadhaar.
 The details and consent are saved on the order (shown in the item text in admin).
+
+## GST per product (GST 2.0)
+
+Each product has its own GST rate (Admin › Products › edit › GST rate). Empty = the shop rate in Settings › Tax.
+Set once on 28 Dec 2026 from the GST 2.0 rate schedule (Notification 9/2025-CT(Rate), from 22 Sep 2025); the CA should confirm:
+- 5%: ceramic mugs (6912), wooden tea mug (4419), steel and aluminium bottles (7323/7615), wooden photo frames (4414),
+  wooden gifts and keychains (4420), geometry/compass box, chocolate wrapper (1806).
+- 5% up to ₹2,500 a piece, 18% above: t-shirts, caps, bedsheet, curtain, canopy (clothes and made-up textiles).
+- 18%: photos and printed matter (4911), calendars (4910), acrylic and plastic items (3926/3924), cushions and pillows (9404),
+  clocks, tiles, glass, wallet, mouse pad, pen drive, pens, badges, standee.
+A cart with different rates is taxed line by line (discounts shared by value). Each order keeps `taxes: [{rate, taxable, tax}]`
+and the bill shows CGST + SGST (or IGST) for each rate. Older orders print as before.

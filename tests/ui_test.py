@@ -136,7 +136,7 @@ def run(p):
     ce = pg.text_content('#coErr') or ''
     ok('network drop during upload: clear message', 'internet' in ce and 'Try again' in ce, ce)
     ok('cart kept after failed order', pg.evaluate("JSON.parse(localStorage.getItem('mp_cart')).length") == 2)
-    ok('place order button usable again', pg.is_enabled('#placeOrder'))
+    pg.wait_for_selector('#placeOrder', timeout=10000); ok('place order button usable again', pg.is_enabled('#placeOrder'))
     pg.unroute('**/api/orders')
     # double tap: only one order
     pg.click('#placeOrder'); pg.click('#placeOrder', force=True, no_wait_after=True) if pg.is_enabled('#placeOrder') else None

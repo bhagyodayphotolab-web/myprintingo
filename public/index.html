@@ -1874,6 +1874,7 @@ const STU={on:false,name:'',school:'',cls:'',city:'',card:null};
 const stuCan=()=>!!(MPCAT.STUDENT&&MPCAT.STUDENT.on)&&!MPCAT.studentWhy(cart);
 const stuTxt=()=>{const S=MPCAT.STUDENT||{};return (S.label||`Students get ${S.pct}% off`)+(S.max?` (up to ${rs(S.max)})`:'')};
 const cpOpts=()=>Object.assign({},coupon&&API.srv?{coupon}:{},STU.on&&stuCan()?{student:true}:{},WEL.ok&&!(STU.on&&stuCan())?{welcome:true}:{},bizR()?{biz:bizR()}:{});
+const gstLbl=t=>{const T=(t&&t.taxes)||[];return T.length>1?T.map(x=>x.rate+'%').join(' + '):((T[0]?T[0].rate:Math.round(MPCAT.GST*100))+'%')};
 const cartTotals=()=>MPCAT.totals(cart,cpOpts());
 /* ---------- business accounts (schools, colleges, companies) ---------- */
 let BIZ=null,BZPO='';
@@ -1910,7 +1911,7 @@ const totalsHTML=(t,btn)=>`<div class="panel totals"><h2>CART TOTALS</h2>
  <div class="tr"><span>Subtotal</span><b class="nw">${rs(t.sub)}</b></div>
  ${t.disc?`<div class="tr d"><span>Offer: ${MPCAT.offTxt(t.offer)} above ${rs(t.offer.min)}</span><span class="nw">−${rs(t.disc)}</span></div>`:''}
  ${t.wdisc?`<div class="tr d"><span>🎁 Welcome offer (first order)</span><span class="nw">−${rs(t.wdisc)}</span></div>`:''}${t.sdisc?`<div class="tr d"><span>Student discount</span><span class="nw">−${rs(t.sdisc)}</span></div>`:''}${t.cdisc?`<div class="tr d"><span>Coupon ${esc(t.coupon.code)}</span><span class="nw">−${rs(t.cdisc)}</span></div>`:''}
- <div class="tr"><span>GST ${Math.round(MPCAT.GST*100)}%</span><span class="nw">${rs(t.gst)}</span></div>
+ <div class="tr"><span>GST ${gstLbl(t)}</span><span class="nw">${rs(t.gst)}</span></div>
  <div class="tr"><span>Delivery (${esc(MPCAT.ZONE.name)})</span><span class="nw">${rs(t.ship)}</span></div>
  <div class="tr t"><span>Total</span><span class="nw">${rs(t.total)}</span></div>
  ${t.disc?`<div class="note2 g">${IC.tag}<span><b>You're saving ${rs(t.disc)} on this order</b>Offer applied automatically</span></div>`:''}
@@ -1983,7 +1984,7 @@ const renderCheckout=async()=>{
  </div>
  <div><div class="panel totals"><h2>YOUR ORDER</h2><ul class="mini">${cart.map(l=>{const p=MPCAT.product(l.id);return `<li><span>${esc(p.n)} · ${optLabel(p,l.qi,l.fi,l.sz)} × ${l.n}</span><span class="nw">${rs(lineP(l))}</span></li>`}).join('')}</ul>
   <div class="tr"><span>Subtotal</span><b class="nw">${rs(t.sub)}</b></div>${t.disc?`<div class="tr d"><span>Offer discount</span><span class="nw">−${rs(t.disc)}</span></div>`:''}${t.wdisc?`<div class="tr d"><span>🎁 Welcome offer (first order)</span><span class="nw">−${rs(t.wdisc)}</span></div>`:''}${t.sdisc?`<div class="tr d"><span>Student discount</span><span class="nw">−${rs(t.sdisc)}</span></div>`:''}${t.cdisc?`<div class="tr d"><span>Coupon ${esc(t.coupon.code)}</span><span class="nw">−${rs(t.cdisc)}</span></div>`:''}
-  <div class="tr"><span>GST ${Math.round(MPCAT.GST*100)}%</span><span class="nw">${rs(t.gst)}</span></div><div class="tr"><span>${pk?'Pickup':'Delivery'}</span><span class="nw">${pk?'Free':rs(t.ship)}</span></div><div class="tr t"><span>Total</span><span class="nw">${rs(t.total)}</span></div>
+  <div class="tr"><span>GST ${gstLbl(t)}</span><span class="nw">${rs(t.gst)}</span></div><div class="tr"><span>${pk?'Pickup':'Delivery'}</span><span class="nw">${pk?'Free':rs(t.ship)}</span></div><div class="tr t"><span>Total</span><span class="nw">${rs(t.total)}</span></div>
   <p class="etab" style="margin-top:10px">${how==='soon'?'Delivery to this address is coming soon':pk?`Ready for pickup ${dayWord(std)} by ${tm(std)}`:urg?`Urgent: arriving in about ${U.mins} minutes`:`Arriving ${dayWord(eta)} by ${tm(eta)}`}</p>
   <p class="err" id="coErr" role="alert"></p>
   <button class="btn cta cta2" id="placeOrder" ${(a||pk)&&how!=='soon'&&SITE.open!==false&&(codOK||API.payOK())?'':'disabled'}>${IC.lock} ${payMode==='online'?`Pay ${rs(t.total)}`:`Place order · ${rs(t.total)}`}</button>

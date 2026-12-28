@@ -165,12 +165,19 @@ function studentWhy(items, now) { const S = STUDENT, today = ymd(now || Date.now
 const offAmt = (o, sub) => o.pct ? Math.min(Math.round(sub * o.pct / 100), +o.max || Infinity) : +o.off || 0;
 const offTxt = o => o.pct ? `${o.pct}% off` : `₹${o.off} off`;
 const offMax = () => { const pc = OFFERS.filter(o => o.pct); return pc.length ? Math.max(...pc.map(o => o.pct)) + '%' : '₹' + Math.max(0, ...OFFERS.map(o => +o.off || 0)); };
+/* GST rate of one product: its own rate if the admin set one, else the shop rate.
+   Clothes and other made-up textiles: the lower rate up to a sale value per piece (₹2,500), the higher rate above it. */
+function gstOf(p, perPiece) {
+  if (!p || p.gst == null || p.gst === '') return GST;
+  let r = +p.gst; if (p.gstHi != null && p.gstHi !== '' && perPiece > (+p.gstLim || 2500)) r = +p.gstHi;
+  return r / 100;
+}
 function totals(items, opts) {
-  let sub = 0;
+  let sub = 0; const L = [];
   for (const i of items) {
     const p = product(i.id);
     if (!p || !p.q[i.qi]) throw new Error('Unknown product');
-    sub += lineAmt(p, i, opts && opts.biz);
+    const a = lineAmt(p, i, opts && opts.biz); sub += a; L.push({ p, a, n: Math.max(1, +i.n || 1) });
   }
   const stu = !!(opts && opts.student) && !studentWhy(items, opts.now);
   const offer = stu && !STUDENT.withOffer ? null : OFFERS.filter(o => sub >= o.min).sort((a, b) => offAmt(b, sub) - offAmt(a, sub))[0] || null;
@@ -187,8 +194,12 @@ function totals(items, opts) {
   const c = (stu && !STUDENT.withCoupon) || (wdisc && !WELCOME.withCoupon) ? null : opts && opts.coupon, base = sub - disc - sdisc - wdisc;
   let cdisc = 0;
   if (c && sub >= (c.min || 0)) { cdisc = c.type === 'pct' ? Math.round(base * c.value / 100) : Math.round(c.value); if (c.max) cdisc = Math.min(cdisc, c.max); cdisc = Math.max(0, Math.min(cdisc, base)); }
-  const gst = Math.round((base - cdisc) * GST), ship = sub && !(opts && opts.pickup) ? (opts && opts.pin ? shipFee(opts.method, opts.pin, sub) : (opts && opts.method && opts.method !== 'local' ? shipFee(opts.method, '', sub) : (+SHIP.free > 0 && sub >= +SHIP.free ? 0 : DELIVERY))) : 0;
-  return { sub, disc, offer, sdisc, wdisc, welcome: !!wdisc, student: stu, coupon: cdisc ? c : null, cdisc, gst, ship, total: base - cdisc + gst + ship };
+  /* discounts are shared across the lines by value, then each line is taxed at its own rate */
+  const f = sub ? (base - cdisc) / sub : 0, TX = {};
+  for (const l of L) { const v = l.a * f, r = gstOf(l.p, v / l.n), k = String(Math.round(r * 1000) / 10); TX[k] = (TX[k] || 0) + v; }
+  const taxes = Object.keys(TX).map(k => ({ rate: +k, taxable: Math.round(TX[k]), tax: Math.round(TX[k] * +k / 100) })).filter(x => x.taxable > 0).sort((a, b) => a.rate - b.rate);
+  const gst = taxes.reduce((s2, x) => s2 + x.tax, 0), ship = sub && !(opts && opts.pickup) ? (opts && opts.pin ? shipFee(opts.method, opts.pin, sub) : (opts && opts.method && opts.method !== 'local' ? shipFee(opts.method, '', sub) : (+SHIP.free > 0 && sub >= +SHIP.free ? 0 : DELIVERY))) : 0;
+  return { sub, disc, offer, sdisc, wdisc, welcome: !!wdisc, student: stu, coupon: cdisc ? c : null, cdisc, gst, taxes, ship, total: base - cdisc + gst + ship };
 }
 function km(lat1, lng1, lat2, lng2) {
   const R = 6371, r = x => x * Math.PI / 180, dLa = r(lat2 - lat1), dLo = r(lng2 - lng1);
@@ -317,7 +328,8 @@ function billData(o) {
   const paid = o.payStatus === 'paid' ? 'Paid online' : o.payMode === 'cod' ? (o.delivery === 'pickup' ? 'Pay at studio' : 'Cash on delivery') : 'Payment pending';
   /* goods sent to another state: IGST instead of CGST + SGST (our studio is in Gujarat) */
   const igst = o.delivery !== 'pickup' && (a.state ? a.state !== 'Gujarat' : /^\d{6}$/.test(String(a.pin || '')) && !isGuj(a.pin));
-  const taxRows = igst ? [['IGST ' + (GST * 100) + '%', gst]] : [['CGST ' + (GST * 50) + '%', cg], ['SGST ' + (GST * 50) + '%', sg]];
+  const T = Array.isArray(o.taxes) && o.taxes.length ? o.taxes : [{ rate: GST * 100, tax: gst }];
+  const taxRows = igst ? T.map(x => ['IGST ' + x.rate + '%', x.tax]) : T.flatMap(x => { const c2 = Math.floor(x.tax / 2); return [['CGST ' + x.rate / 2 + '%', c2], ['SGST ' + x.rate / 2 + '%', x.tax - c2]]; });
   const shipLabel = o.delivery === 'pickup' ? 'Delivery (pickup)' : 'Delivery' + (o.shipName ? ' · ' + o.shipName : ' charges');
   return { items, sub, disc, sdisc, wdisc, cdisc, code: o.couponCode || '', gst, ship, total, cg, sg, d, dt, addr, paid, igst, taxRows, shipLabel };
 }
@@ -477,7 +489,7 @@ const V = {
   }
 };
 
-const CAT = { offAmt, offTxt, offMax, bizRate, sqPrice, sqCheck, sqText, sqSize, sqOf, lineAmt, STATES, CITIES, stateOfPin, cityOf, homeMethods, shipFee, isGuj, AREAS, areaOfPin, areaFee, areaNames, FRAMES, SITE, CONTENT, SHIP, PAY, BILL, STUDENT, WELCOME, studentWhy, studentItem, CATS, hr, V, LIM, FILE_EXT, BRAND, INV_CSS, THERM_CSS, thermal, invoice, words, PR, FIN, P, DELIVERY, GST, OFFERS, ZONE, HOURS, STUDIO, URGENT, unit, product, totals, inZone, studioKm, urgentWhy, eta, STEPS };
+const CAT = { gstOf, offAmt, offTxt, offMax, bizRate, sqPrice, sqCheck, sqText, sqSize, sqOf, lineAmt, STATES, CITIES, stateOfPin, cityOf, homeMethods, shipFee, isGuj, AREAS, areaOfPin, areaFee, areaNames, FRAMES, SITE, CONTENT, SHIP, PAY, BILL, STUDENT, WELCOME, studentWhy, studentItem, CATS, hr, V, LIM, FILE_EXT, BRAND, INV_CSS, THERM_CSS, thermal, invoice, words, PR, FIN, P, DELIVERY, GST, OFFERS, ZONE, HOURS, STUDIO, URGENT, unit, product, totals, inZone, studioKm, urgentWhy, eta, STEPS };
 /* live settings from the admin panel: the server calls this, and the website gets them from /conf.js */
 CAT.configure = c => {
   if (!c || typeof c !== 'object') return;

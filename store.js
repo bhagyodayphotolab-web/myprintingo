@@ -3,6 +3,9 @@
 // getConfig() builds what the website needs; it is applied to catalog.js on the server and sent to the browser as /conf.js.
 /* usual HSN headings for each product (filled only where empty; the owner's CA should confirm them) */
 const HSN_DEF = {'pp': '4911', 'exam': '4911', 'visa': '4911', 'shr': '4911', 'prt': '4911', 'flex': '4911', 'standee': '7616', 'ts': '6109', 'tee-couple': '6109', 'tee-polo': '6105', 'cap': '6505', 'mug': '6912', 'mug-colour': '6912', 'mug-black': '6912', 'mug-silver': '6912', 'mug-golden': '6912', 'mug-magic': '6912', 'mug-heart': '6912', 'mug-couple': '6912', 'mug-tea': '6912', 'mug-plastic': '3924', 'mug-wood': '4419', 'bottle-sipper': '3924', 'bottle-sport': '7615', 'bottle-smart': '7323', 'pillow-rose-heart': '9404', 'pillow-rose-sq': '9404', 'pillow-fur-heart': '9404', 'pillow-fur-sq': '9404', 'pillow-print': '9404', 'magic-pillow': '9404', 'pillow-big': '9404', 'bedsheet': '6302', 'curtain': '6303', 'frame': '4414', 'cframe': '4414', 'acrylic': '3926', 'tile-print': '6907', 'glass-print': '7013', 'ac-year': '3926', 'ac-family': '3926', 'ac-couple': '3926', 'ac-heart': '3926', 'ac-wedding': '3926', 'ac-sibling': '3926', 'ac-cutout': '3926', 'ac-baby': '3926', 'ac-heartphoto': '3926', 'ac-record': '3926', 'ac-stand': '3926', 'wood-log': '4420', 'wood-carving': '4420', 'clock-glass': '9105', 'clock-multi': '9105', 'clock-family': '9105', 'cal-wall': '4910', 'cal-desk': '4910', 'cal-wood': '4910', 'compass': '9017', 'lunchbox': '3924', 'pad': '3926', 'piggy-bank': '3926', 'keychain-poly': '3926', 'keychain-wood': '4420', 'keychain-engrave': '4420', 'mobile-cover': '3926', 'wallet': '4202', 'mousepad': '4016', 'pendrive': '8523', 'choco-wrap': '1806', 'badge': '8310', 'idcard': '3926', 'pen-engrave': '9608', 'nameplate': '3926', 'canopy': '6306', 'bag': '4202'};
+/* GST rates after 22 Sep 2025 (GST 2.0, Notification 9/2025-CT(Rate)), checked online on 28 Dec 2026; the CA should confirm.
+   Products not listed: 18%. Clothes and made-up textiles: 5% up to ₹2,500 a piece, 18% above. */
+const GST5 = ['mug', 'mug-colour', 'mug-black', 'mug-silver', 'mug-golden', 'mug-magic', 'mug-heart', 'mug-couple', 'mug-tea', 'mug-wood', 'bottle-sport', 'bottle-smart', 'frame', 'cframe', 'wood-log', 'wood-carving', 'keychain-wood', 'keychain-engrave', 'compass', 'choco-wrap'], GSTTEX = ['ts', 'tee-couple', 'tee-polo', 'cap', 'bedsheet', 'curtain', 'canopy'];
 const crypto = require('crypto');
 
 const ABOUT = {
@@ -248,6 +251,13 @@ module.exports = function makeStore(db, CAT) {
       for (const r of db.prepare('SELECT slug, data FROM pages').all()) { const v = r.data.replace(OLD, NEWA.replace(/&/g, '\\u0026')); if (v !== r.data) db.prepare('UPDATE pages SET data=? WHERE slug=?').run(v, r.slug); }
       setS('seed_gst_addr', 1);
     }
+    /* one time (28 Dec 2026): a GST rate for every product, from the GST 2.0 rate schedule (only where none is set) */
+    if (!getS('seed_gst_rates', null)) {
+      for (const r of db.prepare('SELECT id, data FROM products').all()) { const d = J(r.data, {}); if (d.gst != null && d.gst !== '') continue;
+        if (GSTTEX.includes(r.id)) Object.assign(d, { gst: 5, gstHi: 18, gstLim: 2500 }); else d.gst = GST5.includes(r.id) ? 5 : 18;
+        db.prepare('UPDATE products SET data=? WHERE id=?').run(JSON.stringify(d), r.id); }
+      setS('seed_gst_rates', 1);
+    }
     /* one time: two HSN codes corrected after checking online (only if they still hold the earlier default) */
     if (!getS('seed_hsn_fix1', null)) {
       for (const [id, was, now] of [['standee', '4911', '7616'], ['glass-print', '7020', '7013']]) { const r = db.prepare('SELECT data FROM products WHERE id=?').get(id); if (!r) continue; const d = J(r.data, {}); if (d.hsn === was) { d.hsn = now; db.prepare('UPDATE products SET data=? WHERE id=?').run(JSON.stringify(d), id); } }
@@ -298,7 +308,7 @@ module.exports = function makeStore(db, CAT) {
     const P = db.prepare('SELECT * FROM products WHERE active=1 AND deleted=0 ORDER BY sort, id').all().map(productOut)
       .filter(p => top.some(c => c.name === p.cat))
       .map(p => {
-        const o = { id: p.id, n: p.n, cat: p.cat, sub: p.sub || '', d: p.d, ic: p.ic || 'photo', bg: p.bg || '#e7e8ec', u: p.u || 'pcs', tag: p.tag || '', about: p.about || [], images: p.images || [], oimg: Array.isArray(p.oimg) && Array.isArray(p.images) ? p.oimg.map(x => Number.isInteger(x) && x >= 0 && x < p.images.length ? x : null) : undefined, brand: p.brand || '', featured: !!p.featured, popular: !!p.popular, qsLabel: p.qsLabel || '', blurb: p.blurb || '', fast: !!p.fast, urgent: !!p.urgent, hsn: p.hsn || '', days: p.days > 1 ? p.days : 1 };
+        const o = { id: p.id, n: p.n, cat: p.cat, sub: p.sub || '', d: p.d, ic: p.ic || 'photo', bg: p.bg || '#e7e8ec', u: p.u || 'pcs', tag: p.tag || '', about: p.about || [], images: p.images || [], oimg: Array.isArray(p.oimg) && Array.isArray(p.images) ? p.oimg.map(x => Number.isInteger(x) && x >= 0 && x < p.images.length ? x : null) : undefined, brand: p.brand || '', featured: !!p.featured, popular: !!p.popular, qsLabel: p.qsLabel || '', blurb: p.blurb || '', fast: !!p.fast, urgent: !!p.urgent, hsn: p.hsn || '', gst: p.gst != null && p.gst !== '' ? +p.gst : undefined, gstHi: p.gstHi != null && p.gstHi !== '' ? +p.gstHi : undefined, gstLim: p.gstHi != null && p.gstHi !== '' ? (+p.gstLim || 2500) : undefined, days: p.days > 1 ? p.days : 1 };
         if (p.sqft) { o.sqft = true; o.sq = Object.assign({}, CAT.sqOf({ sq: p.sq })); }
         if (p.vis === 'groups') { o.vis = 'groups'; o.groups = p.groups || []; }
         if (p.fin) { o.fin = true; o.q = Object.keys(PR).map(s => [s, PR[s][0]]); } else o.q = p.q;
