@@ -1,6 +1,8 @@
 // Store data managed from the admin panel: products, categories, masters, coupons, pages and settings.
 // On first run everything is filled from the current website data, so nothing changes until the owner edits it.
 // getConfig() builds what the website needs; it is applied to catalog.js on the server and sent to the browser as /conf.js.
+/* usual HSN headings for each product (filled only where empty; the owner's CA should confirm them) */
+const HSN_DEF = {'pp': '4911', 'exam': '4911', 'visa': '4911', 'shr': '4911', 'prt': '4911', 'flex': '4911', 'standee': '4911', 'ts': '6109', 'tee-couple': '6109', 'tee-polo': '6105', 'cap': '6505', 'mug': '6912', 'mug-colour': '6912', 'mug-black': '6912', 'mug-silver': '6912', 'mug-golden': '6912', 'mug-magic': '6912', 'mug-heart': '6912', 'mug-couple': '6912', 'mug-tea': '6912', 'mug-plastic': '3924', 'mug-wood': '4419', 'bottle-sipper': '3924', 'bottle-sport': '7615', 'bottle-smart': '7323', 'pillow-rose-heart': '9404', 'pillow-rose-sq': '9404', 'pillow-fur-heart': '9404', 'pillow-fur-sq': '9404', 'pillow-print': '9404', 'magic-pillow': '9404', 'pillow-big': '9404', 'bedsheet': '6302', 'curtain': '6303', 'frame': '4414', 'cframe': '4414', 'acrylic': '3926', 'tile-print': '6907', 'glass-print': '7020', 'ac-year': '3926', 'ac-family': '3926', 'ac-couple': '3926', 'ac-heart': '3926', 'ac-wedding': '3926', 'ac-sibling': '3926', 'ac-cutout': '3926', 'ac-baby': '3926', 'ac-heartphoto': '3926', 'ac-record': '3926', 'ac-stand': '3926', 'wood-log': '4420', 'wood-carving': '4420', 'clock-glass': '9105', 'clock-multi': '9105', 'clock-family': '9105', 'cal-wall': '4910', 'cal-desk': '4910', 'cal-wood': '4910', 'compass': '9017', 'lunchbox': '3924', 'pad': '3926', 'piggy-bank': '3926', 'keychain-poly': '3926', 'keychain-wood': '4420', 'keychain-engrave': '4420', 'mobile-cover': '3926', 'wallet': '4202', 'mousepad': '4016', 'pendrive': '8523', 'choco-wrap': '1806', 'badge': '8310', 'idcard': '3926', 'pen-engrave': '9608', 'nameplate': '3926', 'canopy': '6306', 'bag': '4202'};
 const crypto = require('crypto');
 
 const ABOUT = {
@@ -208,7 +210,7 @@ module.exports = function makeStore(db, CAT) {
       up('site', { owner: 'Devaiya Mahadevbhai B', legal: 'ADRITI ENTERPRISE', by: 'A Brand operated by ADRITI ENTERPRISE', gstin: '24AXNPD5485C2ZI', grievanceName: 'Mohit Patel', grievanceEmail: 'myprintingo229@gmail.com' });
       up('contact', { phone: '+91 96874 24555', whatsapp: '919687424555', email: 'myprintingo229@gmail.com', address: ADDR + ', Gujarat', hoursText: 'Mon to Sat, 9:30 am to 8 pm · Sunday closed' });
       up('social', { instagram: 'https://www.instagram.com/my_printingo/', facebook: 'https://www.facebook.com/profile.php?id=61597904576931' });
-      up('shipping', { fee: 20, pickup: true, urgent: true, urgentKm: 3, urgentMins: 30, studioAddress: ADDR, open: 10, close: 19 });
+      up('shipping', { fee: 20, pickup: true, urgent: true, urgentKm: 3, urgentMins: 30, studioAddress: ADDR, open: 9.5, close: 20 });
       const m = getS('methods', {});
       up('methods', { free: 399, courierOn: true, feeGuj: 79, feeOther: 199, courierFree: 999, dGuj: 5, dOther: 8, courierCos: ['Anjali Courier'].concat((m.courierCos || []).filter(x => !/^anjali/i.test(x))) });
       up('invoice', { signatory: 'Adriti Enterprise', footer: 'Thank you for ordering from us.', customerBill: 'thermal' });
@@ -235,6 +237,12 @@ module.exports = function makeStore(db, CAT) {
       const NEW = { 'img/frame-set.jpg': 'img/slide-frame-set.jpg', 'img/acrylic.jpg': 'img/slide-acrylic.jpg', 'img/frame-wall.jpg': 'img/slide-frame-wall.jpg', 'img/frame-desk.jpg': 'img/slide-frame-desk.jpg' };
       for (const r of db.prepare("SELECT id, data FROM masters WHERE type='slide'").all()) { const d = J(r.data, {}); if (NEW[d.src]) { d.src = NEW[d.src]; db.prepare('UPDATE masters SET data=? WHERE id=?').run(JSON.stringify(d), r.id); } }
       setS('seed_slides_wide', 1);
+    }
+    /* one time (28 Dec 2026): HSN codes for products that have none, and shop hours that match the website text */
+    if (!getS('seed_hsn_hours', null)) {
+      for (const r of db.prepare('SELECT id, data FROM products').all()) { const d = J(r.data, {}); if (!d.hsn && HSN_DEF[r.id]) { d.hsn = HSN_DEF[r.id]; db.prepare('UPDATE products SET data=? WHERE id=?').run(JSON.stringify(d), r.id); } }
+      const sh = getS('shipping', null); if (sh && +sh.open === 10 && +sh.close === 19) setS('shipping', Object.assign({}, sh, { open: 9.5, close: 20 }));
+      setS('seed_hsn_hours', 1);
     }
     /* one time: the rest, chosen for the owner on 21 Dec 2026 (he asked us to decide) */
     if (!getS('seed_details2', null)) {
