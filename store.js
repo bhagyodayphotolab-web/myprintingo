@@ -206,7 +206,7 @@ module.exports = function makeStore(db, CAT) {
     /* one time: the shop's own details (sent by the owner on 21 Dec 2026) replace the sample values */
     if (!getS('seed_details1', null)) {
       const up = (k, v) => setS(k, Object.assign({}, getS(k, {}), v));
-      const ADDR = "Brahmand Chambers, below Sanjivani Hospital, opp. M.P. Shah Arts & Science College, Main Road, Surendranagar 363001";
+      const ADDR = "Shop No. 14 & 15, Ground Floor, Brahmanand Chamber Vibhag 2, below Sanjivani Hospital, M.P. Shah Arts & Science College Road, Surendranagar 363002";
       up('site', { owner: 'Devaiya Mahadevbhai B', legal: 'ADRITI ENTERPRISE', by: 'A Brand operated by ADRITI ENTERPRISE', gstin: '24AXNPD5485C2ZI', grievanceName: 'Mohit Patel', grievanceEmail: 'myprintingo229@gmail.com' });
       up('contact', { phone: '+91 96874 24555', whatsapp: '919687424555', email: 'myprintingo229@gmail.com', address: ADDR + ', Gujarat', hoursText: 'Mon to Sat, 9:30 am to 8 pm · Sunday closed' });
       up('social', { instagram: 'https://www.instagram.com/my_printingo/', facebook: 'https://www.facebook.com/profile.php?id=61597904576931' });
@@ -237,6 +237,16 @@ module.exports = function makeStore(db, CAT) {
       const NEW = { 'img/frame-set.jpg': 'img/slide-frame-set.jpg', 'img/acrylic.jpg': 'img/slide-acrylic.jpg', 'img/frame-wall.jpg': 'img/slide-frame-wall.jpg', 'img/frame-desk.jpg': 'img/slide-frame-desk.jpg' };
       for (const r of db.prepare("SELECT id, data FROM masters WHERE type='slide'").all()) { const d = J(r.data, {}); if (NEW[d.src]) { d.src = NEW[d.src]; db.prepare('UPDATE masters SET data=? WHERE id=?').run(JSON.stringify(d), r.id); } }
       setS('seed_slides_wide', 1);
+    }
+    /* one time (28 Dec 2026): the shop address exactly as on the GST certificate (REG-06), wherever the old text is still used */
+    if (!getS('seed_gst_addr', null)) {
+      const NEWA = 'Shop No. 14 & 15, Ground Floor, Brahmanand Chamber Vibhag 2, below Sanjivani Hospital, M.P. Shah Arts & Science College Road, Surendranagar 363002';
+      const OLD = /Brahmand Chambers?,?\s*(below Sanjivani Hospital,\s*)?opp\.?\s*M\.?P\.? Shah Arts (&|and)? ?Science College,\s*Main Road,\s*Surendranagar,?\s*363001/gi;
+      const fixs = t => typeof t === 'string' ? t.replace(OLD, NEWA) : t;
+      const ct = getS('contact', null); if (ct && OLD.test(ct.address || '')) { OLD.lastIndex = 0; setS('contact', Object.assign({}, ct, { address: fixs(ct.address) })); } OLD.lastIndex = 0;
+      const sh = getS('shipping', null); if (sh && OLD.test(sh.studioAddress || '')) { OLD.lastIndex = 0; setS('shipping', Object.assign({}, sh, { studioAddress: fixs(sh.studioAddress) })); } OLD.lastIndex = 0;
+      for (const r of db.prepare('SELECT slug, data FROM pages').all()) { const v = r.data.replace(OLD, NEWA.replace(/&/g, '\\u0026')); if (v !== r.data) db.prepare('UPDATE pages SET data=? WHERE slug=?').run(v, r.slug); }
+      setS('seed_gst_addr', 1);
     }
     /* one time (28 Dec 2026): HSN codes for products that have none, and shop hours that match the website text */
     if (!getS('seed_hsn_hours', null)) {
