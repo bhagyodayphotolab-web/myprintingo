@@ -312,6 +312,11 @@ module.exports = function riders(app, X) {
   };
 
   /* ---------- admin ---------- */
+  /* Digital Asset Links: lets the Play Store rider app (a Trusted Web Activity) open this site full screen */
+  app.get('/.well-known/assetlinks.json', (req, res) => {
+    const c = cfg(), fp = String(c.androidSha || '').split('\n').filter(Boolean);
+    res.set('Cache-Control', 'public, max-age=300').json(c.androidPkg && fp.length ? [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: c.androidPkg, sha256_cert_fingerprints: fp } }] : []);
+  });
   function admin(R, A) {
     const { need, H, log, UserError, now } = A;
     const clean = b => {
@@ -343,6 +348,8 @@ module.exports = function riders(app, X) {
         cashLimit: n('cashLimit', 0, 100000, 'Cash limit can be 0 to ₹1,00,000.'),
         payBase: n('payBase', 0, 5000, 'Pay per delivery can be ₹0 to ₹5,000.'), payFreeKm: n('payFreeKm', 0, 100, 'Kilometres can be 0 to 100.'), payKm: n('payKm', 0, 500, 'Pay per km can be ₹0 to ₹500.'), payUrgent: n('payUrgent', 0, 5000, 'Urgent extra can be ₹0 to ₹5,000.'),
         track: yes('track'), speedKmh: n('speedKmh', 5, 80, 'Speed can be 5 to 80 km per hour.'), locSecs: n('locSecs', 5, 120, 'Location can be sent every 5 to 120 seconds.'),
+        androidPkg: (() => { const x = String(b.androidPkg === undefined ? (c.androidPkg || '') : b.androidPkg || '').trim(); if (x && !/^[a-zA-Z][\w]*(\.[a-zA-Z][\w]*)+$/.test(x)) throw new UserError('Package name looks like com.myprintingo.rider.', 'androidPkg'); return x.slice(0, 100); })(),
+        androidSha: (() => { const L = String(b.androidSha === undefined ? (c.androidSha || '') : b.androidSha || '').split(/[\s,]+/).map(x => x.trim().toUpperCase()).filter(Boolean); for (const x of L) if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x)) throw new UserError('Each fingerprint is 32 pairs like AB:CD:… (copy it from Play Console › App signing).', 'androidSha'); return [...new Set(L)].slice(0, 4).join('\n'); })(),
         photo: ['off', 'optional', 'required'].includes(b.photo) ? b.photo : c.photo, upi, signup: yes('signup'), upiName: V.squash(b.upiName === undefined ? c.upiName : b.upiName).slice(0, 40) || 'MYPRINTINGO'
       };
       store.setS('riderApp', v); log(req, 'orders', 'edit', 'rider-settings', 'Changed delivery app settings'); res.json({ ok: true, settings: v });

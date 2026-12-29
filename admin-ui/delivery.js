@@ -101,7 +101,10 @@ route('/riders/settings', 'orders.view', async v => {
     ['At the door', 'What the rider must do to finish a delivery. The 4-digit customer code is always needed.', [
       { k: 'photo', label: 'Photo of the parcel at the door', type: 'select', opts: [['optional', 'Optional'], ['required', 'Required'], ['off', 'Off']] },
       { k: 'upi', label: 'Shop UPI id for payment at the door', ph: 'myprintingo@okaxis', maxl: 100, hint: 'The rider shows a QR code with the amount. The money goes straight to the shop. Leave empty for cash only.' },
-      { k: 'upiName', label: 'Name on UPI', maxl: 40 }]]];
+      { k: 'upiName', label: 'Name on UPI', maxl: 40 }]],
+    ['Play Store app', 'Links the rider app on Google Play to this website, so it opens full screen without a browser bar. Copy both from Play Console › Setup › App signing.', [
+      { k: 'androidPkg', label: 'Package name', ph: 'com.myprintingo.rider', maxl: 100 },
+      { k: 'androidSha', label: 'SHA-256 certificate fingerprint(s)', type: 'textarea', ph: 'AB:CD:12:…', maxl: 600, full: true, hint: 'One per line: the app signing key and, if you have it, the upload key. Shown at /.well-known/assetlinks.json.' }]]];
   const ALL = G.flatMap(x => x[2]).map(f => Object.assign({}, f, { dis: !cM }));
   const pay = (km, u) => Math.round(+S.payBase + Math.max(0, km - +S.payFreeKm) * +S.payKm + (u ? +S.payUrgent : 0));
   v.innerHTML = frame([['Sales'], ['Delivery riders', '#/riders'], ['Delivery app settings']], 'Delivery app settings', 'Settings for the rider app and live tracking.', cM ? '<button class="b p" id="dsSave">Save</button>' : '') + dTabs('#/riders/settings') + `
