@@ -69,7 +69,7 @@ module.exports = function google(app, X) {
         if (u.blocked) throw new UserError(blockedMsg(), 'mobile', 403, 'BLOCKED');
         if (u.google_sub) throw new UserError('This mobile number is already connected to another Google account. Please sign in with your mobile number.', 'mobile', 409, 'GOOGLE_OTHER');
         if (b.code != null && String(b.code).trim()) { check(V.otp(b.code), 'code'); const m = checkOtp(mobile, 'login', b.code); if (m) throw new UserError(m, 'code'); }
-        else if (b.password != null && String(b.password)) { if (!bcrypt.compareSync(String(b.password), u.hash)) throw new UserError('The password is not correct. Please try again, or use the SMS code.', 'password', 401, 'BAD_PASSWORD'); }
+        else if (b.password != null && String(b.password)) { if (!(X.pwOk ? X.pwOk(b.password, u.hash) : bcrypt.compareSync(String(b.password), u.hash))) throw new UserError('The password is not correct. Please try again, or use the SMS code.', 'password', 401, 'BAD_PASSWORD'); }
         else return res.json({ need: 'prove', ticket: b.ticket, name: u.name, otp: otpOn() });
         db.prepare('UPDATE users SET google_sub=?, google_email=?, email=COALESCE(email, ?), last_login=? WHERE mobile=?').run(g.sub, g.email, g.email || null, Date.now(), mobile);
         pending.delete(String(b.ticket)); return res.json({ token: startSession(mobile), user: userOut(Object.assign({}, u, { email: u.email || g.email })), joined: true });
@@ -80,7 +80,7 @@ module.exports = function google(app, X) {
       if (otpOn() && (b.code == null || !String(b.code).trim())) return res.json({ need: 'code', ticket: b.ticket, otp: true });
       if (otpOn()) { check(V.otp(b.code), 'code'); const m = checkOtp(mobile, 'signup', b.code); if (m) throw new UserError(m, 'code'); verified = 1; }
       /* no password: the customer signs in with Google (or sets a password later with "Forgot password?") */
-      db.prepare('INSERT INTO users (mobile, name, hash, created, email, verified, google_sub, google_email, last_login, adult) VALUES (?,?,?,?,?,?,?,?,?,?)').run(mobile, name, bcrypt.hashSync(newToken(), 10), Date.now(), g.email || null, verified, g.sub, g.email, Date.now(), adult.at);
+      db.prepare('INSERT INTO users (mobile, name, hash, created, email, verified, google_sub, google_email, last_login, adult) VALUES (?,?,?,?,?,?,?,?,?,?)').run(mobile, name, (X.NOPW ? X.NOPW() : bcrypt.hashSync(newToken(), 10)), Date.now(), g.email || null, verified, g.sub, g.email, Date.now(), adult.at);
       if (X.BDAY) X.BDAY.saveSignup(mobile, adult);
       pending.delete(String(b.ticket)); res.json({ token: startSession(mobile), user: { name, mobile, email: g.email }, created: true });
     } catch (e) { send(res, e); }

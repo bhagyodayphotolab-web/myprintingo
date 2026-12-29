@@ -442,7 +442,7 @@ module.exports = function mountAdmin(app, X) {
     const b = B(req), mobile = V.mobileOf(b.mobile); if (!mobile) throw new UserError('Please type a 10 digit mobile number.', 'mobile');
     if (db.prepare('SELECT 1 FROM biz WHERE mobile=?').get(mobile)) throw new UserError('This mobile number already has a business account.', 'mobile', 409);
     const d = bizClean(b), grp = b.grp ? parseInt(b.grp, 10) : null; if (grp && !db.prepare("SELECT 1 FROM masters WHERE type='pricegroup' AND id=?").get(grp)) throw new UserError('Please choose a price group.', 'grp');
-    if (!db.prepare('SELECT 1 FROM users WHERE mobile=?').get(mobile)) db.prepare('INSERT INTO users (mobile, name, hash, created) VALUES (?,?,?,?)').run(mobile, d.contact, bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10), Date.now());
+    if (!db.prepare('SELECT 1 FROM users WHERE mobile=?').get(mobile)) db.prepare('INSERT INTO users (mobile, name, hash, created) VALUES (?,?,?,?)').run(mobile, d.contact, '!nopw:' + crypto.randomBytes(12).toString('hex'), Date.now());
     db.prepare("INSERT INTO biz (mobile, data, status, grp, created, updated) VALUES (?,?, 'active', ?, ?, ?)").run(mobile, JSON.stringify(d), grp, Date.now(), Date.now());
     log(req, 'customers', 'business', mobile, `Business account made: ${d.org}`); res.json({ ok: true, mobile });
   }));

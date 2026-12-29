@@ -87,6 +87,10 @@ const PENDING_NOW = () => Math.min(168, Math.max(1, +cfg('payment').pendingHours
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+/* gzip pages, scripts and data: the home page goes from about 470 KB to about 110 KB (photos are already compressed) */
+app.use(require('compression')({ threshold: 1024, filter: (req, res) => !/^image\/|^video\//.test(String(res.getHeader('Content-Type') || '')) && require('compression').filter(req, res) }));
+let CONFC = null; /* cached website settings, see /conf.js; any change clears it */
+app.use((req, res, next) => { if (req.method !== 'GET' && req.method !== 'HEAD') res.on('finish', () => { CONFC = null; }); next(); });
 /* security headers (DPDP Rule 6: reasonable security safeguards) */
 app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=(self "https://checkout.razorpay.com" "https://api.razorpay.com")' });
@@ -107,13 +111,20 @@ class UserError extends Error { constructor(msg, field, status, code) { super(ms
 const bad = (res, status, error, field, code) => res.status(status).json(Object.assign({ error }, field ? { field } : {}, code ? { code } : {}));
 const check = (msg, field) => { if (msg) throw new UserError(msg, field); };
 const send = (res, e) => e instanceof UserError ? bad(res, e.status, e.message, e.field, e.code) : (console.error(e), bad(res, 500, 'Our server could not finish this. Please try again in a minute.', null, 'SERVER'));
-/* simple per-IP limiter for sign up, login, OTP and quote forms */
+/* simple per-IP limiter for sign up, login, OTP and quote forms. The numbers are generous on purpose: in India many phones
+   share one public address (mobile networks, college or office Wi-Fi). Each mobile number has its own tighter limits. */
 const hits = new Map();
 const limit = (name, max, mins) => (req, res, next) => {
   const k = name + '|' + req.ip, now = Date.now(), r = (hits.get(k) || []).filter(t => now - t < mins * 60e3);
   if (r.length >= max) return bad(res, 429, `Too many tries from this device. Please wait ${mins} minutes and try again.`, null, 'RATE');
-  r.push(now); hits.set(k, r); if (hits.size > 5000) hits.clear(); next();
+  r.push(now); hits.set(k, r);
+  if (hits.size > 20000) for (const [k2, v] of hits) { if (!v.length || now - v[v.length - 1] > 3600e3) hits.delete(k2); } /* drop old entries only, never everyone's */
+  next();
 };
+/* accounts made with a code or Google have no password: a marker that never matches, made without the slow bcrypt work
+   (hashing a throw-away password for every new account held the whole site up when many people signed up at once) */
+const NOPW = () => '!nopw:' + crypto.randomBytes(12).toString('hex');
+const pwOk = (pw, hash) => typeof hash === 'string' && hash.startsWith('$2') && bcrypt.compareSync(String(pw || ''), hash);
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
 function startSession(mobile) {
@@ -247,8 +258,16 @@ const body = req => (req.body && typeof req.body === 'object' && !Array.isArray(
 // ---------- account ----------
 app.get('/api/ping', (req, res) => { const c = store.getConfig(); res.json({ ok: true, app: 'myprinting', pay: c.PAY.online, cod: c.PAY.cod, studio: c.PAY.studio, open: c.SITE.open, otp: OTP_ON(), otpVia: OTP_VIA(), google: (() => { const g = store.getS('login', {}); return g.google && /^[0-9]{6,20}-[a-z0-9]{10,64}\.apps\.googleusercontent\.com$/.test(g.googleId || '') ? g.googleId : ''; })() }); });
 /* live settings for the website (no secrets): products, prices, delivery, contact, banners, pages */
-app.get('/conf.js', (req, res) => { res.set('Cache-Control', 'no-cache').type('application/javascript').send('window.MPCONF=' + JSON.stringify(store.publicConfig()).replace(/</g, '\\u003c') + ';'); });
-app.post('/api/coupon', limit('coupon', 60, 15), (req, res) => {
+/* the website's settings: built once and kept (with a gzipped copy) until anything is changed. Any change
+   (admin save, order, stock, sign up) clears it, and it is rebuilt at least every 30 seconds (shop open/closed by the clock). */
+app.get('/conf.js', (req, res) => {
+  if (!CONFC || Date.now() - CONFC.t > 30e3) { const b = Buffer.from('window.MPCONF=' + JSON.stringify(store.publicConfig()).replace(/</g, '\\u003c') + ';'); CONFC = { t: Date.now(), b, gz: require('zlib').gzipSync(b), tag: 'W/"c' + require('crypto').createHash('sha1').update(b).digest('hex').slice(0, 16) + '"' }; }
+  res.set({ 'Cache-Control': 'no-cache', 'ETag': CONFC.tag, 'Vary': 'Accept-Encoding' }).type('application/javascript');
+  if (req.get('if-none-match') === CONFC.tag) return res.status(304).end();
+  if (/\bgzip\b/.test(req.get('accept-encoding') || '')) { res.set('Content-Encoding', 'gzip'); return res.end(CONFC.gz); }
+  res.end(CONFC.b);
+});
+app.post('/api/coupon', limit('coupon', 600, 15), (req, res) => {
   const b = body(req), t = req.get('authorization') ? (db.prepare('SELECT mobile FROM sessions WHERE token=?').get((req.get('authorization') || '').replace(/^Bearer\s+/i, '')) || {}).mobile : null;
   const sub = Number.isFinite(+b.sub) ? +b.sub : null, r = store.couponFor(b.code, sub, t);
   if (r.error) return bad(res, 400, r.error, 'coupon', 'COUPON');
@@ -289,7 +308,7 @@ async function sendSms(mobile, code) {
   try { await sendWaCode(mobile, code); return 'whatsapp'; }
   catch (e) { if (via !== 'wa_sms') throw e; console.error('OTP', e.message, '- sending by SMS'); await sendSmsCode(mobile, code); return 'sms'; }
 }
-app.post('/api/otp/send', limit('otp', 40, 60), async (req, res) => {
+app.post('/api/otp/send', limit('otp', 300, 60), async (req, res) => {
   try {
     const b = body(req), mobile = V.mobileOf(b.mobile), purpose = ['reset', 'signup', 'rider', 'riderlogin'].includes(b.purpose) ? b.purpose : 'login';
     if (!OTP_ON()) throw new UserError('Sign in with a code is not available right now. Please use your password.', null, 400, 'NO_OTP');
@@ -321,7 +340,7 @@ function checkOtp(mobile, purpose, code, keep) {
 }
 /* DPDP Act: accounts are for adults (18+). A child's order is placed by a parent or guardian from their own account. */
 const adultOk = b => BDAY.adultFrom(b);
-app.post('/api/otp/login', limit('auth', 60, 15), (req, res) => {
+app.post('/api/otp/login', limit('auth', 600, 15), (req, res) => {
   try {
     const b = body(req), mobile = V.mobileOf(b.mobile);
     check(V.mobile(b.mobile), 'mobile'); check(V.otp(b.code), 'code');
@@ -330,12 +349,12 @@ app.post('/api/otp/login', limit('auth', 60, 15), (req, res) => {
     if (!u && !V.squash(b.name)) { const e0 = checkOtp(mobile, 'login', b.code, true); if (e0) throw new UserError(e0, 'code'); return res.json({ needName: true }); }
     let adult = null; if (!u) { check(V.name(b.name), 'name'); adult = adultOk(b); }
     const err = checkOtp(mobile, 'login', b.code); if (err) throw new UserError(err, 'code');
-    if (!u) db.prepare('INSERT INTO users (mobile, name, hash, created, adult) VALUES (?,?,?,?,?)').run(mobile, V.squash(b.name), bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10), Date.now(), adult.at);
+    if (!u) db.prepare('INSERT INTO users (mobile, name, hash, created, adult) VALUES (?,?,?,?,?)').run(mobile, V.squash(b.name), NOPW(), Date.now(), adult.at);
     if (!u) BDAY.saveSignup(mobile, adult);
     res.json({ token: startSession(mobile), user: { name: u ? u.name : V.squash(b.name), mobile } });
   } catch (e) { send(res, e); }
 });
-app.post('/api/otp/reset', limit('auth', 60, 15), (req, res) => {
+app.post('/api/otp/reset', limit('auth', 600, 15), (req, res) => {
   try {
     const b = body(req), mobile = V.mobileOf(b.mobile);
     check(V.mobile(b.mobile), 'mobile'); check(V.otp(b.code), 'code'); check(V.password(b.password, mobile), 'password');
@@ -349,7 +368,7 @@ app.post('/api/otp/reset', limit('auth', 60, 15), (req, res) => {
   } catch (e) { send(res, e); }
 });
 
-app.post('/api/signup', limit('signup', 40, 60), (req, res) => {
+app.post('/api/signup', limit('signup', 300, 60), (req, res) => {
   try {
     const b = body(req), mobile = V.mobileOf(b.mobile);
     check(V.name(b.name), 'name'); check(V.mobile(b.mobile), 'mobile'); check(V.password(b.password, mobile), 'password');
@@ -364,7 +383,7 @@ app.post('/api/signup', limit('signup', 40, 60), (req, res) => {
     res.json({ token: startSession(mobile), user: { name: V.squash(b.name), mobile, email } });
   } catch (e) { send(res, e); }
 });
-app.post('/api/login', limit('auth', 60, 15), (req, res) => {
+app.post('/api/login', limit('auth', 600, 15), (req, res) => {
   try {
     const b = body(req), mobile = V.mobileOf(b.mobile);
     check(V.mobile(b.mobile), 'mobile'); check(V.loginPassword(b.password), 'password');
@@ -372,7 +391,7 @@ app.post('/api/login', limit('auth', 60, 15), (req, res) => {
     const u = db.prepare('SELECT * FROM users WHERE mobile=?').get(mobile);
     if (!u) throw new UserError('There is no account with this mobile number. Please check it, or create an account.', 'mobile', 401, 'NO_USER');
     if (u && u.blocked) throw new UserError(`Your account is on hold. Please call us on ${cfg('contact').phone || 'our shop number'}.`, 'mobile', 403, 'BLOCKED');
-    if (!bcrypt.compareSync(String(b.password), u.hash)) { failed(mobile); throw new UserError('The password is not correct. Please try again, or use “Forgot password?”.', 'password', 401, 'BAD_PASSWORD'); }
+    if (!pwOk(b.password, u.hash)) { failed(mobile); throw new UserError('The password is not correct. Please try again, or use “Forgot password?”.', 'password', 401, 'BAD_PASSWORD'); }
     tries.delete(mobile); db.prepare('UPDATE users SET last_login=? WHERE mobile=?').run(Date.now(), mobile);
     res.json({ token: startSession(mobile), user: { name: u.name, mobile: u.mobile } });
   } catch (e) { send(res, e); }
@@ -726,7 +745,7 @@ setInterval(housekeeping, 60 * 60 * 1000);
 // ---------- admin panel (/admin): separate app with its own login, roles and permissions ----------
 BDAY = require('./birthday')(app, { db, store, J, UserError, sendWa, smsKey: () => SMS_KEY() || (OTP_DEV ? 'dev' : '') });
 RID = require('./riders')(app, { BDAY, db, bad, body, J, setStatus, orderOut, V, CAT, store, DATA, limit, checkOtp, otpOn: OTP_ON });
-const GOO = require('./google')(app, { BDAY, db, bad, body, store, startSession, checkOtp, otpOn: OTP_ON, limit, V, bcrypt, UserError, send, check, newToken, cfg });
+const GOO = require('./google')(app, { NOPW, pwOk, BDAY, db, bad, body, store, startSession, checkOtp, otpOn: OTP_ON, limit, V, bcrypt, UserError, send, check, newToken, cfg });
 const SMP = require('./samples')(app, { db, J, bad, body, V, UPLOADS, orderOut, store }); // samples to customers on WhatsApp
 BES = require('./besnu')(app, { db, store, auth, bad, body, clean, J, RZP, safeEq, DATA, cfg, PAY });
 require('./admin')(app, { SMP, OM, PAY, BES, RID, BDAY, db, CAT, store, V, LIM, J, bad, send, UserError, check, limit, orderOut, setStatus, markPaid, RZP, UPLOADS, KEEP_DAYS_NOW, cleanAddress, clean });
@@ -734,6 +753,23 @@ require('./admin')(app, { SMP, OM, PAY, BES, RID, BDAY, db, CAT, store, V, LIM, 
 // ---------- website ----------
 if (PHOTOS) app.use('/img/p', express.static(PHOTOS, { maxAge: '1h' }));
 if (process.env.SITE_UPLOADS) app.use('/uploads', express.static(process.env.SITE_UPLOADS, { maxAge: '1h' }));
+/* pages, scripts and styles of the website are gzipped once and kept in memory (until the file changes),
+   so hundreds of visitors at once cost almost no work */
+const GZC = new Map(), PUB = path.join(__dirname, 'public'), zlib = require('zlib');
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (!/\bgzip\b/.test(req.get('accept-encoding') || '')) return next();
+  let rel = decodeURIComponent(req.path); if (rel.endsWith('/')) rel += 'index.html'; else if (!path.extname(rel)) rel += '.html';
+  if (!/\.(html|js|css|json|svg|webmanifest|txt|xml)$/.test(rel) || rel.includes('..') || rel.startsWith('/uploads/')) return next();
+  const f = path.join(PUB, rel); if (!f.startsWith(PUB + path.sep)) return next();
+  let st; try { st = fs.statSync(f); if (!st.isFile()) return next(); } catch (e) { return next(); }
+  let c = GZC.get(f);
+  if (!c || c.m !== st.mtimeMs || c.n !== st.size) { c = { m: st.mtimeMs, n: st.size, gz: zlib.gzipSync(fs.readFileSync(f), { level: 9 }), tag: 'W/"g' + st.size.toString(16) + '-' + Math.round(st.mtimeMs).toString(16) + '"' }; GZC.set(f, c); }
+  res.setHeader('Vary', 'Accept-Encoding'); res.setHeader('ETag', c.tag); res.setHeader('Cache-Control', 'public, max-age=0');
+  if (req.get('if-none-match') === c.tag) return res.status(304).end();
+  res.type(path.extname(f)); res.setHeader('Content-Encoding', 'gzip'); res.setHeader('Content-Length', c.gz.length);
+  return req.method === 'HEAD' ? res.end() : res.end(c.gz);
+});
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 require('./publicpages')(app, { store });   // /about-us, /terms, /privacy, /refund-policy, /pricing … as plain HTML
 /* unknown API address, unknown page, and any unexpected crash: always a clear answer, never a stack trace */
