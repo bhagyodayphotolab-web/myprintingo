@@ -1584,8 +1584,10 @@ const drawNH=()=>{const box=$('nh');if(!box||NH.done)return;NH.done=true;const c
   <span class="phpill"><i></i>Printed in-house in Surendranagar${CR?' · delivered across '+(MPCAT.SHIP.courier.cover==='gujarat'?'Gujarat':'India'):''}</span>
   <h1 id="pheroT">Your Memories, <br><em>Beautifully Printed.</em></h1>
   <p>Turn your favourite moments into beautiful prints and personalized photo products.</p>
+  ${(()=>{const L=[pr('pp')&&{id:'pp',ic:'📸',t:'Passport &amp; stamp photos',d:`${U.mins?'Ready in about '+U.mins+' min':'Same day'} · from ${from('pp')}`},pr('shr')&&{id:'shr',ic:'🪔',t:'Shraddhanjali photo',d:`Framed with name and dates, same day · from ${from('shr')}`}].filter(Boolean);
+   return L.length?`<div class="fhu" aria-label="Urgent services">${L.map(x=>`<a class="fhuc" href="#product-${x.id}"><span class="fhui" aria-hidden="true">${x.ic}</span><span class="fhut"><em>${U.mins?'Urgent':'Same day'}</em><b>${x.t}</b><small>${esc(x.d)}</small></span><span class="fhua" aria-hidden="true">→</span></a>`).join('')}</div>`:''})()}
   <form class="fhs" id="fhS" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="fhQ" type="search" maxlength="80" placeholder="What do you want to print?" aria-label="Search products"><button class="btn cta" type="submit">Search</button></form>
-  <div class="fhq" aria-label="Popular">${QK.map(p=>`<a href="#product-${p.id}">${esc(p.n.replace(/ size photos| photos?,? all sizes|printing, all sizes/i,''))}</a>`).join('')}</div>
+  <div class="fhq" aria-label="Popular">${QK.filter(p=>p.id!=='pp'&&p.id!=='shr').map(p=>`<a href="#product-${p.id}">${esc(p.n.replace(/ size photos| photos?,? all sizes|printing, all sizes/i,''))}</a>`).join('')}</div>
   <div class="phbt"><a class="btn cta big mag" href="#shop" id="phShop">Shop Now</a><button type="button" class="btn glass big mag" data-mega="all">Explore Products</button></div>
   <ul class="phfacts">${pr('prt')?`<li><b>${from('prt')}</b>per photo print</li>`:''}<li><b>${rs(MPCAT.DELIVERY)}</b>delivery in Surendranagar</li><li><b>UPI · Card · Cash</b>pay your way</li><li><b>${MPCAT.SITE.keepDays||7} days</b>then photos are deleted</li></ul></div>
   <div class="fhw" aria-hidden="true">${cols.map((L,c)=>`<div class="fhc c${c}"><div class="fht">${[...L,...L].map(p=>`<a href="#product-${p.id}" tabindex="-1" class="fhi" style="background-color:${p.bg}"><img src="${PHOTOS[p.id][0]}" alt="" loading="${c<2?'eager':'lazy'}"><span>${esc(p.n)}<b>${from(p.id)}</b></span></a>`).join('')}</div></div>`).join('')}</div>
@@ -3113,6 +3115,23 @@ function closeZoom(){const z=document.querySelector('.zoomv');if(!z)return;z.rem
 <script>(()=>{const c=document.getElementById('tbctl'),l=document.querySelector('.lgw'),m=document.querySelector('.mdw');if(c&&l&&m){c.appendChild(l);c.appendChild(m)}})()</script>
 <style>.logo img{display:block;height:40px;width:auto;max-width:56vw;object-fit:contain}#ftLogo img{height:36px}.logo .lgd{display:none}:root[data-mode=dark] .logo .lgl{display:none}:root[data-mode=dark] .logo .lgd{display:block}@media(max-width:700px){.logo img{height:32px}}</style>
 <style>.soon{margin-top:10px;border:1.5px dashed var(--orange,#F28C28);background:rgba(242,140,40,.07);border-radius:14px;padding:14px}.soonh{display:flex;gap:8px;align-items:center;font-size:17px;color:var(--navy,#13294B)}:root[data-mode=dark] .soonh{color:#fff}.soon p{margin:6px 0 10px}.soonb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.soonok{color:#15803d;font-weight:700}</style>
+<style id="urgent-css">
+/* urgent passport and shraddhanjali, right under the search */
+.fhu{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px;max-width:600px}
+.fhuc{position:relative;display:flex;align-items:center;gap:12px;padding:14px 14px 14px 12px;border-radius:18px;text-decoration:none!important;color:#fff;
+ background:linear-gradient(135deg,rgba(255,164,72,.22),rgba(224,112,15,.10));border:1.5px solid rgba(255,164,72,.55);box-shadow:0 14px 34px -18px rgba(242,140,40,.9),inset 0 1px 0 rgba(255,255,255,.12);
+ transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s}
+.fhuc:hover{transform:translateY(-2px);background:linear-gradient(135deg,rgba(255,164,72,.32),rgba(224,112,15,.16));box-shadow:0 18px 40px -16px rgba(242,140,40,1)}
+.fhui{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;font-size:24px;background:linear-gradient(135deg,#FFA448,#E0700F);box-shadow:0 8px 18px -8px rgba(242,140,40,.95)}
+.fhut{display:grid;gap:1px;min-width:0}
+.fhut em{font-style:normal;justify-self:start;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#1a1206;background:#FFC37A;border-radius:999px;padding:2px 8px;margin-bottom:3px;animation:fhuP 2.2s ease-in-out infinite}
+.fhut b{font-size:16px;font-weight:800;line-height:1.2}
+.fhut small{font-size:12.5px;color:#d7deee;line-height:1.3}
+.fhua{margin-left:auto;font-size:20px;color:#FFB066;transition:transform .2s}.fhuc:hover .fhua{transform:translateX(3px)}
+@keyframes fhuP{0%,100%{box-shadow:0 0 0 0 rgba(255,195,122,.55)}50%{box-shadow:0 0 0 6px rgba(255,195,122,0)}}
+@media (max-width:560px){.fhu{grid-template-columns:1fr;gap:10px}.fhuc{padding:12px}}
+@media (prefers-reduced-motion:reduce){.fhut em{animation:none}.fhuc,.fhua{transition:none}}
+</style>
 <style id="legal-css">
 .ftlegal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 8px;padding:16px 0;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);font-size:13px;line-height:1.55;color:#b9c4da}
 .ftlegal b{display:block;color:#fff;margin-bottom:4px;font-size:13.5px}.ftlegal a{color:#FFB766}
