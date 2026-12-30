@@ -294,6 +294,8 @@ module.exports = function makeStore(db, CAT) {
       if (ab) { const d = J(ab.data, {}); if (/deliver them across Surendranagar\.$/.test((d.body || '').trim())) { d.body = ABOUT_US; db.prepare("UPDATE pages SET data=? WHERE slug='about-us'").run(JSON.stringify(d)); } }
       setS('seed_details2', 1);
     }
+    /* student offer switched off once (the owner asked to remove it from the website). It can be switched on again in Marketing › Student offer. */
+    if (!getS('seed_student_off', null)) { const st = getS('student', null); if (st) setS('student', Object.assign({}, st, { on: false })); setS('seed_student_off', 1); }
     /* one time: delivery company names are for admin only; give the public ways neutral names */
     if (!getS('seed_methods2', null)) { const m = getS('methods', {}); if (/porter|rapido/i.test(m.porterName || '')) m.porterName = 'Same-day express'; if (/porter|rapido/i.test(m.porterNote || '')) m.porterNote = 'Same day by a bike rider, booked after your order is printed.'; if (/dtdc|delhivery|india post|blue ?dart/i.test(m.courierNote || '')) m.courierNote = 'Packed safely and sent with a trusted courier. Tracking number on your order page.'; setS('methods', m); setS('seed_methods2', 1); }
     /* one time: replace the old sample phone number with the shop's help number */
