@@ -631,6 +631,20 @@ module.exports = function mountAdmin(app, X) {
       const row = ws.addRow({ id: p.id, n: p.n, cat: p.cat, o: i + 1, qty: q[0], l: q[2] || '', p: q[1], on: p.active ? 'Yes' : 'No' });
       ['qty', 'l', 'p'].forEach(k => { row.getCell(k).fill = yel; }); row.font = { name: 'Arial', size: 10 }; row.getCell('p').numFmt = '#,##0';
     }));
+    /* photo albums: everything that changes the album price, one row each */
+    const aw = wb.addWorksheet('Album options');
+    hd(aw, [{ header: 'Product ID', key: 'id', width: 18 }, { header: 'Product name', key: 'n', width: 22 }, { header: 'Setting', key: 's', width: 24 }, { header: 'No', key: 'o', width: 6 }, { header: 'Name', key: 'nm', width: 30 }, { header: 'Price (₹)', key: 'p', width: 12 }, { header: 'What it means', key: 'h', width: 60 }]);
+    db.prepare('SELECT * FROM products WHERE deleted=0 ORDER BY sort, id').all().map(store.productOut).filter(p => p.alb && p.al).forEach(p => { const A = p.al, per = [].concat(A.per == null ? [] : A.per);
+      const add = (st, o, nm, pr, h, nameEdit) => { const r = aw.addRow({ id: p.id, n: p.n, s: st, o, nm, p: pr, h }); r.font = { name: 'Arial', size: 10 }; r.getCell('p').fill = yel; if (nameEdit) r.getCell('nm').fill = yel; r.getCell('p').numFmt = '#,##0'; };
+      add('Sheets in the size price', 1, '', A.min, 'The size price (Prices sheet) includes this many sheets. 1 sheet = 2 pages.');
+      add('Most sheets', 1, '', A.max, 'The most sheets a customer can choose.');
+      add('Sheets go up by', 1, '', A.step, 'Steps in the sheets list, like 5 → 20, 25, 30…');
+      (per.length > 1 ? p.q.map((q, i) => [q[2] || 'Size ' + (i + 1), per[i] != null ? per[i] : per[per.length - 1]]) : [['All sizes', per[0] || 0]]).forEach(([nm, pr], i) => add('Extra sheet price', i + 1, nm, pr, 'Price of one more sheet above the sheets in the size price.'));
+      (A.covers || []).forEach((c, i) => add('Cover', i + 1, c[0], c[1], 'Extra price for this cover (0 = included).', true));
+      (A.papers || []).forEach((c, i) => add('Paper', i + 1, c[0], c[1], 'Extra price for this paper (0 = included).', true));
+      add('Gift box and bag', 1, '', A.box || 0, '0 = not offered.');
+      add('Ready pages discount', 1, '', A.own || 0, 'Less when the customer sends ready designed pages.');
+    });
     const ps = wb.addWorksheet('Print sizes');
     hd(ps, [{ header: 'Size', key: 's', width: 10 }, { header: 'Print price (₹)', key: 'print', width: 16 }, { header: 'Glass frame price (₹)', key: 'glass', width: 20 }, { header: 'Lamination extra (₹)', key: 'lam', width: 20 }]);
     store.masters('printsize', true).forEach(m => { const r = ps.addRow({ s: m.size, print: +m.print, glass: +m.glass, lam: +m.lam }); ['print', 'glass', 'lam'].forEach(k => r.getCell(k).fill = yel); r.font = { name: 'Arial', size: 10 }; });
@@ -638,7 +652,7 @@ module.exports = function mountAdmin(app, X) {
     hd(al, [{ header: 'Product ID', key: 'id', width: 20 }, { header: 'Product name', key: 'n', width: 36 }, { header: 'Category', key: 'cat', width: 22 }, { header: 'Sub-category', key: 'sub', width: 18 }, { header: 'Description', key: 'd', width: 60 }, { header: 'Unit', key: 'u', width: 10 }, { header: 'Options', key: 'opts', width: 10 }, { header: 'Lowest price (₹)', key: 'lo', width: 16 }, { header: 'Photos', key: 'img', width: 40 }, { header: 'On website', key: 'on', width: 12 }]);
     db.prepare('SELECT * FROM products WHERE deleted=0 ORDER BY sort, id').all().map(store.productOut).forEach(p => { const pr = (p.q || []).map(q => +q[1]).filter(n => n > 0); const r = al.addRow({ id: p.id, n: p.n, cat: p.cat, sub: p.sub || '', d: p.d || '', u: p.u || 'pcs', opts: p.fin ? 'Print sizes' : (p.q || []).length, lo: pr.length ? Math.min(...pr) : '', img: (p.images || []).join(', '), on: p.active ? 'Yes' : 'No' }); r.font = { name: 'Arial', size: 10 }; r.alignment = { vertical: 'top', wrapText: true }; });
     const hw = wb.addWorksheet('How to use'); hw.getColumn(1).width = 110;
-    ['How to change prices with this file', '', '1. Change only the yellow cells: Price, and if you want, Quantity and Option label.', '2. Do not change Product ID or Option no. They tell the website which price to change.', '3. Prices are in rupees, before GST, whole numbers only.', '4. To add a new option or product, use the product page in the admin panel.', '5. Save the file, then in the admin panel go to Products → Upload prices (Excel). Or put it in the 03-price-excel folder on the server named prices.xlsx: it goes live within a minute and the result is written in RESULT.txt there.', '   The sheet “All products (info)” is only for reading; changes there are not saved.', '6. You will see every change before it is saved. Nothing changes until you press “Save these changes”.', '', 'Print sizes sheet: prices for Photo printing (all sizes).'].forEach((t, i) => { const c = hw.getCell(i + 1, 1); c.value = t; c.font = { name: 'Arial', size: i ? 11 : 14, bold: !i, color: { argb: i ? 'FF333333' : 'FF13294B' } }; });
+    ['How to change prices with this file', '', '1. Change only the yellow cells: Price, and if you want, Quantity and Option label.', '2. Do not change Product ID or Option no. They tell the website which price to change.', '3. Prices are in rupees, before GST, whole numbers only.', '4. To add a new option or product, use the product page in the admin panel. Photo albums: change their extras (sheets, covers, papers, gift box) in the yellow cells of the “Album options” sheet. To add a new cover or paper, use the product page.', '5. Save the file, then in the admin panel go to Products → Upload prices (Excel). Or put it in the 03-price-excel folder on the server named prices.xlsx: it goes live within a minute and the result is written in RESULT.txt there.', '   The sheet “All products (info)” is only for reading; changes there are not saved.', '6. You will see every change before it is saved. Nothing changes until you press “Save these changes”.', '', 'Print sizes sheet: prices for Photo printing (all sizes).'].forEach((t, i) => { const c = hw.getCell(i + 1, 1); c.value = t; c.font = { name: 'Arial', size: i ? 11 : 14, bold: !i, color: { argb: i ? 'FF333333' : 'FF13294B' } }; });
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="MYPRINTINGO-prices-${new Date().toISOString().slice(0, 10)}.xlsx"`);
     log(req, 'products', 'export', null, 'Downloaded the price list (Excel)'); await wb.xlsx.write(res); res.end();
@@ -670,6 +684,23 @@ module.exports = function mountAdmin(app, X) {
       if (lab !== (before[2] || '')) changes.push({ row: rn, id, name: p.n, opt: lbl, what: 'Label', from: before[2] || '—', to: lab || '—' });
       q[0] = qty; q[1] = pr; if (lab) q[2] = lab; else q.length = 2;
     });
+    const albNew = {}, aws = wb.getWorksheet('Album options'), H3 = aws && headMap(aws, ['product id', 'setting', 'no', 'price']);
+    if (aws && H3) aws.eachRow((row, rn) => { if (rn === 1) return; const id = String(val(row.getCell(H3['product id']))).trim(); if (!id) return; const p = prods[id], at = { row: rn, sheet: 'Album options' };
+      if (!p || !p.alb || !p.al) return errors.push(Object.assign(at, { msg: `“${id.slice(0, 30)}” is not a photo album. Do not change the Product ID column.` }));
+      const A = (albNew[id] = albNew[id] || JSON.parse(JSON.stringify(p.al))), st = String(val(row.getCell(H3.setting))).trim().toLowerCase(), o = asInt(val(row.getCell(H3.no)), 1, 50) || 1;
+      const pr = asInt(val(row.getCell(H3.price)), 0, 1000000); if (pr == null) return errors.push(Object.assign(at, { msg: `${p.n}, ${st}: the price must be a whole number (0 or more).` }));
+      const nm = H3.name ? String(val(row.getCell(H3.name))).replace(/\s+/g, ' ').trim() : '';
+      const set = (what, before, after, apply) => { if (before !== after) changes.push({ row: rn, sheet: 'Album options', id, name: p.n, opt: what, what: 'Album', from: before, to: after }); apply(); };
+      if (st === 'sheets in the size price' || st === 'most sheets' || st === 'sheets go up by') { const k = st === 'most sheets' ? 'max' : st === 'sheets go up by' ? 'step' : 'min'; if (pr < 1 || pr > 200) return errors.push(Object.assign(at, { msg: `${p.n}: ${st} must be between 1 and 200.` })); set(st, A[k], pr, () => { A[k] = pr; }); }
+      else if (st === 'extra sheet price') { const per = [].concat(A.per == null ? [] : A.per); if (o > Math.max(1, per.length)) return errors.push(Object.assign(at, { msg: `${p.n}: extra sheet price no ${o} is not there.` })); set(`extra sheet ${nm || o}`, per[o - 1], pr, () => { per[o - 1] = pr; A.per = per; }); }
+      else if (st === 'cover' || st === 'paper') { const L = st === 'cover' ? A.covers : A.papers; if (!L || !L[o - 1]) return errors.push(Object.assign(at, { msg: `${p.n}: ${st} no ${o} is not there. To add one, use the product page.` }));
+        if (!nm || nm.length > 40 || /[<>{}=]/.test(nm)) return errors.push(Object.assign(at, { msg: `${p.n}, ${st} ${o}: please type a name up to 40 characters, without < > { } =.` }));
+        set(`${st} ${o} name`, L[o - 1][0], nm, () => { L[o - 1][0] = nm; }); set(`${st} ${nm}`, L[o - 1][1], pr, () => { L[o - 1][1] = pr; }); }
+      else if (st === 'gift box and bag') set('gift box', A.box || 0, pr, () => { A.box = pr; });
+      else if (st === 'ready pages discount') set('ready pages discount', A.own || 0, pr, () => { A.own = pr; });
+      else errors.push(Object.assign(at, { msg: `${p.n}: “${st.slice(0, 30)}” is not a setting this sheet knows. Do not change the Setting column.` }));
+    });
+    Object.entries(albNew).forEach(([id, A]) => { if (A.max < A.min) errors.push({ row: 0, sheet: 'Album options', msg: `${prods[id].n}: most sheets (${A.max}) is less than the sheets in the size price (${A.min}).` }); });
     const ps = wb.getWorksheet('Print sizes'), H2 = ps && headMap(ps, ['size', 'print price']);
     if (ps && H2) { const cur = Object.fromEntries(store.masters('printsize', true).map(m => [m.size, m]));
       ps.eachRow((row, rn) => { if (rn === 1) return; const s = String(val(row.getCell(H2.size))).trim().toLowerCase().replace(/\s|×|\*/g, 'x'); if (!s) return; const m = cur[s]; if (!m) return errors.push({ row: rn, sheet: 'Print sizes', msg: `Size “${s.slice(0, 12)}” was not found. Add new sizes in Print sizes & prices.` });
@@ -680,6 +711,7 @@ module.exports = function mountAdmin(app, X) {
       if (!changes.length) throw new UserError('No prices are different from the website, so there is nothing to save.', 'file');
       db.transaction(() => {
         Object.entries(prodNew).forEach(([id, q]) => { if (JSON.stringify(q) === JSON.stringify(prods[id].q)) return; const r = db.prepare('SELECT data FROM products WHERE id=?').get(id), d = J(r.data, {}); d.q = q; db.prepare('UPDATE products SET data=?, updated=? WHERE id=?').run(JSON.stringify(d), now(), id); });
+        Object.entries(albNew).forEach(([id, A]) => { if (JSON.stringify(A) === JSON.stringify(prods[id].al)) return; const r = db.prepare('SELECT data FROM products WHERE id=?').get(id), d = J(r.data, {}); d.al = A; db.prepare('UPDATE products SET data=?, updated=? WHERE id=?').run(JSON.stringify(d), now(), id); });
         Object.entries(sizeNew).forEach(([mid, nv]) => { const r = db.prepare('SELECT data FROM masters WHERE id=?').get(+mid), d = Object.assign(J(r.data, {}), nv); db.prepare('UPDATE masters SET data=? WHERE id=?').run(JSON.stringify(d), +mid); });
       })();
       changed(); log(who, 'products', 'edit', null, `Changed ${changes.length} price${changes.length > 1 ? 's' : ''} from Excel`, { changes: changes.slice(0, 300) });

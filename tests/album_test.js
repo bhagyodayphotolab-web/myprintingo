@@ -96,6 +96,18 @@ const JPG = Buffer.concat([Buffer.from('ffd8ffe000104a464946', 'hex'), Buffer.al
   r = await proof(mo, [[JPG, 'image/jpeg', 's.jpg']]); ok('normal order sample still works', r.s === 200, r.j);
   bd = (await call('GET', '/admin/api/albums')).j; ok('normal order not on the album board', !bd.rows.some(x => x.id === mo));
   await new Promise(z => setTimeout(z, 500)); ok('temporary upload files removed', require('fs').readdirSync(require('os').tmpdir()).filter(f => /^[0-9a-f]{32}$/.test(f)).length === 0);
+  /* price Excel: album extras can be changed in the "Album options" sheet */
+  { const ExcelJS = require('/tmp/mpt3/node_modules/exceljs'); const xr = await fetch(B + '/admin/api/products/prices.xlsx', { headers: { 'X-MP-Admin': '1', Cookie: ck } }); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Buffer.from(await xr.arrayBuffer()));
+    const aw = wb.getWorksheet('Album options'); ok('price Excel has an Album options sheet', !!aw && aw.rowCount > 20, aw && aw.rowCount);
+    let cov, box, per; aw.eachRow((r, n) => { if (r.getCell(1).value === 'album-wedding' && r.getCell(3).value === 'Cover' && r.getCell(4).value === 2) cov = r; if (r.getCell(1).value === 'album-wedding' && r.getCell(3).value === 'Gift box and bag') box = r; if (r.getCell(1).value === 'album-wedding' && r.getCell(3).value === 'Extra sheet price' && r.getCell(4).value === 3) per = r; });
+    ok('rows for cover, box and each size', cov && box && per && per.getCell(5).value === '12×24 in', [!!cov, !!box, per && per.getCell(5).value]);
+    cov.getCell(5).value = 'Royal leather'; cov.getCell(6).value = 950; box.getCell(6).value = 999; per.getCell(6).value = 175;
+    const up = async apply => { const fd = new FormData(); fd.append('file', new Blob([await wb.xlsx.writeBuffer()]), 'prices.xlsx'); return call('POST', '/admin/api/products/prices-import' + (apply ? '?apply=1' : ''), fd); };
+    let x = await up(false); ok('preview lists the album changes', x.s === 200 && x.j.changes.filter(c => c.sheet === 'Album options').length === 4 && !x.j.errors.length, x.j);
+    x = await up(true); ok('album changes saved from Excel', x.s === 200 && x.j.applied === 4, x.j);
+    const w2 = (await call('GET', '/admin/api/products/album-wedding')).j.product.al;
+    ok('new album values', w2.covers[1][0] === 'Royal leather' && w2.covers[1][1] === 950 && w2.box === 999 && w2.per[2] === 175 && w2.per[0] === 180, w2);
+    box.getCell(6).value = 'abc'; x = await up(false); ok('bad album price shows a mistake', x.j.errors.some(e => e.sheet === 'Album options'), x.j); }
   CAT.configure(await conf()); ok('website gets the new options', CAT.product('album-book').al.covers.length === 3);
   console.log(`album_test: ${pass}/${pass + fail} PASS`); bad.forEach(b => console.log('  ✗ ' + b)); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('TEST CRASH', e); process.exit(1); });
