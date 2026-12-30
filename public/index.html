@@ -529,7 +529,7 @@ body.hasbar .fab{bottom:88px}
    <p>Send the photo from your phone or on WhatsApp, even an old one. We print it with the name and dates, frame it, and deliver it in about 30 minutes within 3 km of our studio, in shop hours.</p>
    <div class="opts"><a class="btn shrbtn" href="#product-shr">Order shraddhanjali photo</a><a class="btn ghost" id="shrWa" href="https://wa.me/919687424555?text=Shraddhanjali%20photo" target="_blank" rel="noopener">Send photo on WhatsApp</a></div>
    <p class="hint" style="margin:10px 0 0">From <span id="shrFrom">₹299</span> · call or WhatsApp <span class="nw" id="shrPh">+91 96874 24555</span></p></div>
-  <canvas id="shrHome" width="600" height="600" aria-label="Example of a shraddhanjali photo with a marigold garland"></canvas>
+  <canvas id="shrHome" width="600" height="600" aria-label="Example of a shraddhanjali photo"></canvas>
  </div>
 
  <div class="trust2">
@@ -2276,8 +2276,8 @@ function drawRoom(g,W,H,warm,fx,fy,fw,fh){const bg=g.createLinearGradient(0,0,0,
 const glassSheen=(g,x,y,w,h)=>{const gr=g.createLinearGradient(x,y,x+w,y+h);gr.addColorStop(0,'rgba(255,255,255,.10)');gr.addColorStop(.32,'rgba(255,255,255,.03)');gr.addColorStop(.36,'rgba(255,255,255,.09)');gr.addColorStop(.42,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,.04)');g.fillStyle=gr;g.fillRect(x,y,w,h)};
 /* Shraddhanjali design themes: drawn here, so they print sharp at any size */
 const SHR_THEMES=[
- {id:'marigold',n:'Marigold',bg:['#f6f2ea','#f6f2ea'],line:'#c9a24a',head:'#5a3d12',name:'#1f1a12',sub:'#5a4a30',ph:'#a39a88',mat:'#e9e4da',beads:['#f6b93b','#f39c12','#c0392b'],shine:.35,flower:'marigold'},
- {id:'rose',n:'White rose',bg:['#ffffff','#f3f1f4'],line:'#b9b3bd',head:'#4b4453',name:'#25212a',sub:'#5d5664',ph:'#aaa3b0',mat:'#ecebef',beads:['#ffffff','#f7dbe3','#ffffff'],ring:'#bfb3c2',shine:.6,rose:1,flower:'rose'},
+ {id:'marigold',n:'Cream gold',bg:['#f6f2ea','#f6f2ea'],line:'#c9a24a',head:'#5a3d12',name:'#1f1a12',sub:'#5a4a30',ph:'#a39a88',mat:'#e9e4da',beads:['#f6b93b','#f39c12','#c0392b'],shine:.35,flower:'marigold'},
+ {id:'rose',n:'White',bg:['#ffffff','#f3f1f4'],line:'#b9b3bd',head:'#4b4453',name:'#25212a',sub:'#5d5664',ph:'#aaa3b0',mat:'#ecebef',beads:['#ffffff','#f7dbe3','#ffffff'],ring:'#bfb3c2',shine:.6,rose:1,flower:'rose'},
  {id:'diya',n:'Diya glow',bg:['#3b1d10','#1b0d07'],line:'#e0b44c',head:'#f3cf73',name:'#fff4dc',sub:'#e8cf9c',ph:'#8a7259',mat:'#5a3420',beads:['#f6b93b','#f39c12','#c0392b'],shine:.3,diya:1,flower:'marigold'},
  {id:'royal',n:'Royal maroon',bg:['#6e1423','#470b16'],line:'#d8b25a',head:'#f0d48a',name:'#fff6e6',sub:'#f0dcb4',ph:'#b88c8c',mat:'#7d2232',beads:['#fffdf4','#fffdf4','#c0392b'],ring:'#e9dcc0',shine:.5,double:1,corners:1,flower:'jasmine'},
  {id:'sandal',n:'Sandal simple',bg:['#efe3cf','#e3d2b6'],line:'#8a6a43',head:'#5b4126',name:'#2e2214',sub:'#5b4126',ph:'#a8936f',mat:'#dccaa9',beads:['#a57a4c','#8a6238','#b88b5a'],shine:.25,small:1,flower:'bead'}];
@@ -2294,7 +2294,6 @@ function drawShr(g,px,py,pw,ph,f,photo,themeId){const T=shrTheme(themeId),X=t=>p
  fitText(g,f.head||'',X(.5),Y(.09),pw*.8,`700 #px ${gu}`,Math.round(U*7),T.head);
  const rx=X(.2),ry=Y(.16),rw=pw*.6,rh=ph*.5;g.fillStyle=T.mat;g.fillRect(rx-U,ry-U,rw+U*2,rh+U*2);
  if(photo)photoSlot(g,photo,rx,ry,rw,rh,()=>{g.beginPath();g.rect(rx,ry,rw,rh)},'Photo');else photoPlaceholder(g,rx,ry,rw,rh,U);
- {const L=garlandLayer(T,rw,rh,U);g.save();g.shadowColor='rgba(30,15,5,.45)';g.shadowBlur=U*1.6;g.shadowOffsetX=U*.5;g.shadowOffsetY=U*1;g.drawImage(L.c,rx-L.pad,ry-L.pad);g.restore()}
  if(T.diya)[X(.12),X(.88)].forEach(x=>{const y=Y(.9),gl=g.createRadialGradient(x,y-U*4,0,x,y-U*4,U*9);gl.addColorStop(0,'rgba(255,200,90,.65)');gl.addColorStop(1,'rgba(255,200,90,0)');g.fillStyle=gl;g.fillRect(x-U*10,y-U*14,U*20,U*20);
   g.fillStyle='#b4622a';g.beginPath();g.moveTo(x-U*5,y-U*.6);g.quadraticCurveTo(x,y+U*4.4,x+U*5,y-U*.6);g.closePath();g.fill();g.fillStyle='#d98a3d';g.fillRect(x-U*5,y-U*1.2,U*10,U*.9);
   g.fillStyle='#ffd36b';g.beginPath();g.moveTo(x,y-U*7);g.quadraticCurveTo(x+U*2.2,y-U*3,x,y-U*1.4);g.quadraticCurveTo(x-U*2.2,y-U*3,x,y-U*7);g.fill();g.fillStyle='#fff3c4';g.beginPath();g.ellipse(x,y-U*3,U*.7,U*1.4,0,0,7);g.fill()});
