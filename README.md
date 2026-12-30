@@ -386,7 +386,8 @@ New category **Photo Albums** with four products (sample prices, change them in 
 - **Admin › Products › (album) › Photo album options:** sheets, steps, extra sheet price, covers and papers (one per line: `Leather = 700`), gift box price (0 = not offered) and the ready-pages discount.
 - **Customer:** chooses size, sheets, cover, paper, gift box and who designs. Adds up to 60 photos, or pastes a Google Drive / Google Photos link (only those two hosts are taken). Names on the cover and the event date go into the order note.
 - **Photos of album orders are kept 30 days** (other orders: the "Keep photos" setting, 7 days by default), because design and approval take time. The privacy policy says so.
-- **Design approval:** send the design to the customer on WhatsApp (2 free rounds of changes), then print after they say OK.
+- **Design approval online:** open the album order in Admin › Orders. In "Album design to customer (WhatsApp)" upload the design: up to 40 page pictures (JPG, PNG, WEBP, 15 MB each) or one PDF up to 40 MB. WhatsApp opens with the customer's number and a private link. On that page the customer sees the pages (or opens the PDF), taps **Approve, print it** or **Ask for changes** with the page number. 2 rounds of changes are free; after that the page asks them to WhatsApp the shop (more changes may cost extra). Answers show on the order page and the admin bell.
+- **Admin › Sales › Album orders:** a board of every album order (last 180 days) in 5 columns: To design → Waiting for customer → Changes asked → Approved: print → Ready / delivered. Cards move by themselves from the customer's answers and the order status. It also shows how much space album photos take on the server.
 - Album pictures in `public/img/p/album-*.jpg` are original drawings made for this site. Replace them with photos of your own albums when you can.
 - GST: HSN 4911 at 18% (same as photo prints). Please confirm with your CA.
-- Test: `tests/album_test.js` (33 checks).
+- Test: `tests/album_test.js` (53 checks).
