@@ -217,7 +217,16 @@ function productForm(v, d, meta) {
     { k: 'sqEyelet', label: 'Eyelets charge per banner (₹)', type: 'number', min: 0, max: 10000, def: (p.sq || {}).eyelet != null ? p.sq.eyelet : 20, dis: ro, hint: 'The customer chooses yes or no.' },
     { k: 'sqDesign', label: '“Design by us” charge (₹, once per order line)', type: 'number', min: 0, max: 100000, def: (p.sq || {}).design != null ? p.sq.design : 100, dis: ro },
     { k: 'sqMaxW', label: 'Largest shorter side (ft)', type: 'number', min: 1, max: 100, def: (p.sq || {}).maxW || 10, dis: ro, hint: 'Your machine width.' },
-    { k: 'sqMaxH', label: 'Largest longer side (ft)', type: 'number', min: 1, max: 500, def: (p.sq || {}).maxH || 50, dis: ro }
+    { k: 'sqMaxH', label: 'Largest longer side (ft)', type: 'number', min: 1, max: 500, def: (p.sq || {}).maxH || 50, dis: ro },
+    { k: 'alb', label: 'Photo album: customer chooses sheets, cover, paper and gift box', type: 'toggle', def: !!p.alb, dis: ro || p.fin, full: true, hint: 'Each price option becomes a size (quantity 1, label like 12×36 in) and its price includes the sheets below. 1 sheet = 2 pages.' },
+    { k: 'albMin', label: 'Sheets in the size price', type: 'number', min: 1, max: 200, def: (p.al || {}).min || 20, dis: ro },
+    { k: 'albMax', label: 'Most sheets', type: 'number', min: 1, max: 200, def: (p.al || {}).max || 60, dis: ro },
+    { k: 'albStep', label: 'Sheets go up by', type: 'number', min: 1, max: 50, def: (p.al || {}).step || 5, dis: ro },
+    { k: 'albPer', label: 'Price of one extra sheet (₹)', maxl: 120, def: [].concat((p.al || {}).per == null ? 200 : (p.al || {}).per).join(', '), dis: ro, hint: 'One number for all sizes, or one for each size in the same order, with commas: 180, 200, 160' },
+    { k: 'albCovers', label: 'Covers', type: 'lines', rows: 3, def: ((p.al || {}).covers || [['Photo hardcover', 0]]).map(c => c[1] ? c[0] + ' = ' + c[1] : c[0]), dis: ro, hint: 'One per line: name = extra price. The first one is chosen at the start.' },
+    { k: 'albPapers', label: 'Papers', type: 'lines', rows: 3, def: ((p.al || {}).papers || [['Glossy', 0], ['Matte', 0]]).map(c => c[1] ? c[0] + ' = ' + c[1] : c[0]), dis: ro, hint: 'One per line: Glossy, Matte, NT lay-flat = 900' },
+    { k: 'albBox', label: 'Gift box and bag price (₹, 0 = not offered)', type: 'number', min: 0, max: 100000, def: (p.al || {}).box || 0, dis: ro },
+    { k: 'albOwn', label: '“I send ready pages” discount (₹)', type: 'number', min: 0, max: 100000, def: (p.al || {}).own || 0, dis: ro, hint: 'For photographers who send designed pages.' }
   ];
   const fld = k => fieldHTML(F.find(f => f.k === k));
   const qRows = () => p.fin ? `<div class="alert info">${ic('grid')}<span>This product's prices come from the <a href="#/print-sizes">Print sizes & prices</a> table (${Object.keys(d.PR).length} sizes × ${d.FIN.length} finishes: ${d.FIN.map(esc).join(', ')}).</span></div>`
@@ -229,7 +238,7 @@ function productForm(v, d, meta) {
   `<form id="pf" novalidate><div id="perr"></div>${ro ? `<div class="alert info" style="margin-bottom:12px">${ic('eye')}<span>You can view this product. Your role cannot change it.</span></div>` : ''}<div class="dlay"><div class="cards">
    <div class="card"><div class="hd"><h2>Details</h2></div><div class="bd grid2">${['id', 'n', 'cat', 'sub', 'brand', 'u', 'd', 'about'].map(fld).join('')}</div></div>
    <div class="card"><div class="hd"><h2>Prices and options</h2><span class="small mut">Before GST</span></div><div class="bd" id="qbox">${qRows()}</div></div>
-   ${p.fin ? '' : `<div class="card"><div class="hd"><h2>Sell by size (sq ft)</h2></div><div class="bd grid2" id="sqbox">${['sqft', 'sqMin', 'sqEyelet', 'sqDesign', 'sqMaxW', 'sqMaxH'].map(fld).join('')}</div></div>`}
+   ${p.fin ? '' : `<div class="card"><div class="hd"><h2>Sell by size (sq ft)</h2></div><div class="bd grid2" id="sqbox">${['sqft', 'sqMin', 'sqEyelet', 'sqDesign', 'sqMaxW', 'sqMaxH'].map(fld).join('')}</div></div><div class="card"><div class="hd"><h2>Photo album options</h2></div><div class="bd grid2" id="albox">${['alb', 'albMin', 'albMax', 'albStep', 'albPer', 'albBox', 'albOwn', 'albCovers', 'albPapers'].map(fld).join('')}</div></div>`}
    <div class="card"><div class="hd"><h2>Photos</h2></div><div class="bd" id="ibox">${imgBox()}</div></div></div>
    <div class="cards"><div class="card"><div class="hd"><h2>On the website</h2></div><div class="bd" style="display:grid;gap:12px">${['active', 'popular', 'urgent', 'fast', 'sort', 'vis'].map(fld).join('')}<div id="visGroups" ${p.vis === 'groups' ? '' : 'hidden'} class="small"><span class="mut">Loading groups…</span></div><span class="fe" data-fe="groups"></span></div></div>
    <div class="card"><div class="hd"><h2>Home page</h2></div><div class="bd" style="display:grid;gap:12px">${['featured', 'qsLabel', 'blurb'].map(fld).join('')}</div></div>

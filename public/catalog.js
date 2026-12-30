@@ -11,6 +11,11 @@ let P=[
  /* SAMPLE PRICES: set your own */
  {id:'shr',n:'Shraddhanjali photo',cat:'Passport & Photos',d:'Memorial photo with name and dates, printed and framed. Urgent delivery near our studio.',ic:'frame',bg:'#f3efe6',tag:'Urgent delivery',q:[[1,299,'A4 print only'],[1,449,'A4 with frame'],[1,749,'12×18 with frame'],[1,1199,'18×24 with frame']],u:'photos'},
  {id:'prt',n:'Photo printing, all sizes',cat:'Passport & Photos',d:'Every size from 4×6 to 30×40. Only print, with glass frame or with lamination.',ic:'photo',bg:'#fff3b0',tag:'4×6 to 30×40',q:Object.keys(PR).map(s=>[s,PR[s][0]]),u:'print',fin:true},
+ /* PHOTO ALBUMS, SAMPLE PRICES: set your own. Each price option is a size; the price includes the first al.min sheets (1 sheet = 2 pages) */
+ {id:'album-wedding',n:'Wedding album',cat:'Photo Albums',d:'Large lay-flat wedding album. Send us your photos, our designers make the pages, you see the full design and approve it before we print.',ic:'photo',bg:'#fbe3d2',tag:'Most loved',q:[[1,4999,'12×30 in'],[1,5599,'12×36 in'],[1,4499,'12×24 in']],u:'pcs',days:10,alb:true,al:{min:20,max:60,step:5,per:[180,200,160],covers:[['Photo hardcover',0],['Leather with name in gold',700],['Acrylic glass cover',1200]],papers:[['Glossy',0],['Matte',0],['NT lay-flat (thick)',900]],box:800,own:300},images:['img/p/album-wedding-1.jpg','img/p/album-wedding-2.jpg']},
+ {id:'album-book',n:'Photobook',cat:'Photo Albums',d:'Hard cover photobook with your photo on the cover. For birthdays, trips, college and family.',ic:'photo',bg:'#dfeaf8',tag:'Any event',q:[[1,999,'8×8 in'],[1,1299,'8×12 in'],[1,1799,'12×12 in']],u:'pcs',days:7,alb:true,al:{min:10,max:40,step:5,per:[50,70,90],covers:[['Photo hardcover',0],['Leather',400]],papers:[['Glossy',0],['Matte',0],['NT lay-flat (thick)',400]],box:400,own:150},images:['img/p/album-book-1.jpg']},
+ {id:'album-baby',n:'Baby album',cat:'Photo Albums',d:'Month by month pages for the first year, with soft colours and your baby’s name.',ic:'photo',bg:'#fde7ee',tag:'First year',q:[[1,1499,'8×12 in'],[1,1999,'12×12 in']],u:'pcs',days:7,alb:true,al:{min:12,max:30,step:2,per:[70,90],covers:[['Photo hardcover',0],['Leather with name',400]],papers:[['Glossy',0],['Matte',0],['NT lay-flat (thick)',500]],box:500,own:150},images:['img/p/album-baby-1.jpg']},
+ {id:'album-mini',n:'Mini album',cat:'Photo Albums',d:'Small album, a copy of the big one for parents and friends.',ic:'photo',bg:'#e6f3e2',tag:'Gift',q:[[1,499,'6×6 in'],[1,649,'6×8 in']],u:'pcs',days:7,alb:true,al:{min:10,max:30,step:5,per:[30,40],covers:[['Soft photo cover',0],['Hard photo cover',150]],papers:[['Glossy',0],['Matte',0]],box:0,own:100},images:['img/p/album-mini-1.jpg']},
  {id:'ts',n:'Custom t-shirt',cat:'Apparel',d:'Cotton round neck, front print, sizes S to XXL.',ic:'tee',bg:'#ffd6ec',tag:'New',q:[[1,399],[5,1849],[10,3499],[25,7999]],u:'pcs',images:["img/p/ts-1.jpg", "img/p/ts-2.jpg"]},
  {id:'cap',n:'Printed cap',cat:'Apparel',d:'Adjustable cotton cap with front logo.',ic:'cap',bg:'#fff3b0',q:[[1,249],[10,2199],[25,4999]],u:'pcs'},
  {id:'mug',n:'Photo mug',cat:'Mugs & Bottles',d:'11 oz ceramic mug, wrap-around print, dishwasher safe.',ic:'mug',bg:'#d6f1fb',tag:'Gift',q:[[1,299],[2,549],[6,1499],[12,2799]],u:'mugs',images:["img/p/mug-1.jpg"]},
@@ -136,6 +141,23 @@ function sqCheck(p, sz) { const S = sqOf(p); sz = sz || {}; const w = +sz.w, h =
   return ''; }
 const ftTxt = v => String(Math.round(+v * 100) / 100);
 const sqText = (p, qi, sz) => { const z = sqSize(sz), t = p.q[qi] || []; return `${ftTxt(z.w)} × ${ftTxt(z.h)} ft (${z.area} sq ft) · ${t[2] || 'Flex'} @ ₹${t[1]}/sq ft${z.ey ? ' · with eyelets' : ' · no eyelets'}${z.ds ? ' · design by us' : ''}`; };
+/* photo albums (alb): price = size price (includes al.min sheets) + extra sheets × per-sheet price of that size + cover + paper
+   + gift box, minus a fixed amount when the customer sends ready designed pages. i.al = { s: sheets, c: cover, pa: paper, bx: box, own: ready pages } */
+const AL_DEF = { min: 20, max: 60, step: 5, per: [], covers: [['Photo hardcover', 0]], papers: [['Glossy', 0]], box: 0, own: 0 };
+const alOf = p => Object.assign({}, AL_DEF, (p && p.al) || {});
+const alPer = (A, qi) => { const v = Array.isArray(A.per) ? A.per : [A.per]; return +(v[qi] != null ? v[qi] : v[v.length - 1]) || 0; };
+const alSel = (p, al) => { const A = alOf(p); al = al || {}; return { s: al.s == null ? +A.min : Math.floor(+al.s), c: Math.floor(+al.c || 0), pa: Math.floor(+al.pa || 0), bx: !!al.bx && +A.box > 0, own: !!al.own }; };
+function alPrice(p, qi, al) { const A = alOf(p), z = alSel(p, al), t = p.q[qi] || [1, 0], cv = A.covers[z.c] || A.covers[0] || ['', 0], pa = A.papers[z.pa] || A.papers[0] || ['', 0];
+  return Math.max(0, Math.round(+t[1] + Math.max(0, z.s - A.min) * alPer(A, qi) + (+cv[1] || 0) + (+pa[1] || 0) + (z.bx ? +A.box : 0) - (z.own ? +A.own || 0 : 0))); }
+function alCheck(p, al) { const A = alOf(p), z = alSel(p, al);
+  if (!Number.isInteger(z.s) || z.s < A.min || z.s > A.max || (z.s - A.min) % (A.step || 1)) return `Please choose between ${A.min} and ${A.max} sheets.`;
+  if (!A.covers[z.c]) return 'Please choose the cover again.';
+  if (!A.papers[z.pa]) return 'Please choose the paper again.';
+  if (al && al.bx && !(+A.box > 0)) return 'A gift box is not available for this album.';
+  return ''; }
+const alSheets = p => { const A = alOf(p), out = []; for (let s = +A.min; s <= +A.max; s += +A.step || 1) out.push(s); return out; };
+const alText = (p, qi, al) => { const A = alOf(p), z = alSel(p, al), t = p.q[qi] || [];
+  return `${t[2] || ''} · ${z.s} sheets (${z.s * 2} pages) · ${(A.covers[z.c] || [''])[0]} · ${(A.papers[z.pa] || [''])[0]} paper${z.bx ? ' · gift box' : ''} · ${z.own ? 'your ready pages' : 'designed by us'}`; };
 /* business price group (school, college, company): rules = { pct: {category: %}, slabs: [{ id, qi, min, price }] }.
    A slab gives the price of one pack (or the rate per sq ft) from a quantity up; otherwise the category % off applies. */
 function bizRate(p, qi, n, biz) {
@@ -143,11 +165,12 @@ function bizRate(p, qi, n, biz) {
   if (S) return +S.price; const pct = +((biz.pct || {})[p.cat] || 0); if (pct > 0) { const base = p.sqft ? +p.q[qi][1] : unit(p, qi, 0); return Math.round(base * (100 - pct)) / 100; } return null; }
 /* amount for one cart line */
 const lineAmt = (p, i, biz) => {
+  if (p && p.alb) { const pct = biz ? +((biz.pct || {})[p.cat] || 0) : 0, a = alPrice(p, i.qi, i.al) * Math.max(1, Math.floor(i.n || 1)); return pct > 0 ? Math.round(a * (100 - pct) / 100) : a; }
   const n = Math.max(1, Math.floor(i.n || 1)), r = biz ? bizRate(p, i.qi, n, biz) : null;
   if (r != null) { if (p.sqft) { const q = p.q.map((t, k) => k === +i.qi ? [t[0], r, t[2]] : t); return lineAmt(Object.assign({}, p, { q }), i); } return Math.round(r * n); }
   return lineAmtBase(p, i); };
-const lineAmtBase = (p, i) => p && p.sqft ? sqPrice(p, i.qi, i.sz) * Math.max(1, Math.floor(i.n || 1)) + (i.sz && i.sz.ds ? +sqOf(p).design || 0 : 0) : unit(p, i.qi, i.fi || 0) * Math.max(1, Math.floor(i.n || 1));
-const unit = (p, qi, fi, sz) => { if (p.sqft) return sqPrice(p, qi, sz); if (!p.fin) return p.q[qi][1]; const r = PR[p.q[qi][0]]; return fi === 1 ? r[1] : fi === 2 ? r[0] + r[2] : r[0]; };
+const lineAmtBase = (p, i) => p && p.alb ? alPrice(p, i.qi, i.al) * Math.max(1, Math.floor(i.n || 1)) : p && p.sqft ? sqPrice(p, i.qi, i.sz) * Math.max(1, Math.floor(i.n || 1)) + (i.sz && i.sz.ds ? +sqOf(p).design || 0 : 0) : unit(p, i.qi, i.fi || 0) * Math.max(1, Math.floor(i.n || 1));
+const unit = (p, qi, fi, sz) => { if (p.alb) return alPrice(p, qi, sz); if (p.sqft) return sqPrice(p, qi, sz); if (!p.fin) return p.q[qi][1]; const r = PR[p.q[qi][0]]; return fi === 1 ? r[1] : fi === 2 ? r[0] + r[2] : r[0]; };
 const product = id => P.find(p => p.id === id);
 /* items: [{id, qi, fi, n}] -> money, all rounded to whole rupees. opts.pickup: collected from the studio, no delivery fee */
 const studentItem = i => { const S = STUDENT, p = product(i.id); if (!p) return false; return (!(S.ids || []).length && !(S.cats || []).length) || (S.ids || []).includes(p.id) || (S.cats || []).includes(p.cat); };
@@ -315,12 +338,12 @@ function words(n) {
   if (cr) out.push(three(cr) + ' Crore'); if (lk) out.push(two(lk) + ' Lakh'); if (th) out.push(two(th) + ' Thousand'); if (rest) out.push(three(rest));
   return out.join(' ');
 }
-const optText = (p, qi, fi, sz) => { const t = p.q[qi]; if (!t) return ''; if (p.sqft) return sqText(p, qi, sz); if (p.fin) return String(t[0]).replace('x', '×') + ' in · ' + FIN[fi || 0]; return t[2] || (t[0] + ' ' + p.u); };
+const optText = (p, qi, fi, sz) => { const t = p.q[qi]; if (!t) return ''; if (p.alb) return alText(p, qi, sz); if (p.sqft) return sqText(p, qi, sz); if (p.fin) return String(t[0]).replace('x', '×') + ' in · ' + FIN[fi || 0]; return t[2] || (t[0] + ' ' + p.u); };
 /* Invoice markup for one order (used by the website and the admin panel) */
 function billData(o) {
   /* prices saved with the order win, so a later price change never changes an old bill */
   const items = (o.items || []).map(i => { const p = product(i.id), n = i.n || 1; const rate = i.amount != null ? i.amount / n : p ? unit(p, i.qi || 0, i.fi || 0) : 0;
-    return { name: i.name || (p ? p.n : i.id), opt: i.opt || (p ? optText(p, i.qi || 0, i.fi || 0, i.sz) : ''), txt: i.txt || '', n, rate, amt: rate * n }; });
+    return { name: i.name || (p ? p.n : i.id), opt: i.opt || (p ? optText(p, i.qi || 0, i.fi || 0, p && p.alb ? i.al : i.sz) : ''), txt: i.txt || '', n, rate, amt: rate * n }; });
   const sub = o.sub != null ? o.sub : items.reduce((s, i) => s + i.amt, 0), disc = o.disc || 0, sdisc = (o.sdisc || 0), wdisc = o.wdisc || 0, cdisc = o.cdisc || 0, gst = o.gst || 0, ship = o.ship || 0;
   const total = o.total != null ? o.total : sub - disc - sdisc - wdisc - cdisc + gst + ship, cg = Math.floor(gst / 2), sg = gst - cg;
   const d = new Date(o.created || Date.now()), dt = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
@@ -489,7 +512,7 @@ const V = {
   }
 };
 
-const CAT = { gstOf, offAmt, offTxt, offMax, bizRate, sqPrice, sqCheck, sqText, sqSize, sqOf, lineAmt, STATES, CITIES, stateOfPin, cityOf, homeMethods, shipFee, isGuj, AREAS, areaOfPin, areaFee, areaNames, FRAMES, SITE, CONTENT, SHIP, PAY, BILL, STUDENT, WELCOME, studentWhy, studentItem, CATS, hr, V, LIM, FILE_EXT, BRAND, INV_CSS, THERM_CSS, thermal, invoice, words, PR, FIN, P, DELIVERY, GST, OFFERS, ZONE, HOURS, STUDIO, URGENT, unit, product, totals, inZone, studioKm, urgentWhy, eta, STEPS };
+const CAT = { alOf, alPrice, alCheck, alText, alSheets, gstOf, offAmt, offTxt, offMax, bizRate, sqPrice, sqCheck, sqText, sqSize, sqOf, lineAmt, STATES, CITIES, stateOfPin, cityOf, homeMethods, shipFee, isGuj, AREAS, areaOfPin, areaFee, areaNames, FRAMES, SITE, CONTENT, SHIP, PAY, BILL, STUDENT, WELCOME, studentWhy, studentItem, CATS, hr, V, LIM, FILE_EXT, BRAND, INV_CSS, THERM_CSS, thermal, invoice, words, PR, FIN, P, DELIVERY, GST, OFFERS, ZONE, HOURS, STUDIO, URGENT, unit, product, totals, inZone, studioKm, urgentWhy, eta, STEPS };
 /* live settings from the admin panel: the server calls this, and the website gets them from /conf.js */
 CAT.configure = c => {
   if (!c || typeof c !== 'object') return;

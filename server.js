@@ -26,6 +26,7 @@ const OTP_DEV = process.env.OTP_DEV === '1';            // testing only: print O
 const CONTACT = process.env.CONTACT_EMAIL || 'hello@myprintingo.com'; // sent to OpenStreetMap with map lookups
 const MAX_FILE = 50 * 1024 * 1024;      // 50 MB per photo
 const MAX_FILES = 60;                   // photos per order
+const ALBUM_KEEP_DAYS = 30;             // photo album orders keep their photos this long (design and approval take time)
 /* folders of the MYPRINTINGO package: when they sit next to this folder they are used, so files replaced there go live */
 const SIB = n => { const d = path.join(__dirname, '..', n); return fs.existsSync(d) ? d : null; };
 /* a persistent disk mounted at /data (Voroa, Render, Railway style hosts): used automatically, so a new deploy
@@ -569,6 +570,10 @@ app.post('/api/orders', auth, (req, res) => {
         const txt = V.squash(i.txt);
         if (txt.length > LIM.itemText) throw new UserError(`The text for ${p.n} is too long. Please shorten it to under ${LIM.itemText} characters.`, 'cart');
         if (/[<>{}\u0000-\u001f]/.test(txt)) throw new UserError(`The text for ${p.n} has characters we cannot print: < > { }`, 'cart');
+        let al; if (p.alb) { const a = i.al || {}; al = { s: Math.floor(+a.s), c: Math.floor(+a.c || 0), pa: Math.floor(+a.pa || 0), bx: !!a.bx, own: !!a.own }; const m = CAT.alCheck(p, al); if (m) throw new UserError(`${p.n}: ${m}`, 'cart', 400, 'ALBUM');
+          const lk = V.squash(a.link || '').slice(0, 300); if (lk && !/^https:\/\/(drive|photos)\.google\.com\/[^\s<>"']+$|^https:\/\/photos\.app\.goo\.gl\/[^\s<>"']+$/.test(lk)) throw new UserError(`${p.n}: please paste a Google Drive or Google Photos link (it starts with https://drive.google.com or https://photos.google.com).`, 'cart', 400, 'ALBUM');
+          if (lk) al.link = lk;
+          if (!lk && !(Array.isArray(i.files) && i.files.length)) throw new UserError(`${p.n}: please add your photos, or paste a Google Drive link.`, 'cart', 400, 'ALBUM'); }
         let sz; if (p.sqft) { const z = i.sz || {}; sz = { w: Math.round(+z.w * 100) / 100, h: Math.round(+z.h * 100) / 100, ey: !!z.ey, ds: !!z.ds }; const m = CAT.sqCheck(p, sz); if (m) throw new UserError(`${p.n}: ${m}`, 'cart', 400, 'SIZE'); }
         /* a parent ordering for a child: only name, class and school, with the parent's consent (DPDP Rule 10) */
         let kid = null;
@@ -579,7 +584,7 @@ app.post('/api/orders', auth, (req, res) => {
           if (i.kid.consent !== true) throw new UserError(`${at}: please tick that you are the parent or guardian and agree.`, 'cart');
           kid = { name: kn, cls: kc, school: ks, consent: Date.now() };
         }
-        return Object.assign({ id: p.id, qi, fi, n, txt, files: (Array.isArray(i.files) ? i.files : []).slice(0, MAX_FILES).map(x => clean(x, 120)) }, sz ? { sz } : {}, kid ? { kid } : {});
+        return Object.assign({ id: p.id, qi, fi, n, txt, files: (Array.isArray(i.files) ? i.files : []).slice(0, MAX_FILES).map(x => clean(x, 120)) }, sz ? { sz } : {}, al ? { al } : {}, kid ? { kid } : {});
       });
       const C = store.getConfig(), BZ = bizOf(req.user.mobile), BR = bizRules(BZ);
       items.forEach(i => { const p = CAT.product(i.id); if (p && p.vis === 'groups' && !(BR && (p.groups || []).includes(BR.id))) throw new UserError(`${p.n} is not available for your account.`, 'cart', 400, 'GONE'); });
@@ -616,7 +621,7 @@ app.post('/api/orders', auth, (req, res) => {
       const so = store.stockCheck(items); if (so) throw new UserError(so, 'cart', 409, 'STOCK');
       if (!isFinite(+o.total) || Math.abs(+o.total - t.total) > 1) throw new UserError(`Prices have changed since you opened the page. The new total is ₹${t.total}. Please refresh the page and check your cart.`, 'total', 409, 'PRICE');
       if (o.payMode === 'credit') { if (!(BZ && BZ.status === 'active' && BZ.credit)) throw new UserError('“Pay later” is only for approved business accounts. Please choose another way to pay.', 'payMode', 400, 'NO_CREDIT'); const left = (+BZ.limit || 0) - bizUsed(req.user.mobile); if (+BZ.limit && t.total > left) throw new UserError(`This order is more than your “pay later” limit. You can use ₹${Math.max(0, left)} more. Please pay online or call us.`, 'payMode', 400, 'NO_CREDIT'); }
-      items.forEach(i => { const p = CAT.product(i.id); i.name = p.n; i.amount = CAT.lineAmt(p, i, BR); i.opt = p.sqft ? CAT.sqText(p, i.qi, i.sz) : p.fin ? String(p.q[i.qi][0]).replace('x', '×') + ' in · ' + CAT.FIN[i.fi] : (p.q[i.qi][2] || p.q[i.qi][0] + ' ' + p.u); });
+      items.forEach(i => { const p = CAT.product(i.id); i.name = p.n; i.amount = CAT.lineAmt(p, i, BR); i.opt = p.alb ? CAT.alText(p, i.qi, i.al) + (i.al.link ? ' · photos on Google Drive' : '') : p.sqft ? CAT.sqText(p, i.qi, i.sz) : p.fin ? String(p.q[i.qi][0]).replace('x', '×') + ' in · ' + CAT.FIN[i.fi] : (p.q[i.qi][2] || p.q[i.qi][0] + ' ' + p.u); });
       const payMode = o.payMode;
       if (payMode === 'online' && !RZP().on) throw new UserError('Online payment is not available right now. Please choose cash on delivery or pay at the studio.', 'payMode', 400, 'NO_PAY');
       const now = Date.now(), delivery = pickup ? 'pickup' : o.delivery;
@@ -731,9 +736,11 @@ app.post('/api/pay/failed', auth, (req, res) => {
 // ---------- hourly jobs: delete 7-day-old photos, cancel unpaid orders ----------
 function housekeeping() {
   const now = Date.now(), KEEP_DAYS = KEEP_DAYS_NOW(), cutoff = now - KEEP_DAYS * 864e5;
-  const old = db.prepare('SELECT id FROM orders WHERE files_deleted=0 AND created < ?').all(cutoff);
+  /* photo albums need design and approval first, so their photos are kept 30 days (or longer, if the shop keeps all photos longer) */
+  const albCut = now - Math.max(KEEP_DAYS, ALBUM_KEEP_DAYS) * 864e5, isAlb = id => { const r = db.prepare('SELECT data, created FROM orders WHERE id=?').get(id); return r && (J(r.data, {}).items || []).some(i => i && i.al) ? r : null; };
+  const old = db.prepare('SELECT id FROM orders WHERE files_deleted=0 AND created < ?').all(cutoff).filter(r => { const a = isAlb(r.id); return !a || a.created < albCut; });
   for (const r of old) { fs.rmSync(path.join(UPLOADS, r.id), { recursive: true, force: true }); db.prepare('UPDATE orders SET files_deleted=1 WHERE id=?').run(r.id); }
-  for (const d of fs.readdirSync(UPLOADS)) if (fs.statSync(path.join(UPLOADS, d)).mtimeMs < cutoff) fs.rmSync(path.join(UPLOADS, d), { recursive: true, force: true });
+  for (const d of fs.readdirSync(UPLOADS)) { const m = fs.statSync(path.join(UPLOADS, d)).mtimeMs; if (m < cutoff && (m < albCut || !isAlb(d))) fs.rmSync(path.join(UPLOADS, d), { recursive: true, force: true }); }
   for (const f of fs.readdirSync(TMP)) { const p = path.join(TMP, f); if (fs.statSync(p).mtimeMs < now - 864e5) fs.rmSync(p, { force: true }); }
   for (const r of db.prepare("SELECT id, data FROM orders WHERE status='pending' AND created < ?").all(now - PENDING_NOW() * 3600e3)) { setStatus(r.id, 'cancelled'); store.stockMove(J(r.data, {}).items || [], +1); }
   db.prepare('DELETE FROM sessions WHERE created < ?').run(now - SESSION_DAYS * 864e5);

@@ -377,3 +377,16 @@ Set once on 28 Dec 2026 from the GST 2.0 rate schedule (Notification 9/2025-CT(R
   clocks, tiles, glass, wallet, mouse pad, pen drive, pens, badges, standee.
 A cart with different rates is taxed line by line (discounts shared by value). Each order keeps `taxes: [{rate, taxable, tax}]`
 and the bill shows CGST + SGST (or IGST) for each rate. Older orders print as before.
+
+## Photo albums
+
+New category **Photo Albums** with four products (sample prices, change them in Admin › Products): Wedding album, Photobook, Baby album and Mini album. The category and products are added once on start (`seed_albums`), after Frames, unless they already exist.
+
+- **How the price works:** each price option is a size (quantity 1, label like `12×36 in`). Its price includes the first sheets ("Sheets in the size price", 1 sheet = 2 pages). Extra sheets cost the "Price of one extra sheet" (one number, or one per size). Cover, paper and gift box add their extra price. "I send ready pages" takes off a fixed amount. All of this is in catalog.js (`alPrice`), so the website and the server always agree.
+- **Admin › Products › (album) › Photo album options:** sheets, steps, extra sheet price, covers and papers (one per line: `Leather = 700`), gift box price (0 = not offered) and the ready-pages discount.
+- **Customer:** chooses size, sheets, cover, paper, gift box and who designs. Adds up to 60 photos, or pastes a Google Drive / Google Photos link (only those two hosts are taken). Names on the cover and the event date go into the order note.
+- **Photos of album orders are kept 30 days** (other orders: the "Keep photos" setting, 7 days by default), because design and approval take time. The privacy policy says so.
+- **Design approval:** send the design to the customer on WhatsApp (2 free rounds of changes), then print after they say OK.
+- Album pictures in `public/img/p/album-*.jpg` are original drawings made for this site. Replace them with photos of your own albums when you can.
+- GST: HSN 4911 at 18% (same as photo prints). Please confirm with your CA.
+- Test: `tests/album_test.js` (33 checks).

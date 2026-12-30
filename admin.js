@@ -582,6 +582,20 @@ module.exports = function mountAdmin(app, X) {
     d.sqft = !d.fin && bool(b.sqft);
     if (d.sqft) { d.sq = { min: int(b.sqMin || 0, 0, 100000, 'Minimum charge (₹)', 'sqMin'), eyelet: int(b.sqEyelet || 0, 0, 10000, 'Eyelets charge (₹)', 'sqEyelet'), design: int(b.sqDesign || 0, 0, 100000, '“Design by us” charge (₹)', 'sqDesign'), maxW: int(b.sqMaxW || 10, 1, 100, 'Largest shorter side (ft)', 'sqMaxW'), maxH: int(b.sqMaxH || 50, 1, 500, 'Largest longer side (ft)', 'sqMaxH') };
       if (d.sq.maxH < d.sq.maxW) throw new UserError('The longest side must be at least the shorter side.', 'sqMaxH'); d.q.forEach((r, i) => { if (!r[2]) throw new UserError(`Option ${i + 1}: please type the material name (like Star flex).`, 'q'); }); } else delete d.sq;
+    /* photo album: options are sizes; the price includes the first sheets, extra sheets, cover, paper and gift box cost more */
+    d.alb = !d.fin && !d.sqft && bool(b.alb);
+    if (d.alb) {
+      const A0 = (b.al && typeof b.al === 'object' ? b.al : (old && old.data && old.data.al)) || {}, pick = (k, ak) => b[k] == null || b[k] === '' ? A0[ak] : b[k];
+      const lines = (v, f, lab) => { const L = (Array.isArray(v) ? v.map(x => Array.isArray(x) ? (+x[1] ? x[0] + ' = ' + x[1] : x[0]) : x) : String(v || '').split('\n')).map(x => V.squash(x)).filter(Boolean); if (!L.length) throw new UserError(`Please add at least one ${lab}.`, f); if (L.length > 8) throw new UserError(`Please keep to 8 ${lab}s or fewer.`, f);
+        return L.map((x, i) => { const m = /^(.{1,40}?)\s*(?:=\s*\+?\s*₹?\s*(\d{1,6}))?$/.exec(x); if (!m || /[<>{}=]/.test(m[1])) throw new UserError(`${lab} line ${i + 1}: write it like “Leather = 700” (name, then = and the extra price, or just the name for no extra price).`, f); return [m[1].trim(), +(m[2] || 0)]; }); };
+      const min = int(pick('albMin', 'min'), 1, 200, 'Sheets in the price', 'albMin'), max = int(pick('albMax', 'max'), 1, 200, 'Most sheets', 'albMax'), step = int(pick('albStep', 'step') || 1, 1, 50, 'Sheets go up by', 'albStep');
+      if (max < min) throw new UserError('“Most sheets” must be at least the sheets in the price.', 'albMax');
+      const per = String([].concat(pick('albPer', 'per') == null ? '' : pick('albPer', 'per')).join(',')).split(/[,\s]+/).filter(Boolean).map((x, i) => int(x, 0, 100000, `Extra sheet price ${i + 1}`, 'albPer'));
+      if (!per.length) throw new UserError('Please type the price of one extra sheet (one number, or one for each size, with commas).', 'albPer');
+      if (per.length > 1 && per.length !== d.q.length) throw new UserError(`Please type one extra sheet price for each of the ${d.q.length} sizes, or just one number for all.`, 'albPer');
+      d.q.forEach((r, i) => { if (!r[2]) throw new UserError(`Option ${i + 1}: please type the size (like 12×36 in).`, 'q'); if (r[0] !== 1) throw new UserError(`Option ${i + 1}: the quantity of an album option must be 1.`, 'q'); });
+      d.al = { min, max, step, per, covers: lines(pick('albCovers', 'covers'), 'albCovers', 'cover'), papers: lines(pick('albPapers', 'papers'), 'albPapers', 'paper'), box: int(pick('albBox', 'box') || 0, 0, 100000, 'Gift box price', 'albBox'), own: int(pick('albOwn', 'own') || 0, 0, 100000, '“Ready pages” discount', 'albOwn') };
+    } else delete d.al;
     d.images = (Array.isArray(b.images) ? b.images : []).map(x => imgUrl(x, 'images')); if (d.images.length > 8) throw new UserError('Up to 8 photos per product.', 'images');
     { const od = old && old.data || {}; if (Array.isArray(od.oimg) && JSON.stringify(od.images || []) === JSON.stringify(d.images)) d.oimg = od.oimg; else delete d.oimg; }
     d.featured = bool(b.featured); d.popular = bool(b.popular); d.urgent = bool(b.urgent); d.fast = bool(b.fast);

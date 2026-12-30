@@ -81,7 +81,7 @@ To take and process orders, prepare designs and previews, print and deliver, sen
 Uploaded photos and documents can contain personal information. We use them only to complete your order, give support and meet legal duties. We do not own your files. We do not use your photos for advertising, our portfolio, unrelated promotion or AI training unless you give clear permission.
 
 ## 5. How long we keep files
-Photos and files uploaded for printed orders are kept for up to seven (7) days and then deleted from our active systems automatically. Working copies are deleted when no longer needed. Copies in protected backups may remain until the backup is replaced; they are not used for anything else.
+Photos and files uploaded for printed orders are kept for up to seven (7) days and then deleted from our active systems automatically. For photo album orders they are kept for up to thirty (30) days, because the album design and your approval take longer. Working copies are deleted when no longer needed. Copies in protected backups may remain until the backup is replaced; they are not used for anything else.
 Photos for online Besnu / Shraddhanjali cards are kept for up to 180 days (or a shorter time set by us) so you can open and download your card again; you can ask us to delete them earlier.
 If deletion is delayed because of a technical problem, a complaint, a payment dispute or a legal requirement, we keep files only as long as needed and then delete them safely. Please keep your own copies. You can ask for earlier deletion through our contact details.
 
