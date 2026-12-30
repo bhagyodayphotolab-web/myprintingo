@@ -23,7 +23,7 @@ const CATEGORY_DEF = [
   ['Passport & Photos', 'Passport, visa, Shraddhanjali and photo prints in every size.', '#00a3e0', 'big1'],
   ['Mugs & Bottles', 'Photo mugs, magic mugs, heart handle mugs and bottles.', '#0ea5e9', 'k2'],
   ['Pillows & Bedsheets', 'Fur pillows, magic pillows, bedsheets and curtains.', '#e11d74', 'k3'],
-  ['Frames', 'Photo frames, acrylic glass, tiles and customized frames.', '#c08b5c', 'k2'],
+  ['Frames', 'Photo frames, acrylic glass, tiles and customised frames.', '#c08b5c', 'k2'],
   ['Photo Albums', 'Wedding albums, photobooks, baby and mini albums, designed by our team.', '#b45309', 'k3'],
   ['Acrylic & Wooden Gifts', 'Acrylic photo frames, cut-outs and wooden engraving.', '#6d5dfc', 'k2'],
   ['Clocks & Calendars', 'Photo wall clocks and calendars.', '#16a34a', 'k3'],
@@ -36,7 +36,7 @@ const CATEGORY_DEF = [
 const ORIG_IDS = ['pp', 'visa', 'shr', 'prt', 'ts', 'cap', 'mug', 'frame', 'acrylic', 'cframe', 'flex', 'standee', 'bag'];
 const UNITS = ['photos', 'print', 'pcs', 'mugs', 'frames', 'banners', 'bags', 'sets', 'packs'];
 const STOCKED = { mug: [120, 20], ts: [80, 15], cap: [60, 10], bag: [70, 10], frame: [40, 8], acrylic: [25, 5] };
-const ABOUT_US = 'MYPRINTINGO is an online printing brand operated by ADRITI ENTERPRISE from our studio on Main Road, opposite M.P. Shah Arts & Science College, Surendranagar, Gujarat.\n\nWe print passport and stamp photos, photo prints from 4×6 to 30×40, glass frames and lamination, Shraddhanjali photos and Besnu cards, photo mugs, custom t-shirts, tote bags and flex banners.\n\nOrder from your phone: upload your photo, pay by UPI or cash, and track your order. In Surendranagar we deliver for ₹20 (free above ₹399), and passport and Shraddhanjali photos can reach you in about 30 minutes near our studio. Everywhere else in India we send by courier. You can also pick up from our studio, Monday to Saturday, 9:30 am to 8 pm.';
+const ABOUT_US = 'MYPRINTINGO is an online printing brand operated by ADRITI ENTERPRISE from our studio in Brahmanand Chamber, M.P. Shah Arts & Science College Road, Surendranagar, Gujarat.\n\nWe print passport and stamp photos, photo prints from 4×6 to 30×40, glass frames and lamination, Shraddhanjali photos and Besnu cards, photo albums, photo mugs, custom t-shirts, gifts and flex banners.\n\nOrder from your phone: upload your photo, pay by UPI or cash, and track your order. In Surendranagar we deliver for ₹20 (free above ₹399), and passport and Shraddhanjali photos can reach you in about 30 minutes near our studio. Everywhere else in India we send by courier. You can also pick up from our studio, Monday to Saturday, 9:30 am to 8 pm.';
 const CONTENT_DEF = {
   topbar: '',
   hero: { pill: '', title: 'Your photos, printed and at your door today.', lead: 'Passport photos, prints up to 30×40, mugs, t-shirts and banners. Upload from your phone, pay by UPI or cash, and track your order live.' },
@@ -220,7 +220,7 @@ module.exports = function makeStore(db, CAT) {
     if (!getS('seed_details1', null)) {
       const up = (k, v) => setS(k, Object.assign({}, getS(k, {}), v));
       const ADDR = "Shop No. 14 & 15, Ground Floor, Brahmanand Chamber Vibhag 2, below Sanjivani Hospital, M.P. Shah Arts & Science College Road, Surendranagar 363002";
-      up('site', { owner: 'Devaiya Mahadevbhai B', legal: 'ADRITI ENTERPRISE', by: 'A Brand operated by ADRITI ENTERPRISE', gstin: '24AXNPD5485C2ZI', grievanceName: 'Mohit Patel', grievanceEmail: 'myprintingo229@gmail.com' });
+      up('site', { owner: 'Devaiya Mahadevbhai B', legal: 'ADRITI ENTERPRISE', by: 'A brand operated by ADRITI ENTERPRISE', gstin: '24AXNPD5485C2ZI', grievanceName: 'Mohit Patel', grievanceEmail: 'myprintingo229@gmail.com' });
       up('contact', { phone: '+91 96874 24555', whatsapp: '919687424555', email: 'myprintingo229@gmail.com', address: ADDR + ', Gujarat', hoursText: 'Mon to Sat, 9:30 am to 8 pm · Sunday closed' });
       up('social', { instagram: 'https://www.instagram.com/my_printingo/', facebook: 'https://www.facebook.com/profile.php?id=61597904576931' });
       up('shipping', { fee: 20, pickup: true, urgent: true, urgentKm: 3, urgentMins: 30, studioAddress: ADDR, open: 9.5, close: 20 });
@@ -293,6 +293,21 @@ module.exports = function makeStore(db, CAT) {
       const ab = db.prepare("SELECT data FROM pages WHERE slug='about-us'").get();
       if (ab) { const d = J(ab.data, {}); if (/deliver them across Surendranagar\.$/.test((d.body || '').trim())) { d.body = ABOUT_US; db.prepare("UPDATE pages SET data=? WHERE slug='about-us'").run(JSON.stringify(d)); } }
       setS('seed_details2', 1);
+    }
+    /* wording fixes (once): small letters where grammar needs them, one spelling (customised), the studio address in About us,
+       and the two pillow designs renamed after the cartoon pictures were replaced. Only text that still matches the old words changes. */
+    if (!getS('seed_text_fix1', null)) {
+      const site = getS('site', {}); if (site.by === 'A Brand operated by ADRITI ENTERPRISE') setS('site', Object.assign({}, site, { by: 'A brand operated by ADRITI ENTERPRISE' }));
+      for (const c of db.prepare('SELECT id, data FROM categories').all()) { const d = J(c.data, {}); if (typeof d.blurb === 'string' && d.blurb.includes('customized frames')) { d.blurb = d.blurb.replace('customized frames', 'customised frames'); db.prepare('UPDATE categories SET data=? WHERE id=?').run(JSON.stringify(d), c.id); } }
+      const PR = [['6 x 3 ft with aluminium stand and carry bag.', '6×3 ft with an aluminium stand and carry bag.'], ['Credit card shaped pen drive', 'Credit card size pen drive'], ['laser engraved', 'laser-engraved']];
+      for (const r of db.prepare('SELECT id, data FROM products').all()) { const d = J(r.data, {}), before = JSON.stringify(d);
+        if (d.n === 'Customized frame') d.n = 'Customised frame';
+        if (typeof d.d === 'string') PR.forEach(([a, b]) => { d.d = d.d.split(a).join(b); });
+        if (r.id === 'pillow-print' && Array.isArray(d.q)) d.q.forEach(q => { if (q[2] === 'Mickey Mouse') q[2] = 'Navy dots'; if (q[2] === 'Minions') q[2] = 'Yellow balloons'; });
+        if (JSON.stringify(d) !== before) db.prepare('UPDATE products SET data=? WHERE id=?').run(JSON.stringify(d), r.id); }
+      const PG = [['from our studio on Main Road, opposite M.P. Shah Arts & Science College, Surendranagar, Gujarat.', 'from our studio in Brahmanand Chamber, M.P. Shah Arts & Science College Road, Surendranagar, Gujarat.'], ['Shraddhanjali photos and Besnu cards, photo mugs, custom t-shirts, tote bags and flex banners.', 'Shraddhanjali photos and Besnu cards, photo albums, photo mugs, custom t-shirts, gifts and flex banners.'], ['You sign up with your mobile number (and a one-time code where we ask for it). Keep your password and codes private;', 'You sign in with Google or with a one-time code sent to your mobile number. Keep your codes private;'], ['UPI, cards, netbanking through', 'UPI, cards, net banking through']];
+      for (const r of db.prepare('SELECT slug, data FROM pages').all()) { const d = J(r.data, {}); if (typeof d.body !== 'string') continue; let b = d.body; PG.forEach(([a, x]) => { b = b.split(a).join(x); }); if (b !== d.body) { d.body = b; db.prepare('UPDATE pages SET data=? WHERE slug=?').run(JSON.stringify(d), r.slug); } }
+      setS('seed_text_fix1', 1);
     }
     /* student offer switched off once (the owner asked to remove it from the website). It can be switched on again in Marketing › Student offer. */
     if (!getS('seed_student_off', null)) { const st = getS('student', null); if (st) setS('student', Object.assign({}, st, { on: false })); setS('seed_student_off', 1); }

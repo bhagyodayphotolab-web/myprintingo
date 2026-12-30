@@ -20,7 +20,7 @@ No person becomes an owner, partner, agent, franchisee, employee or manager of M
 We offer passport, visa and stamp photos, JEE / NEET exam photos, Shraddhanjali photos and online Besnu / Shraddhanjali cards, photo prints, frames, mugs, apparel, gifts, document printing, flex banners and other customised products. Products, sizes, prices and delivery times may change, but confirmed orders are not changed against the law.
 
 ## 5. Your account
-You sign up with your mobile number (and a one-time code where we ask for it). Keep your password and codes private; we never ask for your OTP, UPI PIN, card CVV or bank password. You are responsible for activity on your account, and you should tell us at once if you think someone else has used it.
+You sign in with Google or with a one-time code sent to your mobile number. Keep your codes private; we never ask for your OTP, UPI PIN, card CVV or bank password. You are responsible for activity on your account, and you should tell us at once if you think someone else has used it.
 
 ## 6. Your photos, files and details
 You must give correct photos, documents, names, spelling, dates, sizes, quantities and delivery details. You confirm that you own, or have permission to use, everything you upload (including photos of other people, logos and artwork) and that it is not unlawful, obscene, defamatory or infringing. You remain responsible for the content and its accuracy.
@@ -31,7 +31,7 @@ Our previews (product previews, 3D / 360° views and card previews) show how the
 
 ## 8. Prices, offers and payment
 Prices, GST, delivery charges and other fees are shown before you confirm the order. GST is charged as shown on your bill; orders to other states carry IGST.
-You can pay online (UPI, cards, netbanking through our payment gateway) or, where offered, cash on delivery. Payments made to any other account or person are not payments to us unless we confirm them.
+You can pay online (UPI, cards, net banking through our payment gateway) or, where offered, cash on delivery. Payments made to any other account or person are not payments to us unless we confirm them.
 Offers, coupons, the student offer and the welcome offer have their own conditions shown on the website. The welcome offer is for one person's first order only. The student offer needs a valid student ID, which we may check before printing. We may cancel an offer that is misused (for example several accounts for one person) and charge the normal price or cancel the order with a refund.
 Business accounts (schools, colleges, companies) may get special prices or pay later only after our approval; amounts due must be paid within the time we agree in writing.
 
