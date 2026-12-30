@@ -20,7 +20,8 @@ const ABOUT = {
 const IMAGES = { frame: ['img/frame-desk.jpg', 'img/frame-wall.jpg', 'img/frame-set.jpg'], acrylic: ['img/acrylic.jpg'] };
 const FEATURED = { pp: ['Passport photos', 'Passport and stamp size sets, ready for forms and admissions.'], prt: ['Photo prints', 'Any size from 4×6 to 30×40, framed or laminated.'], mug: ['Photo mug', 'Your photo wrapped around an 11 oz ceramic mug.'], ts: ['T-shirt', 'Cotton round neck tee with your photo or logo.'] };
 const CATEGORY_DEF = [
-  ['Passport & Photos', 'Passport, visa, Shraddhanjali and photo prints in every size.', '#00a3e0', 'big1'],
+  ['Passport & Photos', 'Passport, visa and exam photos, and photo prints in every size.', '#00a3e0', 'big1'],
+  ['Shraddhanjali', 'Memorial photos with name and dates, printed and framed. Same day near our studio.', '#8a6d3b', 'k3'],
   ['Mugs & Bottles', 'Photo mugs, magic mugs, heart handle mugs and bottles.', '#0ea5e9', 'k2'],
   ['Pillows & Bedsheets', 'Fur pillows, magic pillows, bedsheets and curtains.', '#e11d74', 'k3'],
   ['Frames', 'Photo frames, acrylic glass, tiles and customised frames.', '#c08b5c', 'k2'],
@@ -293,6 +294,17 @@ module.exports = function makeStore(db, CAT) {
       const ab = db.prepare("SELECT data FROM pages WHERE slug='about-us'").get();
       if (ab) { const d = J(ab.data, {}); if (/deliver them across Surendranagar\.$/.test((d.body || '').trim())) { d.body = ABOUT_US; db.prepare("UPDATE pages SET data=? WHERE slug='about-us'").run(JSON.stringify(d)); } }
       setS('seed_details2', 1);
+    }
+    /* Shraddhanjali gets its own category (once), right after Passport & Photos; its staff rule follows it */
+    if (!getS('seed_shr_cat', null)) {
+      const pc = db.prepare("SELECT id, sort, data FROM categories WHERE name='Passport & Photos' AND parent_id IS NULL").get();
+      if (!db.prepare("SELECT 1 FROM categories WHERE name='Shraddhanjali' AND parent_id IS NULL").get()) {
+        const at = pc ? pc.sort + 1 : 0; db.prepare('UPDATE categories SET sort=sort+1 WHERE sort>=? AND parent_id IS NULL').run(at);
+        db.prepare('INSERT INTO categories (name, parent_id, data, sort, active) VALUES (?,?,?,?,1)').run('Shraddhanjali', null, JSON.stringify({ blurb: 'Memorial photos with name and dates, printed and framed. Same day near our studio.', color: '#8a6d3b', size: 'k3' }), at); }
+      if (pc) { const d = J(pc.data, {}); if (d.blurb === 'Passport, visa, Shraddhanjali and photo prints in every size.') { d.blurb = 'Passport, visa and exam photos, and photo prints in every size.'; db.prepare('UPDATE categories SET data=? WHERE id=?').run(JSON.stringify(d), pc.id); } }
+      const r = db.prepare("SELECT data FROM products WHERE id='shr'").get(); if (r) { const d = J(r.data, {}); if (d.cat === 'Passport & Photos') { d.cat = 'Shraddhanjali'; d.sub = ''; db.prepare("UPDATE products SET data=?, updated=? WHERE id='shr'").run(JSON.stringify(d), Date.now()); } }
+      try { for (const x of db.prepare("SELECT dept, user_id, active FROM assign_rules WHERE cat='Passport & Photos'").all()) if (!db.prepare("SELECT 1 FROM assign_rules WHERE cat='Shraddhanjali'").get()) db.prepare('INSERT INTO assign_rules (cat, dept, user_id, active, created) VALUES (?,?,?,?,?)').run('Shraddhanjali', x.dept, x.user_id, x.active, Date.now()); } catch (e) { }
+      setS('seed_shr_cat', 1);
     }
     /* wording fixes (once): small letters where grammar needs them, one spelling (customised), the studio address in About us,
        and the two pillow designs renamed after the cartoon pictures were replaced. Only text that still matches the old words changes. */

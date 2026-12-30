@@ -33,7 +33,7 @@ module.exports = function mountStaff(R, X) {
 
   /* default rules: passport and photo products start with photo editing, everything else with printing */
   if (!store.getS('seed_staff_rules', null)) {
-    if (!db.prepare('SELECT COUNT(*) n FROM assign_rules').get().n) db.prepare('INSERT INTO assign_rules (cat, dept, user_id, active, created) VALUES (?,?,NULL,1,?)').run('Passport & Photos', 'photo', now());
+    if (!db.prepare('SELECT COUNT(*) n FROM assign_rules').get().n) { db.prepare('INSERT INTO assign_rules (cat, dept, user_id, active, created) VALUES (?,?,NULL,1,?)').run('Passport & Photos', 'photo', now()); db.prepare('INSERT INTO assign_rules (cat, dept, user_id, active, created) VALUES (?,?,NULL,1,?)').run('Shraddhanjali', 'photo', now()); }
     store.setS('seed_staff_rules', 1);
   }
 

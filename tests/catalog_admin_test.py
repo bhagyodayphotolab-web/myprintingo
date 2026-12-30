@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b=p.chromium.launch();a=b.new_page(viewport={'width':1360,'height':900});errs=[];a.on('pageerror',lambda e:errs.append(str(e)))
     w=b.new_page(viewport={'width':1366,'height':900});w.on('pageerror',lambda e:errs.append(str(e)))
     w.goto(B+'/#home');w.wait_for_timeout(1800)
-    ok('website has 12 categories',w.locator('.nhcat .nhc').count()==12)
+    ok('website has 13 categories',w.locator('.nhcat .nhc').count()==13)
     ok('website has 79 products',w.evaluate("document.querySelectorAll('#grid .pc2').length")==79)
     a.goto(B+'/admin');a.wait_for_timeout(500);a.fill('[data-k="username"]','admin');a.fill('[data-k="password"]','Admin1234');a.click('#lgo');a.wait_for_timeout(1200)
     a.goto(B+'/admin#/categories');a.wait_for_timeout(900)

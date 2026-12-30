@@ -391,3 +391,7 @@ New category **Photo Albums** with four products (sample prices, change them in 
 - Album pictures in `public/img/p/album-*.jpg` are original drawings made for this site. Replace them with photos of your own albums when you can.
 - GST: HSN 4911 at 18% (same as photo prints). Please confirm with your CA.
 - Test: `tests/album_test.js` (53 checks).
+
+## Shraddhanjali category
+
+Shraddhanjali photos have their own category (after Passport & Photos). It is moved once on start (`seed_shr_cat`): the category is made, the product moves, the Passport category text drops the word Shraddhanjali, and the staff rule for Passport & Photos is copied so these orders still start with photo editing. The category page also links to the online Besnu / Shraddhanjali card maker.
